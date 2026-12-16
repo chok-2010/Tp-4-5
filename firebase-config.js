@@ -11,7 +11,7 @@ window.JAIOON_FIREBASE_CONFIG = {
   storageBucket: "tp-4-5.firebasestorage.app",
   messagingSenderId: "705812054887",
   appId: "1:705812054887:web:2c8ffc36be75092665a5c2",
-  measurementId: "G-D4RL5Z7HSK"
+  measurementId: "G-D4RL5ZH7SK"
 };
 
 // Keep false until the privacy notice and consent flow are completed and reviewed.

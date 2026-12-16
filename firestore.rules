@@ -1,0 +1,84 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+
+    function validProfile() {
+      return request.resource.data.keys().hasOnly([
+        'name','username','privacyNoticeVersion','dataStorageAcknowledged',
+        'guardianConsentAcknowledged','consentAt','createdAt','updatedAt'
+      ])
+      && request.resource.data.name is string
+      && request.resource.data.name.size() <= 80
+      && request.resource.data.username is string
+      && request.resource.data.username.size() <= 24
+      && request.resource.data.dataStorageAcknowledged == true
+      && request.resource.data.guardianConsentAcknowledged is bool;
+    }
+
+    function validSupportCase() {
+      return request.resource.data.keys().hasOnly([
+        'caseNumber','ownerUid','ownerName','ownerUsername','category','summary','message',
+        'status','shareWithCareTeam','consentDiscussGuardian','consentShareWithGuardian',
+        'consentVersion','createdAt','updatedAt'
+      ])
+      && request.resource.data.ownerUid == request.auth.uid
+      && request.resource.data.ownerName is string
+      && request.resource.data.ownerName.size() <= 80
+      && request.resource.data.ownerUsername is string
+      && request.resource.data.category is string
+      && request.resource.data.category.size() <= 60
+      && request.resource.data.summary is string
+      && request.resource.data.summary.size() >= 4
+      && request.resource.data.summary.size() <= 100
+      && request.resource.data.message is string
+      && request.resource.data.message.size() >= 10
+      && request.resource.data.message.size() <= 3000
+      && request.resource.data.shareWithCareTeam == true
+      && request.resource.data.consentDiscussGuardian is bool
+      && request.resource.data.consentShareWithGuardian is bool
+      && request.resource.data.consentVersion == 'member-care-2026-12-v1'
+      && request.resource.data.status == 'new'
+      && request.resource.data.createdAt == request.time;
+    }
+
+    function validCaseStatus() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
+        && request.resource.data.status in ['new','reviewing','referred','closed'];
+    }
+
+    match /users/{uid} {
+      allow create: if isOwner(uid) && validProfile()
+        && request.resource.data.createdAt == request.time;
+      allow get, list: if isOwner(uid) || isAdmin();
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 80;
+      allow delete: if false;
+
+      // Private diary is readable and writable ONLY by its account owner.
+      match /private/{documentId} {
+        allow read, write: if isOwner(uid);
+      }
+    }
+
+    match /supportCases/{caseId} {
+      allow create: if signedIn() && validSupportCase();
+      allow get, list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update: if isAdmin() && validCaseStatus();
+      allow delete: if isAdmin();
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

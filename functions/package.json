@@ -1,0 +1,14 @@
+{
+  "name": "jaioon-firebase-functions",
+  "description": "Jai-Oon secure admin audit functions",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "serve": "firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0",
+    "firebase-functions": "^6.1.1"
+  }
+}

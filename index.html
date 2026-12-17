@@ -2046,6 +2046,19 @@ label.choice-btn {
   .hero-cta { justify-content: center; }
 }
 
+/* Desktop-only compact controls; keep mobile controls unchanged. */
+@media (min-width: 961px) {
+  .btn { padding: 9px 15px; font-size: 0.88rem; gap: 6px; }
+  .btn-sm { padding: 6px 11px; font-size: 0.78rem; border-radius: 11px; }
+  .view-back-button { margin: 0 0 14px; }
+}
+.view-back-row { display:flex; align-items:center; justify-content:flex-start; margin-bottom:12px; }
+.view-back-button { min-height:34px; }
+@media (max-width: 960px) {
+  .view-back-row { margin-bottom:10px; }
+  .view-back-button { min-height:32px; }
+}
+
 @media (max-width: 560px) {
   .mood-row { gap: 6px; }
   .mood-btn { padding: 9px 2px; }
@@ -6244,7 +6257,36 @@ function handleBrandClick() {
   }, 340);
 }
 
-function switchView(viewName) {
+let currentViewName = 'home';
+const viewHistory = [];
+
+function goBackView() {
+  const previousView = viewHistory.pop() || 'home';
+  switchView(previousView, true);
+}
+
+function ensureViewBackButton(viewName) {
+  if (viewName === 'home') return;
+  const view = document.getElementById(`view-${viewName}`);
+  if (!view || view.querySelector(':scope > .view-back-row')) return;
+  const row = document.createElement('div');
+  row.className = 'view-back-row';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-soft btn-sm view-back-button';
+  button.textContent = '← ย้อนกลับ';
+  button.setAttribute('aria-label', 'ย้อนกลับไปหน้าก่อนหน้า');
+  button.addEventListener('click', goBackView);
+  row.appendChild(button);
+  view.insertBefore(row, view.firstChild);
+}
+
+function switchView(viewName, fromHistory = false) {
+  const targetView = document.getElementById(`view-${viewName}`);
+  if (!targetView) return;
+  if (!fromHistory && currentViewName !== viewName) viewHistory.push(currentViewName);
+  currentViewName = viewName;
+  ensureViewBackButton(viewName);
   if (viewName !== 'games') { stopStarHunt(false); cancelColorMemorySequence(); }
   document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(`view-${viewName}`);

@@ -3499,6 +3499,39 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 .help-manual-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:14px; padding-top:14px; border-top:1px solid var(--border); color:var(--text-muted); font-size:.78rem; }
 .drawing-preview-modal #drawingPreviewImage { display:block; width:100%; max-height:66vh; object-fit:contain; border:1px solid var(--border); border-radius:14px; background:#fff; } .drawing-preview-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
 @media(max-width:700px) { .page-guide-toast { top:auto; bottom:calc(82px + env(safe-area-inset-bottom)); right:10px; width:calc(100vw - 20px); max-height:60vh; } .help-manual-layout { grid-template-columns:1fr; } #helpManualNav { flex-direction:row; overflow-x:auto; } .help-manual-link { white-space:nowrap; } }
+
+.drawing-app-card { overflow:hidden; }
+.drawing-title-row { display:grid; grid-template-columns:100px minmax(0,1fr); align-items:center; gap:10px; margin:14px 0 12px; }
+.drawing-title-row label { font-size:.85rem; font-weight:700; color:var(--text); }
+.drawing-toolbar { display:grid; gap:10px; margin-bottom:12px; padding:12px; border:1px solid var(--border); border-radius:16px; background:var(--surface-2); }
+.drawing-tool-group { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.draw-tool-btn { min-height:38px; padding:8px 12px; border-radius:11px; border:1px solid var(--border); background:var(--surface-solid); color:var(--text); font-size:.84rem; }
+.draw-tool-btn.active { border-color:var(--primary); background:var(--primary-soft); color:var(--primary); font-weight:700; box-shadow:inset 0 0 0 1px var(--primary); }
+.drawing-color-group label { font-size:.82rem; font-weight:700; }
+.drawing-color-group input[type=color] { width:36px; height:36px; padding:2px; border:1px solid var(--border); border-radius:10px; background:var(--surface-solid); }
+.drawing-color-dot { width:25px; height:25px; border:2px solid var(--surface-solid); outline:1px solid var(--border); border-radius:50%; }
+.drawing-size-control { display:flex; align-items:center; gap:10px; font-size:.82rem; font-weight:600; }
+.drawing-size-control input { flex:1; min-width:90px; accent-color:var(--primary); }
+.drawing-size-control span { min-width:20px; font-variant-numeric:tabular-nums; }
+.drawing-actions { padding-top:9px; border-top:1px solid var(--border); }
+.drawing-canvas-frame { overflow:hidden; width:100%; border:1px solid #e4dce1; border-radius:18px; background:#fff; box-shadow:0 5px 18px rgba(50,40,45,.08); }
+#builtinDoodleCanvas { display:block; width:100%; height:auto; aspect-ratio:12/7; background:#fff; touch-action:none; cursor:crosshair; }
+.drawing-hint { margin:9px 0 18px; color:var(--text-muted); font-size:.78rem; line-height:1.6; }
+.drawing-gallery-head { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:16px; }
+.drawing-gallery-head h3 { margin:0 0 3px; }
+.drawing-gallery-status { color:var(--text-muted); font-size:.78rem; margin:8px 0 12px; }
+.drawing-gallery-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+.drawing-gallery-card { overflow:hidden; border:1px solid var(--border); border-radius:15px; background:var(--surface-solid); }
+.drawing-gallery-card img { display:block; width:100%; aspect-ratio:12/7; object-fit:cover; background:#fff; }
+.drawing-gallery-meta { padding:9px; }
+.drawing-gallery-meta strong { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.86rem; }
+.drawing-gallery-meta small { display:block; margin-top:3px; color:var(--text-muted); font-size:.72rem; }
+.drawing-gallery-actions { display:flex; gap:6px; padding:0 9px 9px; }
+.drawing-gallery-actions button { flex:1; min-height:34px; font-size:.74rem; padding:6px 7px; }
+.drawing-gallery-empty { grid-column:1/-1; border:1px dashed var(--border); padding:22px; text-align:center; color:var(--text-muted); border-radius:14px; font-size:.86rem; }
+.drawing-preview-modal #drawingPreviewImage { max-width:100%; }
+@media(max-width:700px) { .drawing-title-row { grid-template-columns:1fr; gap:6px; } .drawing-actions button { flex:1 1 auto; } .drawing-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+
 </style>
 </head>
 <body>
@@ -4167,29 +4200,49 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
         <div id="memoryGrid" class="memory-grid"></div>
       </div>
 
-      <!-- เกม 6: กระดานวาดเมฆระบายใจ -->
-      <div id="game-panel-doodle" class="card game-panel">
+
+      <!-- Main drawing studio -->
+      <div id="game-panel-doodle" class="card game-panel drawing-app-card">
         <div class="game-panel-head">
-          <div><h3>🎨 กระดานวาดเมฆระบายใจ</h3><p>หยิบสีพาสเทลมาวาดรูป วาดก้อนเมฆ หรือขีดเขียนอะไรก็ได้ตามใจชอบ</p></div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn btn-soft btn-sm" onclick="stampCloudOnDoodle()">☁️ ปั๊มก้อนเมฆ</button>
-            <button class="btn btn-soft btn-sm" onclick="clearBuiltInDoodle()">ล้างกระดาน</button>
+          <div><h3>🎨 สตูดิโอวาดภาพใจอุ่น</h3><p>วาดได้ตามใจ มีเครื่องมือพื้นฐาน ย้อนกลับได้ และเก็บผลงานไว้เปิดดูย้อนหลัง</p></div>
+          <span class="badge">MY ART STUDIO</span>
+        </div>
+        <div class="drawing-title-row">
+          <label for="drawingTitleInput">ชื่อผลงาน</label>
+          <input id="drawingTitleInput" class="input-field" type="text" maxlength="60" placeholder="ตั้งชื่อภาพวาดของคุณ...">
+        </div>
+        <div class="drawing-toolbar" id="drawingToolbar">
+          <div class="drawing-tool-group" aria-label="เครื่องมือวาด">
+            <button type="button" class="draw-tool-btn active" data-draw-tool="pen" onclick="setDrawingTool('pen')" aria-pressed="true">✏️ ปากกา</button>
+            <button type="button" class="draw-tool-btn" data-draw-tool="marker" onclick="setDrawingTool('marker')" aria-pressed="false">🖍️ เน้นสี</button>
+            <button type="button" class="draw-tool-btn" data-draw-tool="eraser" onclick="setDrawingTool('eraser')" aria-pressed="false">⌫ ยางลบ</button>
+          </div>
+          <div class="drawing-tool-group drawing-color-group">
+            <label for="drawingColorInput">สี</label><input id="drawingColorInput" type="color" value="#49313C" aria-label="เลือกสีวาด" oninput="setDrawingColor(this.value)">
+            <button type="button" class="drawing-color-dot" data-bcolor="#49313C" style="background:#49313C" aria-label="สีน้ำตาลเข้ม" onclick="setBuiltInDoodleColor(this)"></button>
+            <button type="button" class="drawing-color-dot" data-bcolor="#E879A5" style="background:#E879A5" aria-label="สีชมพู" onclick="setBuiltInDoodleColor(this)"></button>
+            <button type="button" class="drawing-color-dot" data-bcolor="#F2A17E" style="background:#F2A17E" aria-label="สีพีช" onclick="setBuiltInDoodleColor(this)"></button>
+            <button type="button" class="drawing-color-dot" data-bcolor="#528F78" style="background:#528F78" aria-label="สีเขียว" onclick="setBuiltInDoodleColor(this)"></button>
+            <button type="button" class="drawing-color-dot" data-bcolor="#6C9AC4" style="background:#6C9AC4" aria-label="สีฟ้า" onclick="setBuiltInDoodleColor(this)"></button>
+            <button type="button" class="drawing-color-dot" data-bcolor="#8A76A8" style="background:#8A76A8" aria-label="สีม่วง" onclick="setBuiltInDoodleColor(this)"></button>
+            <button type="button" class="drawing-color-dot" data-bcolor="#E5B24C" style="background:#E5B24C" aria-label="สีเหลือง" onclick="setBuiltInDoodleColor(this)"></button>
+          </div>
+          <label class="drawing-size-control" for="builtinBrushSize">ขนาดเส้น <input type="range" id="builtinBrushSize" min="1" max="42" value="5" oninput="updateDrawingSizeLabel(this.value)"><span id="drawingSizeValue">5</span></label>
+          <div class="drawing-tool-group drawing-actions">
+            <button type="button" class="btn btn-soft btn-sm" onclick="undoDrawing()" title="ย้อนกลับ">↶ ย้อนกลับ</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="redoDrawing()" title="ทำซ้ำ">↷ ทำซ้ำ</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="addDrawingText()">T ข้อความ</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="stampCloudOnDoodle()">☁️ ปั๊มเมฆ</button>
+            <button type="button" class="btn btn-soft btn-sm" onclick="clearBuiltInDoodle()">ล้างภาพ</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCurrentDrawing()">ดาวน์โหลด</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="saveCurrentDrawing()">บันทึกผลงาน</button>
           </div>
         </div>
-        <div class="doodle-toolbar" id="builtinDoodleBar">
-          <span style="font-size:0.8rem;color:var(--text-muted);font-weight:600;">สีพาสเทล:</span>
-          <button type="button" class="doodle-swatch active" data-bcolor="#528F78" style="background:#528F78;" onclick="setBuiltInDoodleColor(this)"></button>
-          <button type="button" class="doodle-swatch" data-bcolor="#E28263" style="background:#E28263;" onclick="setBuiltInDoodleColor(this)"></button>
-          <button type="button" class="doodle-swatch" data-bcolor="#8A76A8" style="background:#8A76A8;" onclick="setBuiltInDoodleColor(this)"></button>
-          <button type="button" class="doodle-swatch" data-bcolor="#6C9AC4" style="background:#6C9AC4;" onclick="setBuiltInDoodleColor(this)"></button>
-          <button type="button" class="doodle-swatch" data-bcolor="#E5B24C" style="background:#E5B24C;" onclick="setBuiltInDoodleColor(this)"></button>
-          <button type="button" class="doodle-swatch" data-bcolor="#E48EA6" style="background:#E48EA6;" onclick="setBuiltInDoodleColor(this)"></button>
-          <button type="button" class="doodle-swatch" data-bcolor="#443830" style="background:#443830;" onclick="setBuiltInDoodleColor(this)"></button>
-          <label style="margin-left:auto;font-size:0.8rem;color:var(--text-muted);display:flex;align-items:center;gap:6px;">
-            ขนาดเส้น <input type="range" id="builtinBrushSize" min="2" max="16" value="5" style="width:80px;">
-          </label>
-        </div>
-        <canvas id="builtinDoodleCanvas" class="custom-draw-canvas" width="900" height="360" aria-label="กระดานวาดเมฆระบายใจ"></canvas>
+        <div class="drawing-canvas-frame"><canvas id="builtinDoodleCanvas" width="1200" height="700" aria-label="ผืนผ้าใบวาดภาพ ใช้เมาส์หรือสัมผัสเพื่อวาด"></canvas></div>
+        <p class="drawing-hint">เคล็ดลับ: ใช้นิ้วหรือเมาส์ลากบนผืนผ้าใบ · กดย้อนกลับเพื่อแก้ไข · กดบันทึกผลงานเพื่อเก็บไว้ในแกลเลอรี</p>
+        <div class="drawing-gallery-head"><div><h3>🖼️ ผลงานของฉัน</h3><p class="section-desc">ภาพที่บันทึกไว้จะปรากฏตรงนี้ เปิดดู ดาวน์โหลด หรือลบได้</p></div><span id="drawingGalleryCount" class="badge">0 ภาพ</span></div>
+        <div id="drawingGalleryStatus" class="drawing-gallery-status">ผลงานที่บันทึกจะเก็บไว้ในบัญชีหรือเบราว์เซอร์นี้</div>
+        <div class="drawing-gallery-grid" id="savedDrawingGallery"></div>
       </div>
 
       <!-- เกมเพิ่มเติมที่ผู้ดูแลสร้าง -->

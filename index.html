@@ -7797,7 +7797,14 @@ const BUILTIN_GAMES = [
   { id: 'doodle', icon: '🎨', label: 'กระดานวาดเมฆระบายใจ', desc: 'วาดรูป ขีดเขียน หรือปั๊มก้อนเมฆน่ารักด้วยสีพาสเทลตามใจชอบ' },
 ];
 let activeGameTab = null; // null = showing separated Game Lobby
-let builtinDoodleColor = '#528F78';
+let builtinDoodleColor = '#49313C';
+let currentDrawingTool = 'pen';
+let drawingUndoStack = [];
+let drawingRedoStack = [];
+let drawingPointerActive = false;
+let drawingStrokeChanged = false;
+let activePreviewDrawingId = null;
+const DRAWING_GALLERY_LIMIT = 8;
 let gameBubbleCanvas = null, gameBubbleCtx = null;
 let gameBubbles = [], gameBubbleScore = 0, gameBubbleLoopStarted = false;
 let gameLanternCanvas = null, gameLanternCtx = null, gameLanternLoopStarted = false;
@@ -7916,60 +7923,161 @@ function renderCustomGames() {
   }
 }
 
-// Game 6: Built-in Cloud Doodle Canvas
-function initBuiltInDoodleCanvas() {
-  const canvas = document.getElementById('builtinDoodleCanvas');
-  if (!canvas || canvas.dataset.bound) return;
-  canvas.dataset.bound = '1';
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#FFFDF9';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  let drawing = false;
-  const pt = e => {
-    const r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) * canvas.width / r.width, y: (e.clientY - r.top) * canvas.height / r.height };
-  };
-  canvas.onpointerdown = e => {
-    drawing = true;
-    canvas.setPointerCapture?.(e.pointerId);
-    const p = pt(e);
-    ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-  };
-  canvas.onpointermove = e => {
-    if (!drawing) return;
-    const p = pt(e);
-    const size = parseInt(document.getElementById('builtinBrushSize')?.value || '5', 10);
-    ctx.strokeStyle = builtinDoodleColor;
-    ctx.lineWidth = size;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.lineTo(p.x, p.y);
-    ctx.stroke();
-  };
-  canvas.onpointerup = canvas.onpointercancel = canvas.onpointerleave = () => { drawing = false; };
+// Drawing studio — freehand tools, history, saved gallery and optional Firebase sync.
+function getDrawingGalleryStorageKey() {
+  return `jaioon_drawing_gallery_${currentUser?.uid || 'guest'}`;
 }
 
-function setBuiltInDoodleColor(btn) {
-  builtinDoodleColor = btn.dataset.bcolor || '#528F78';
-  document.querySelectorAll('#builtinDoodleBar .doodle-swatch').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+function readDrawingGallery() {
+  try {
+    const value = JSON.parse(safeGetStorage(getDrawingGalleryStorageKey()) || '[]');
+    return Array.isArray(value) ? value.filter(item => item && item.id && typeof item.imageDataUrl === 'string') : [];
+  } catch (error) { return []; }
+}
+
+function writeDrawingGallery(items) {
+  safeSetStorage(getDrawingGalleryStorageKey(), JSON.stringify(items.slice(0, DRAWING_GALLERY_LIMIT)));
+}
+
+function updateDrawingSizeLabel(value) {
+  const label = document.getElementById('drawingSizeValue');
+  if (label) label.textContent = String(value);
+}
+
+function setDrawingTool(tool) {
+  if (!['pen', 'marker', 'eraser'].includes(tool)) return;
+  currentDrawingTool = tool;
+  document.querySelectorAll('[data-draw-tool]').forEach(button => {
+    const active = button.dataset.drawTool === tool;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  const canvas = document.getElementById('builtinDoodleCanvas');
+  if (canvas) canvas.style.cursor = tool === 'eraser' ? 'cell' : 'crosshair';
+}
+
+function setDrawingColor(color) {
+  if (!/^#[0-9a-f]{6}$/i.test(String(color))) return;
+  builtinDoodleColor = color;
+  const input = document.getElementById('drawingColorInput');
+  if (input && input.value.toLowerCase() !== color.toLowerCase()) input.value = color;
+  document.querySelectorAll('.drawing-color-dot').forEach(button => button.classList.toggle('active', button.dataset.bcolor.toLowerCase() === color.toLowerCase()));
+}
+
+function setBuiltInDoodleColor(button) {
+  if (!button?.dataset?.bcolor) return;
+  setDrawingColor(button.dataset.bcolor);
   playTone(523, 0.06, 'sine', 0.03);
 }
 
-function stampCloudOnDoodle() {
+function getDoodleContext() {
+  const canvas = document.getElementById('builtinDoodleCanvas');
+  return canvas ? { canvas, ctx: canvas.getContext('2d') } : null;
+}
+
+function pushDrawingSnapshot() {
+  const state = getDoodleContext();
+  if (!state) return;
+  drawingUndoStack.push(state.ctx.getImageData(0, 0, state.canvas.width, state.canvas.height));
+  if (drawingUndoStack.length > 9) drawingUndoStack.shift();
+  drawingRedoStack = [];
+}
+
+function restoreDrawingSnapshot(snapshot) {
+  const state = getDoodleContext();
+  if (!state || !snapshot) return;
+  state.ctx.putImageData(snapshot, 0, 0);
+}
+
+function undoDrawing() {
+  if (drawingUndoStack.length < 2) return showToast('ยังไม่มีรายการให้ย้อนกลับ');
+  const state = getDoodleContext();
+  if (!state) return;
+  drawingRedoStack.push(drawingUndoStack.pop());
+  restoreDrawingSnapshot(drawingUndoStack[drawingUndoStack.length - 1]);
+  playTone(440, 0.06, 'sine', 0.025);
+}
+
+function redoDrawing() {
+  if (!drawingRedoStack.length) return showToast('ไม่มีรายการให้ทำซ้ำ');
+  const state = getDoodleContext();
+  if (!state) return;
+  const next = drawingRedoStack.pop();
+  drawingUndoStack.push(next);
+  if (drawingUndoStack.length > 9) drawingUndoStack.shift();
+  restoreDrawingSnapshot(next);
+  playTone(523, 0.06, 'sine', 0.025);
+}
+
+function initBuiltInDoodleCanvas() {
   const canvas = document.getElementById('builtinDoodleCanvas');
   if (!canvas) return;
-  initBuiltInDoodleCanvas();
+  if (canvas.dataset.bound === '1') { renderDrawingGallery(); return; }
   const ctx = canvas.getContext('2d');
-  const cx = 120 + Math.random() * (canvas.width - 240);
-  const cy = 90 + Math.random() * (canvas.height - 180);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  drawingUndoStack = [ctx.getImageData(0, 0, canvas.width, canvas.height)];
+  drawingRedoStack = [];
+  canvas.dataset.bound = '1';
+  const point = event => {
+    const rect = canvas.getBoundingClientRect();
+    return { x: (event.clientX - rect.left) * canvas.width / rect.width, y: (event.clientY - rect.top) * canvas.height / rect.height };
+  };
+  canvas.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    drawingPointerActive = true;
+    drawingStrokeChanged = false;
+    drawingRedoStack = [];
+    canvas.setPointerCapture?.(event.pointerId);
+    const p = point(event);
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!drawingPointerActive) return;
+    const p = point(event);
+    const size = Math.max(1, Number(document.getElementById('builtinBrushSize')?.value || 5));
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (currentDrawingTool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = size * 2.6;
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = builtinDoodleColor;
+      ctx.globalAlpha = currentDrawingTool === 'marker' ? 0.30 : 1;
+      ctx.lineWidth = currentDrawingTool === 'marker' ? size * 2.2 : size;
+    }
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    ctx.restore();
+    drawingStrokeChanged = true;
+  });
+  const finishStroke = () => {
+    if (!drawingPointerActive) return;
+    drawingPointerActive = false;
+    if (drawingStrokeChanged) pushDrawingSnapshot();
+    drawingStrokeChanged = false;
+  };
+  canvas.addEventListener('pointerup', finishStroke);
+  canvas.addEventListener('pointercancel', finishStroke);
+  renderDrawingGallery();
+}
+
+function stampCloudOnDoodle() {
+  const state = getDoodleContext();
+  if (!state) return;
+  const { canvas, ctx } = state;
+  initBuiltInDoodleCanvas();
+  const cx = 140 + Math.random() * (canvas.width - 280);
+  const cy = 110 + Math.random() * (canvas.height - 220);
   ctx.save();
   ctx.translate(cx, cy);
   ctx.fillStyle = '#FFFFFF';
   ctx.strokeStyle = builtinDoodleColor;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(-24, 6, 20, Math.PI * 0.5, Math.PI * 1.5);
   ctx.arc(-4, -10, 24, Math.PI, Math.PI * 2);
@@ -7977,22 +8085,201 @@ function stampCloudOnDoodle() {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  // Cute tiny smile inside stamped cloud
   ctx.fillStyle = '#5C463B';
-  ctx.beginPath(); ctx.arc(-9, 4, 2.4, 0, Math.PI * 2); ctx.arc(9, 4, 2.4, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#5C463B'; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(0, 7, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(-9, 4, 2.8, 0, Math.PI * 2);
+  ctx.arc(9, 4, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#5C463B';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.arc(0, 7, 5, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.stroke();
   ctx.restore();
+  pushDrawingSnapshot();
   playTone(659.25, 0.11, 'sine', 0.045);
 }
 
+function addDrawingText() {
+  const textValue = prompt('พิมพ์ข้อความที่ต้องการใส่ในภาพ');
+  if (textValue === null || !textValue.trim()) return;
+  const state = getDoodleContext();
+  if (!state) return;
+  const { canvas, ctx } = state;
+  const size = Math.max(14, Number(document.getElementById('builtinBrushSize')?.value || 5) * 3);
+  ctx.save();
+  ctx.fillStyle = builtinDoodleColor;
+  ctx.font = `600 ${size}px Kodchasan, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const lines = textValue.trim().slice(0, 180).split(/\n/).slice(0, 5);
+  lines.forEach((line, index) => ctx.fillText(line.slice(0, 34), canvas.width / 2, canvas.height / 2 + (index - (lines.length - 1) / 2) * (size * 1.35), canvas.width - 80));
+  ctx.restore();
+  pushDrawingSnapshot();
+}
+
 function clearBuiltInDoodle() {
-  const canvas = document.getElementById('builtinDoodleCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#FFFDF9';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const state = getDoodleContext();
+  if (!state) return;
+  if (!confirm('ล้างภาพบนผืนผ้าใบใช่ไหม? ผลงานที่บันทึกไว้ในแกลเลอรีจะไม่ถูกลบ')) return;
+  state.ctx.clearRect(0, 0, state.canvas.width, state.canvas.height);
+  state.ctx.fillStyle = '#FFFFFF';
+  state.ctx.fillRect(0, 0, state.canvas.width, state.canvas.height);
+  pushDrawingSnapshot();
   playTone(440, 0.08, 'sine', 0.03);
+}
+
+function createDrawingImageData() {
+  const state = getDoodleContext();
+  if (!state) return '';
+  let scale = Math.min(1, 1100 / state.canvas.width);
+  for (let attempt = 0; attempt < 7; attempt++) {
+    const exportCanvas = document.createElement('canvas');
+    exportCanvas.width = Math.max(500, Math.round(state.canvas.width * scale));
+    exportCanvas.height = Math.max(290, Math.round(state.canvas.height * scale));
+    const exportCtx = exportCanvas.getContext('2d');
+    exportCtx.fillStyle = '#FFFFFF';
+    exportCtx.fillRect(0, 0, exportCanvas.width, exportCanvas.height);
+    exportCtx.drawImage(state.canvas, 0, 0, exportCanvas.width, exportCanvas.height);
+    for (const quality of [0.82, 0.72, 0.62]) {
+      const url = exportCanvas.toDataURL('image/jpeg', quality);
+      if (url.length <= 520000) return url;
+    }
+    scale *= 0.82;
+  }
+  return '';
+}
+
+function downloadCurrentDrawing() {
+  const state = getDoodleContext();
+  if (!state) return;
+  const anchor = document.createElement('a');
+  anchor.href = state.canvas.toDataURL('image/png');
+  anchor.download = `jai-oon-drawing-${getBangkokDateKey()}.png`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+function formatDrawingDate(timestamp) {
+  return new Date(Number(timestamp) || Date.now()).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function renderDrawingGallery() {
+  const grid = document.getElementById('savedDrawingGallery');
+  if (!grid) return;
+  const items = readDrawingGallery().sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+  const count = document.getElementById('drawingGalleryCount');
+  const status = document.getElementById('drawingGalleryStatus');
+  if (count) count.textContent = `${items.length} ภาพ`;
+  if (status) status.textContent = currentUser ? 'ผลงานของบัญชีนี้จะซิงก์กับ Firebase เมื่อเชื่อมต่อสำเร็จ' : 'โหมดผู้เยี่ยมชม: เก็บผลงานไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น';
+  if (!items.length) {
+    grid.innerHTML = '<div class="drawing-gallery-empty">ยังไม่มีภาพที่บันทึกไว้ ลองวาดภาพแรกของคุณแล้วกด “บันทึกผลงาน” นะ</div>';
+    return;
+  }
+  grid.innerHTML = items.map(item => `<div class="drawing-gallery-card"><img src="${item.imageDataUrl}" alt="${escapeHtml(item.title || 'ภาพวาดใจอุ่น')}"><div class="drawing-gallery-meta"><strong>${escapeHtml(item.title || 'ภาพวาดของฉัน')}</strong><small>${escapeHtml(formatDrawingDate(item.createdAt))}${item.synced ? ' · ซิงก์แล้ว' : ' · บันทึกในเครื่อง'}</small></div><div class="drawing-gallery-actions"><button type="button" class="btn btn-soft btn-sm" onclick="openSavedDrawing('${item.id}')">เปิดดู</button><button type="button" class="btn btn-soft btn-sm" onclick="downloadSavedDrawing('${item.id}')">โหลด</button></div></div>`).join('');
+}
+
+function syncDrawingToCloud(item) {
+  const uid = firebaseAuth?.currentUser?.uid;
+  if (!uid || !firestore || !item?.id) return Promise.resolve(false);
+  return firestore.collection('users').doc(uid).collection('private').doc(`drawing_${item.id}`).set({
+    kind: 'drawing', title: String(item.title || 'ภาพวาดของฉัน').slice(0, 60),
+    imageDataUrl: item.imageDataUrl, createdAtMs: Number(item.createdAt) || Date.now(),
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  }, { merge: true }).then(() => true).catch(error => {
+    console.warn('Drawing cloud sync failed:', error?.code || 'write_failed');
+    return false;
+  });
+}
+
+async function loadCloudDrawingGallery() {
+  const uid = firebaseAuth?.currentUser?.uid;
+  if (!uid || !firestore) { renderDrawingGallery(); return; }
+  try {
+    const snap = await firestore.collection('users').doc(uid).collection('private').get();
+    const remote = [];
+    snap.forEach(doc => {
+      const data = doc.data() || {};
+      if (data.kind === 'drawing' && typeof data.imageDataUrl === 'string') remote.push({
+        id: doc.id.replace(/^drawing_/, ''), title: data.title || 'ภาพวาดของฉัน',
+        imageDataUrl: data.imageDataUrl, createdAt: Number(data.createdAtMs) || Date.now(), synced: true
+      });
+    });
+    const local = readDrawingGallery();
+    const known = new Set(remote.map(item => item.id));
+    const merged = [...remote, ...local.filter(item => !known.has(item.id))].sort((a, b) => Number(b.createdAt) - Number(a.createdAt)).slice(0, DRAWING_GALLERY_LIMIT);
+    writeDrawingGallery(merged);
+    for (const item of merged) {
+      if (!item.synced) {
+        item.synced = await syncDrawingToCloud(item);
+        writeDrawingGallery(merged);
+      }
+    }
+    renderDrawingGallery();
+  } catch (error) {
+    console.warn('Drawing gallery load failed:', error?.code || 'read_failed');
+    renderDrawingGallery();
+  }
+}
+
+async function saveCurrentDrawing() {
+  const dataUrl = createDrawingImageData();
+  if (!dataUrl) return showToast('บันทึกภาพไม่สำเร็จ ลองลดรายละเอียดภาพแล้วบันทึกอีกครั้ง');
+  const titleInput = document.getElementById('drawingTitleInput');
+  const title = String(titleInput?.value || '').trim().slice(0, 60) || `ภาพวาด ${formatDrawingDate(Date.now())}`;
+  const item = { id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, title, imageDataUrl: dataUrl, createdAt: Date.now(), synced: false };
+  const previous = readDrawingGallery();
+  const next = [item, ...previous].slice(0, DRAWING_GALLERY_LIMIT);
+  writeDrawingGallery(next);
+  const synced = await syncDrawingToCloud(item);
+  item.synced = synced;
+  writeDrawingGallery(next);
+  const removed = previous.slice(DRAWING_GALLERY_LIMIT - 1);
+  const uid = firebaseAuth?.currentUser?.uid;
+  if (uid && firestore) {
+    for (const old of removed) {
+      try { await firestore.collection('users').doc(uid).collection('private').doc(`drawing_${old.id}`).delete(); } catch (error) {}
+    }
+  }
+  renderDrawingGallery();
+  showToast(synced ? 'บันทึกผลงานและซิงก์กับบัญชีแล้ว' : 'บันทึกผลงานไว้ในเบราว์เซอร์นี้แล้ว');
+}
+
+function openSavedDrawing(id) {
+  const item = readDrawingGallery().find(entry => entry.id === id);
+  if (!item) return;
+  activePreviewDrawingId = id;
+  const title = document.getElementById('drawingPreviewTitle');
+  const date = document.getElementById('drawingPreviewDate');
+  const image = document.getElementById('drawingPreviewImage');
+  if (title) title.textContent = item.title || 'ภาพวาดของฉัน';
+  if (date) date.textContent = `บันทึกเมื่อ ${formatDrawingDate(item.createdAt)}`;
+  if (image) image.src = item.imageDataUrl;
+  openModal('drawingPreviewModal');
+}
+
+function downloadSavedDrawing(id) {
+  const item = readDrawingGallery().find(entry => entry.id === id);
+  if (!item) return;
+  const anchor = document.createElement('a');
+  anchor.href = item.imageDataUrl;
+  anchor.download = `${String(item.title || 'jai-oon-drawing').replace(/[^\p{L}\p{N}_-]+/gu, '-')}.jpg`;
+  document.body.appendChild(anchor); anchor.click(); anchor.remove();
+}
+
+async function deleteSavedDrawing(id) {
+  const item = readDrawingGallery().find(entry => entry.id === id);
+  if (!item) return;
+  if (!confirm(`ต้องการลบผลงาน “${item.title || 'ภาพวาดนี้'}” ใช่ไหม?`)) return;
+  writeDrawingGallery(readDrawingGallery().filter(entry => entry.id !== id));
+  const uid = firebaseAuth?.currentUser?.uid;
+  if (uid && firestore) {
+    try { await firestore.collection('users').doc(uid).collection('private').doc(`drawing_${id}`).delete(); } catch (error) {}
+  }
+  if (activePreviewDrawingId === id) { closeModal('drawingPreviewModal'); activePreviewDrawingId = null; }
+  renderDrawingGallery();
+  showToast('ลบผลงานแล้ว');
 }
 
 function openCustomGame(game, playSound = true) {

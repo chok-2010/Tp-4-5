@@ -3480,6 +3480,25 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 @media (max-width: 760px) { .container { padding-left: 14px; padding-right: 14px; margin-top: 16px; } .card { padding: 17px; border-radius: 20px; } .section-title { font-size: clamp(1.42rem, 5vw, 1.9rem); line-height: 1.35; } .section-header { flex-wrap: wrap; } .jar-layout, .ai-layout { grid-template-columns: minmax(0, 1fr) !important; } .chat-box { min-width: 0; } .game-canvas-frame { max-width: 100%; } .modal-card { width: min(100% - 24px, 620px); max-height: calc(100dvh - 24px); overflow-y: auto; } .mobile-nav { padding-bottom: max(8px, env(safe-area-inset-bottom)); } }
 @media (max-width: 420px) { .container { padding-left: 11px; padding-right: 11px; } .card { padding: 14px; } .btn { padding: 10px 14px; } .mood-btn { min-width: 48px; min-height: 48px; } .filter-bar { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+.page-guide-toast { position:fixed; z-index:190; top:84px; right:16px; width:min(360px,calc(100vw - 28px)); max-height:min(72vh,620px); overflow:auto; padding:16px; border:1px solid var(--outline-soft); border-radius:20px; background:var(--surface-solid); color:var(--text); box-shadow:0 16px 48px rgba(60,40,50,.2); }
+#pageGuideToast[hidden] { display:none !important; }
+.page-guide-top { display:flex; align-items:center; justify-content:space-between; font-size:.78rem; font-weight:700; color:var(--primary); }
+.page-guide-top button { border:0; background:var(--surface-2); color:var(--text); border-radius:999px; width:30px; height:30px; }
+.page-guide-toast h3 { margin:8px 0 5px; font-size:1.05rem; } .page-guide-toast p { margin:0 0 8px; color:var(--text-muted); font-size:.86rem; line-height:1.6; }
+.page-guide-toast ol { list-style:none; padding:0; margin:0; display:grid; gap:6px; }
+.page-guide-toast li { display:flex; gap:8px; align-items:flex-start; font-size:.82rem; line-height:1.5; }
+.page-guide-toast li span { flex:0 0 20px; height:20px; display:grid; place-items:center; border-radius:50%; background:var(--primary-soft); color:var(--primary); font-size:.72rem; font-weight:700; }
+.page-guide-actions { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:10px; border-top:1px solid var(--border); }
+.page-guide-actions label, .help-manual-footer label { display:flex; gap:6px; align-items:center; font-size:.76rem; color:var(--text-muted); }
+.help-manual-modal { max-width:960px; } .help-manual-heading { padding-right:34px; margin-bottom:18px; } .help-manual-heading h2 { margin:8px 0 4px; } .help-manual-heading p { margin:0; color:var(--text-muted); }
+.help-manual-layout { display:grid; grid-template-columns:220px minmax(0,1fr); gap:18px; min-height:360px; }
+#helpManualNav { display:flex; flex-direction:column; gap:6px; padding:8px; background:var(--surface-2); border-radius:16px; align-self:start; }
+.help-manual-link { display:flex; gap:10px; align-items:center; text-align:left; border:0; border-radius:11px; padding:10px; background:transparent; color:var(--text); font-size:.86rem; } .help-manual-link.active { background:var(--surface-solid); color:var(--primary); font-weight:700; box-shadow:var(--shadow); }
+#helpManualBody { padding:8px 10px 16px; } .help-manual-kicker { color:var(--primary); text-transform:uppercase; font-size:.72rem; font-weight:700; letter-spacing:.08em; }
+#helpManualBody h2 { margin:8px 0; } .help-manual-intro { color:var(--text-muted); line-height:1.7; } #helpManualBody ol { padding-left:22px; line-height:1.8; } #helpManualBody li { margin:8px 0; } .help-manual-footnote { margin-top:20px; padding:12px; border-radius:12px; background:var(--surface-2); color:var(--text-muted); font-size:.82rem; line-height:1.6; }
+.help-manual-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:14px; padding-top:14px; border-top:1px solid var(--border); color:var(--text-muted); font-size:.78rem; }
+.drawing-preview-modal #drawingPreviewImage { display:block; width:100%; max-height:66vh; object-fit:contain; border:1px solid var(--border); border-radius:14px; background:#fff; } .drawing-preview-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:14px; flex-wrap:wrap; }
+@media(max-width:700px) { .page-guide-toast { top:auto; bottom:calc(82px + env(safe-area-inset-bottom)); right:10px; width:calc(100vw - 20px); max-height:60vh; } .help-manual-layout { grid-template-columns:1fr; } #helpManualNav { flex-direction:row; overflow-x:auto; } .help-manual-link { white-space:nowrap; } }
 </style>
 </head>
 <body>
@@ -4870,11 +4889,35 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
     <div class="tour-dontshow-row">
       <label>
         <input type="checkbox" id="tourDontShowChk">
-        <span>ไม่ต้องเปิดคู่มืออัตโนมัติครั้งถัดไป</span>
+        <span>ไม่ต้องแสดงการแนะนำอัตโนมัติอีก</span>
       </label>
       <span class="tour-drag-hint">ลากแถบด้านบนขยับได้</span>
     </div>
   </aside>
+
+  <aside class="page-guide-toast" id="pageGuideToast" hidden role="status" aria-live="polite">
+    <div class="page-guide-top"><span>แนะนำหน้านี้</span><button type="button" aria-label="ปิดคำแนะนำ" onclick="closePageGuide()">✕</button></div>
+    <h3 id="pageGuideTitle"></h3><p id="pageGuideDescription"></p><ol id="pageGuideSteps"></ol>
+    <div class="page-guide-actions"><button type="button" class="btn btn-soft btn-sm" onclick="openHelpManual()">อ่านคู่มือฉบับเต็ม</button><label><input type="checkbox" id="pageGuideMute" onchange="setPageGuideAutoOff(this.checked)"> ไม่ต้องแสดงอัตโนมัติอีก</label></div>
+  </aside>
+
+  <div class="modal-backdrop" id="helpManualModal" onclick="backdropClose(event, 'helpManualModal')">
+    <div class="modal-card wide help-manual-modal">
+      <button class="modal-close" type="button" onclick="closeModal('helpManualModal')">✕</button>
+      <div class="help-manual-heading"><span class="badge">JAi-OON GUIDE</span><h2>คู่มือการใช้งานใจอุ่น</h2><p>เลือกหน้าที่ต้องการอ่านได้จากเมนูด้านซ้าย</p></div>
+      <div class="help-manual-layout"><nav id="helpManualNav" aria-label="หัวข้อคู่มือ"></nav><article id="helpManualBody"></article></div>
+      <div class="help-manual-footer"><label><input type="checkbox" id="helpManualAutoOff" onchange="setPageGuideAutoOff(this.checked)"> ไม่ต้องแสดงคำแนะนำอัตโนมัติอีก</label><span>ยังเปิดคู่มือนี้ได้จากมุมขวาบนทุกเมื่อ</span></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="drawingPreviewModal" onclick="backdropClose(event, 'drawingPreviewModal')">
+    <div class="modal-card wide drawing-preview-modal">
+      <button class="modal-close" type="button" onclick="closeModal('drawingPreviewModal')">✕</button>
+      <h2 id="drawingPreviewTitle">ผลงานของฉัน</h2><p id="drawingPreviewDate" class="section-desc"></p>
+      <img id="drawingPreviewImage" alt="ภาพวาดที่บันทึกไว้">
+      <div class="drawing-preview-actions"><button class="btn btn-soft" type="button" onclick="downloadSavedDrawing(activePreviewDrawingId)">ดาวน์โหลด</button><button class="btn btn-danger" type="button" onclick="deleteSavedDrawing(activePreviewDrawingId)">ลบผลงาน</button></div>
+    </div>
+  </div>
 
   <!-- Toast Notification -->
   <div class="toast" id="toast"></div>
@@ -4968,6 +5011,7 @@ function initFirebaseV4() {
       if (previousUid !== nextUid) clearTransientPrivateViews();
       cloudUserDataReady = false;
       if (user) {
+        safeSetStorage(TOUR_SEEN_KEY, '1');
         try {
           const profile = await firestore.collection("users").doc(user.uid).get();
           // Never manufacture consent records for legacy accounts; only registration writes them.
@@ -4994,6 +5038,10 @@ function initFirebaseV4() {
       renderJar();
       renderJourney();
       if (document.getElementById('view-support')?.classList.contains('active')) renderMySupportCases();
+      if (!initialAuthStateResolved) {
+        initialAuthStateResolved = true;
+        if (!user) showWelcomeTourForGuest();
+      }
     });
     return true;
   } catch (error) {
@@ -6086,6 +6134,7 @@ function switchView(viewName) {
   if (viewName === 'games') { renderCustomGames(); setTimeout(() => { resizeBubbleCanvas(); resizeLanternCanvas(); }, 60); }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
+  showPageGuide(viewName);
   playTone(440, 0.07, 'sine', 0.04);
 }
 
@@ -9901,6 +9950,80 @@ function escapeHtml(str) {
 const TOUR_STORAGE_KEY = 'jaioon_cartoon_tour_mute_v2';
 let cartoonTourIdx = 0;
 
+const JAIOON_PAGE_MANUAL = [{"id":"home","icon":"🏠","label":"หน้าหลัก","title":"เริ่มต้นที่หน้าหลัก","intro":"พื้นที่เช็กอินอารมณ์ประจำวันและทางลัดไปยังส่วนต่าง ๆ ของใจอุ่น","steps":["เลือกสภาพอากาศในใจให้ตรงกับความรู้สึกวันนี้ แล้วกดบันทึก","เขียนโน้ตสั้น ๆ เพิ่มเติมได้โดยไม่จำเป็นต้องระบุข้อมูลส่วนตัว","เปิดการ์ดกำลังใจหรือเสียงบรรยากาศเมื่ออยากพัก","ใช้ปุ่มทางลัดเพื่อไปยังขวดระบายใจ แบบสำรวจ หรือเกม"]},{"id":"assess","icon":"⛵","label":"ล่องเรือสำรวจใจ","title":"สำรวจความรู้สึกผ่านแบบคำถาม","intro":"เลือกหัวข้อที่อยากทบทวน แล้วค่อย ๆ ตอบตามความรู้สึกในช่วงนี้","steps":["เลือกแบบสำรวจรวม หรือเลือกหัวข้อเฉพาะที่สนใจ","ตั้งชื่อเรือและเลือกแบบเรือได้ตามชอบ","ตอบตามความรู้สึกจริง ข้ามหรือหยุดพักได้","อ่านผลในฐานะข้อสังเกตเบื้องต้น ไม่ใช่การวินิจฉัยโรค"]},{"id":"jar","icon":"🫙","label":"ขวดระบายใจ","title":"เขียนแล้วเก็บไว้ในขวดใจ","intro":"ใช้เขียนสิ่งที่อยากบันทึก แยกหมวด และย้อนกลับมาอ่านได้","steps":["เลือกหมวดความรู้สึกก่อนเขียน","เขียนเฉพาะสิ่งที่สบายใจจะแบ่งปัน ไม่ต้องใส่ชื่อหรือข้อมูลของคนอื่น","กดหย่อนลูกแก้วเพื่อบันทึก","ใช้ตัวกรองเพื่อหาเรื่องเก่า แตะการ์ดเพื่ออ่าน และลบรายการที่ไม่ต้องการได้"]},{"id":"games","icon":"🎮","label":"พักใจและเกม","title":"เลือกกิจกรรมที่อยากเล่น","intro":"เกมสั้น ๆ สำหรับพักจากหน้าจอเรียนและทำกิจกรรมสร้างสรรค์","steps":["เลือกเกมจากรายการ แล้วกดเข้าเล่น","เกมจับคู่มีระดับและจำนวนครั้งที่เปิดการ์ด","กระดานวาดรูปมีสี เครื่องมือวาด ยางลบ ย้อนกลับ และบันทึกผลงาน","ผลงานที่กดบันทึกจะอยู่ในแกลเลอรีของบัญชีหรือเบราว์เซอร์ที่ใช้งาน"]},{"id":"ai","icon":"🤖","label":"เพื่อน AI","title":"คุยกับเพื่อน AI","intro":"พื้นที่สนทนาเพื่อช่วยเรียบเรียงความคิดและรับฟังเบื้องต้น","steps":["เลือกหมวดเรื่องที่อยากพูดคุย","อ่านคำชี้แจงความเป็นส่วนตัวและทำตามเงื่อนไขก่อนส่งข้อความ","หลีกเลี่ยงชื่อจริง ที่อยู่ เบอร์โทร รหัสผ่าน และข้อมูลระบุตัวตน","AI ไม่ใช่แพทย์ นักจิตวิทยา หรือบริการฉุกเฉิน หากต้องการความช่วยเหลือเร่งด่วนให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญ"]},{"id":"articles","icon":"📚","label":"บทความ","title":"อ่านบทความดูแลใจ","intro":"เลือกอ่านเนื้อหาสั้น ๆ ตามหัวข้อที่สนใจ","steps":["เลือกหมวดหมู่จากแถบตัวกรอง","กดการ์ดบทความเพื่ออ่านฉบับเต็ม","ใช้เนื้อหาเป็นข้อมูลประกอบ ไม่จำเป็นต้องทำตามทุกข้อ"]},{"id":"journey","icon":"📈","label":"เส้นทางใจ","title":"ทบทวนบันทึกที่ผ่านมา","intro":"ดูจำนวนเช็กอิน คะแนนเฉลี่ย กราฟแนวโน้ม และประวัติการสำรวจใจ","steps":["กราฟจะแสดงจากข้อมูลที่บันทึกจริงเมื่อมีข้อมูลเพียงพอ","ปุ่มกราฟตัวอย่างใช้ดูหน้าตากราฟเท่านั้น ไม่เพิ่มข้อมูลตัวอย่างลงในบัญชี","ประวัติอารมณ์และแบบสำรวจเป็นข้อมูลส่วนตัวของเจ้าของบัญชี","หากใช้เครื่องสาธารณะควรออกจากระบบเมื่อใช้งานเสร็จ"]},{"id":"support","icon":"💛","label":"ขอความช่วยเหลือ","title":"ส่งคำขอให้ทีมใจอุ่น","intro":"ใช้เมื่ออยากให้ทีมดูแลรับทราบเรื่องที่ต้องการความช่วยเหลือ","steps":["เลือกหัวข้อและเขียนเฉพาะรายละเอียดที่จำเป็น","อ่านเงื่อนไขการแชร์ข้อมูลก่อนส่ง","ส่งเฉพาะข้อมูลที่คุณยินยอมให้ทีมดูแลเห็น","หากเป็นเรื่องเร่งด่วนหรือเกี่ยวข้องกับความปลอดภัย ให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือหน่วยช่วยเหลือโดยตรง ไม่ต้องรอการตอบกลับจากเว็บ"]}];
+const PAGE_GUIDE_AUTO_OFF_KEY = 'jaioon_page_guide_auto_off_v1';
+const TOUR_SEEN_KEY = 'jaioon_welcome_tour_seen_v1';
+let pageGuideTimer = null;
+let welcomeTourOpenedThisSession = false;
+let initialAuthStateResolved = false;
+let helpManualCurrentPage = 'home';
+
+function getCurrentViewName() {
+  const active = document.querySelector('.view-section.active');
+  return active ? active.id.replace('view-', '') : 'home';
+}
+
+function closePageGuide() {
+  clearTimeout(pageGuideTimer);
+  const card = document.getElementById('pageGuideToast');
+  if (card) card.hidden = true;
+}
+
+function setPageGuideAutoOff(checked) {
+  if (checked) {
+    safeSetStorage(PAGE_GUIDE_AUTO_OFF_KEY, '1');
+    closePageGuide();
+    showToast('ปิดคำแนะนำอัตโนมัติแล้ว ยังเปิดอ่านคู่มือจากมุมขวาบนได้');
+  } else {
+    safeRemoveStorage(PAGE_GUIDE_AUTO_OFF_KEY);
+    showPageGuide(getCurrentViewName());
+  }
+}
+
+function showPageGuide(viewName) {
+  const guide = JAIOON_PAGE_MANUAL.find(item => item.id === viewName);
+  const card = document.getElementById('pageGuideToast');
+  if (!guide || !card || safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1') return closePageGuide();
+  if (document.getElementById('cartoonTourModal')?.classList.contains('open')) return closePageGuide();
+  clearTimeout(pageGuideTimer);
+  pageGuideTimer = setTimeout(() => {
+    if (safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1' || document.getElementById('cartoonTourModal')?.classList.contains('open')) return;
+    document.getElementById('pageGuideTitle').textContent = guide.title;
+    document.getElementById('pageGuideDescription').textContent = guide.intro;
+    document.getElementById('pageGuideSteps').innerHTML = guide.steps.map((step, index) => `<li><span>${index + 1}</span>${escapeHtml(step)}</li>`).join('');
+    document.getElementById('pageGuideMute').checked = false;
+    card.hidden = false;
+  }, 420);
+}
+
+function renderHelpManual(selectedId) {
+  const selected = JAIOON_PAGE_MANUAL.find(item => item.id === selectedId) || JAIOON_PAGE_MANUAL[0];
+  helpManualCurrentPage = selected.id;
+  const nav = document.getElementById('helpManualNav');
+  const body = document.getElementById('helpManualBody');
+  if (!nav || !body) return;
+  nav.innerHTML = JAIOON_PAGE_MANUAL.map(item => `<button type="button" class="help-manual-link ${item.id === selected.id ? 'active' : ''}" onclick="renderHelpManual('${item.id}')"><span>${item.icon}</span>${escapeHtml(item.label)}</button>`).join('');
+  body.innerHTML = `<div class="help-manual-kicker">คู่มือการใช้งานใจอุ่น</div><h2>${selected.icon} ${escapeHtml(selected.title)}</h2><p class="help-manual-intro">${escapeHtml(selected.intro)}</p><ol>${selected.steps.map(step => `<li>${escapeHtml(step)}</li>`).join('')}</ol><p class="help-manual-footnote">คำแนะนำนี้เป็นคู่มือการใช้เว็บไซต์ ไม่ใช่คำแนะนำทางการแพทย์หรือบริการฉุกเฉิน</p>`;
+}
+
+function openHelpManual() {
+  renderHelpManual(getCurrentViewName());
+  const mute = document.getElementById('helpManualAutoOff');
+  if (mute) mute.checked = safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1';
+  closePageGuide();
+  openModal('helpManualModal');
+}
+
+function showWelcomeTourForGuest() {
+  if (welcomeTourOpenedThisSession) return;
+  if (currentUser || adminSessionReady) { safeSetStorage(TOUR_SEEN_KEY, '1'); return; }
+  if (safeGetStorage(TOUR_SEEN_KEY) === '1' || safeGetStorage(TOUR_STORAGE_KEY) === '1') return;
+  welcomeTourOpenedThisSession = true;
+  safeSetStorage(TOUR_SEEN_KEY, '1');
+  setTimeout(() => { if (!currentUser && !adminSessionReady) openCartoonTour(0); }, 520);
+}
+
+
 function buildTourCloudChar(x, y, scale = 1, expr = 'happy', prop = '') {
   const ink = '#5B3E4B';
   let eyes = `<path d="M-16,-2 Q-11,-9 -6,-2 M6,-2 Q11,-9 16,-2" fill="none" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>`;
@@ -10597,8 +10720,10 @@ function closeCartoonTour(celebrate = false) {
   tourManualPos = null;
 
   const chk = document.getElementById('tourDontShowChk');
+  safeSetStorage(TOUR_SEEN_KEY, '1');
   if (chk && chk.checked) {
     safeSetStorage(TOUR_STORAGE_KEY, '1');
+    safeSetStorage(PAGE_GUIDE_AUTO_OFF_KEY, '1');
   } else {
     safeRemoveStorage(TOUR_STORAGE_KEY);
   }
@@ -10611,6 +10736,7 @@ function closeCartoonTour(celebrate = false) {
     setTimeout(() => playTone(783.99, 0.18, 'sine', 0.06), 175);
     showToast('ยินดีต้อนรับสู่ใจอุ่นนะ ค่อยๆ ใช้งานตามสบายได้เลย ♡');
   }
+  if (safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) !== '1') setTimeout(() => showPageGuide(getCurrentViewName()), 520);
 }
 
 document.addEventListener('keydown', (e) => {
@@ -10664,9 +10790,12 @@ function initJaiOonApp() {
     });
     if (window.location.hash === '#staff') {
       try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
+      safeSetStorage(TOUR_SEEN_KEY, '1');
       openAdminGate();
-    } else if (!safeGetStorage(TOUR_STORAGE_KEY)) {
-      setTimeout(() => openCartoonTour(0), 420);
+    } else if (!firebaseAuth) {
+      setTimeout(showWelcomeTourForGuest, 420);
+    } else if (safeGetStorage(TOUR_SEEN_KEY) === '1' && safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) !== '1') {
+      setTimeout(() => showPageGuide('home'), 720);
     }
   } catch (err) {
     console.error('Jai-Oon init error:', err);

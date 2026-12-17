@@ -1,45 +1,57 @@
-# คู่มือติดตั้งใจอุ่น Tp-4-5
+# คู่มือติดตั้งใจอุ่น Tp-4-5 — โหมดฟรี Firebase Spark
 
-## A. เผยแพร่หน้าเว็บไซต์
+## โหมดนี้ไม่ต้องผูกบัตร
+- GitHub Pages สำหรับ Repository สาธารณะ: ใช้โฮสต์หน้าเว็บ
+- Firebase Spark: Email/Password Authentication และ Cloud Firestore ภายในโควตาฟรี
+- Cloudflare Workers Free: ใช้เป็นตัวกลาง AI ได้ภายในโควตาฟรี แต่การเรียก OpenAI API ยังมีค่าใช้จ่ายแยก
+- **ไม่ต้อง Deploy Cloud Functions** ในโหมด Spark นี้ เพราะระบบ Audit หลังบ้านปรับให้เขียนบันทึกผ่าน Firestore Rules แล้ว
+
+## 1. เปิด GitHub Pages
 1. เปิด Repository `chok-2010/Tp-4-5`
 2. ไปที่ Settings → Pages
-3. ใน Build and deployment เลือก Source = Deploy from a branch
-4. เลือก Branch = main และ Folder = /(root)
-5. กด Save
-6. เมื่อ GitHub แจ้งว่าเผยแพร่แล้ว ให้เปิด https://chok-2010.github.io/Tp-4-5/
+3. เลือก Deploy from a branch, Branch = main, Folder = /(root)
+4. กด Save
+5. URL เว็บไซต์คือ https://chok-2010.github.io/Tp-4-5/
 
-## B. ตั้งค่า Firebase
-1. เปิด Firebase Console และเลือกโปรเจกต์ของใจอุ่น
-2. เพิ่ม Web App แล้วคัดลอก Firebase Web App config
-3. เปิดไฟล์ firebase-config.js ใน Repository แล้วแทนค่า PASTE_* ด้วยค่าจาก Firebase
-4. เปิด Authentication → Sign-in method → Email/Password
-5. สร้าง Firestore Database
-6. ใน Firebase Console → Firestore → Rules ให้ Publish เนื้อหาจาก firestore.rules
-7. ติดตั้ง Firebase CLI ในเครื่องผู้ดูแล แล้วรัน firebase login และ firebase use <PROJECT_ID>
-8. จากโฟลเดอร์โปรเจกต์ รัน firebase deploy --only firestore:rules,firestore:indexes,functions
+## 2. ตั้งค่า Firebase
+1. เปิด Firebase project ID: `tp-4-5`
+2. เปิด Authentication → Sign-in method → Email/Password
+3. สร้าง Cloud Firestore ฐานข้อมูล Standard ที่ภูมิภาค `asia-southeast1`
+4. เปิด Firestore → Rules แล้ว Publish เนื้อหาในไฟล์ `firestore.rules`
+5. ติดตั้ง Indexes ตาม `firestore.indexes.json` ด้วย Firebase CLI
+6. ตรวจว่า Firebase project ยังคงอยู่บน Spark plan ไม่ต้องเพิ่ม Billing เพื่อ Deploy Functions
 
-## C. กำหนดผู้ดูแล
-1. ให้ผู้ดูแลสมัครบัญชีผ่านหน้าเว็บไซต์ก่อน
-2. ใช้ขั้นตอน set-admin-claim.js จากเครื่องที่เชื่อถือได้เท่านั้น
-3. ใช้ Service Account ที่เก็บไว้ในเครื่องผู้ดูแลอย่างปลอดภัย ห้ามอัปโหลด JSON นี้ขึ้น GitHub
-4. กำหนด Custom Claim admin=true ให้ UID ของบัญชีผู้ดูแล
-5. ให้ผู้ดูแลออกจากระบบและเข้าสู่ระบบใหม่เพื่อรับ ID token ที่มี Claim ล่าสุด
+## 3. ติดตั้ง Firebase CLI (ทำบนเครื่องผู้ดูแล)
+ติดตั้ง Node.js LTS แล้วเปิด PowerShell ในโฟลเดอร์โปรเจกต์ จากนั้น:
+```bash
+npm install -g firebase-tools
+firebase login
+firebase projects:list
+firebase deploy --project tp-4-5 --only firestore:rules,firestore:indexes
+```
 
-## D. ตั้งค่า Cloudflare Worker สำหรับ AI
-Worker URL ที่ใช้อยู่ให้ตรวจจาก Cloudflare Dashboard > Workers & Pages > tp-2568
-ตั้งค่าใน Worker:
-- Secret OPENAI_API_KEY = API Key จาก OpenAI Project ที่ได้รับอนุญาต
-- Variable ALLOWED_ORIGIN = https://chok-2010.github.io
-- Variable OPENAI_MODEL = gpt-6-luna (หรือ Model ID ที่มีสิทธิ์ใช้ใน API Project)
-จากนั้น Deploy และในเว็บไซต์ให้ตั้ง Worker URL ในหลังบ้าน > ผู้ช่วย AI
+## 4. กำหนดสิทธิ์ผู้ดูแล (ทำครั้งเดียว)
+- ให้ผู้ดูแลสมัครบัญชีทดสอบผ่านเว็บไซต์หลังจากประกาศความเป็นส่วนตัวได้รับการตรวจสอบและเปิดใช้แล้ว
+- กำหนด Firebase Custom Claim `admin=true` ให้ UID ของบัญชีผู้ดูแลด้วย Firebase Admin SDK จากเครื่องที่เชื่อถือได้
+- เก็บ Service Account JSON นอก Repository ในโฟลเดอร์ส่วนตัวของเครื่อง และห้ามส่งให้ใคร
+- หลังตั้ง Claim ให้ผู้ดูแลออกจากระบบและเข้าสู่ระบบใหม่
+- Firestore Rules จะตรวจ Claim ที่ฝั่ง Firebase ก่อนอนุญาตให้ดูรายชื่อหรือเคส
 
-## E. ก่อนเปิดรับสมาชิกจริง
-- เติมข้อมูลผู้ควบคุมข้อมูล ช่องทางติดต่อ ระยะเวลาเก็บ และขั้นตอนใช้สิทธิใน privacy-notice.html
-- ให้ผู้รับผิดชอบ/โรงเรียนตรวจสอบประกาศความเป็นส่วนตัวและกระบวนการยินยอมของผู้เยาว์
-- คง JAIOON_PRIVACY_NOTICE_PUBLISHED=false ไว้จนกว่าข้อความจะครบและได้รับอนุมัติ
-- ทดสอบสิทธิ์ผู้ใช้ทั่วไปและผู้ดูแลด้วยบัญชีทดสอบแยกกัน
-- ตรวจว่าไดอารี่ส่วนตัวอ่านได้เฉพาะเจ้าของบัญชี และเคสช่วยเหลือเข้าถึงได้ตามความยินยอม
-- ตั้งงบประมาณและการแจ้งเตือนค่าใช้จ่ายของ Firebase และ OpenAI ก่อนเปิดสาธารณะ
+## 5. สิ่งที่ตัดออกเพื่อไม่ให้ต้องใช้ Blaze
+- ไม่ต้อง Deploy โฟลเดอร์ `functions/`
+- ไม่ต้องรัน `firebase deploy --only functions`
+- Audit log เขียนผ่าน Firestore โดยอนุญาตเฉพาะ Admin Claim; บันทึกแบบ append-only ฝั่ง client ได้ แต่ไม่ใช่หลักฐานที่ป้องกันการแก้ไขได้สมบูรณ์เท่า server-side audit บน Cloud Functions
 
-## ความปลอดภัย
-ห้ามนำ OpenAI API Key, Firebase Service Account JSON, รหัสผ่าน หรือข้อมูลนักเรียนไปใส่ใน Repository สาธารณะหรือส่งในแชต
+## 6. โควตาฟรีและข้อจำกัด
+Firebase Spark มีโควตาฟรีสำหรับ Firestore เช่น 1 GiB storage, 50,000 document reads/day, 20,000 writes/day, 20,000 deletes/day และ 10 GiB outbound/month ตามเอกสาร Firebase ปัจจุบัน โควตาอาจเปลี่ยนได้และเมื่อเกินโควตาบางบริการอาจหยุดจนกว่าจะรอบใหม่
+Cloudflare Workers Free มีโควตาคำขอ 100,000 ครั้งต่อวันตามเอกสารปัจจุบัน
+OpenAI API คิดค่าใช้จ่ายแยกจาก ChatGPT; หากไม่มีงบ ให้ปิดการเรียก OpenAI API และใช้เฉพาะส่วนที่ไม่เรียก API จนกว่าจะมีงบหรือเครดิตที่ได้รับอนุมัติ
+
+## 7. ความปลอดภัยและการเปิดใช้งาน
+- ห้ามใส่ OpenAI API Key, Service Account JSON, รหัสผ่าน หรือข้อมูลนักเรียนใน GitHub
+- ไดอารี่ส่วนตัวอ่านได้เฉพาะเจ้าของบัญชี
+- ทีมดูแลอ่านได้เฉพาะเคสที่ผู้ใช้ส่งและยินยอมแชร์
+- การแชร์กับผู้ปกครองต้องยินยอมแยกต่างหาก
+- ประกาศความเป็นส่วนตัวต้องกรอกผู้ควบคุมข้อมูล ช่องทางติดต่อ วัตถุประสงค์ ระยะเวลาเก็บรักษา และวิธีใช้สิทธิให้ครบ
+- คง `JAIOON_PRIVACY_NOTICE_PUBLISHED=false` จนกว่าจะตรวจสอบและอนุมัติประกาศและขั้นตอนความยินยอมของผู้ใช้ที่เป็นผู้เยาว์แล้ว
+- ทดสอบสิทธิ์ด้วยบัญชีทดสอบแยกกันก่อนรับข้อมูลจริง

@@ -4336,7 +4336,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <p class="section-desc" id="journeyUserDesc">ติดตามอารมณ์ในแต่ละวัน เปรียบเทียบวันดีๆ และวันที่เหนื่อยล้า</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn btn-soft btn-sm" onclick="addDemoMoodHistory()">✨ ลองเติมข้อมูลตัวอย่าง</button>
+          <button class="btn btn-soft btn-sm" id="demoMoodPreviewBtn" type="button" onclick="addDemoMoodHistory()">✨ ลองดูกราฟตัวอย่าง</button>
           <button class="btn btn-primary btn-sm" onclick="openModal('authModal')">👤 จัดการบัญชี</button>
         </div>
       </div>
@@ -5703,6 +5703,7 @@ let activeJarFilter = 'ทั้งหมด';
 // AI state
 let currentAiTopic = AI_TOPICS[0];
 let aiChatHistory = [];
+let journeyDemoMoods = null;
 
 // Audio context
 let audioCtx = null;
@@ -6161,6 +6162,7 @@ function saveDailyMood() {
     note
   });
   saveUserData(data);
+  journeyDemoMoods = null;
 
   document.getElementById('moodNoteInput').value = '';
   document.getElementById('todayMoodStatus').innerText = `จดวันนี้แล้ว · ${selectedMoodObj.label}`;
@@ -8817,6 +8819,7 @@ function openArticle(id) {
 function renderJourney() {
   const data = loadUserData();
   const moods = data.moods || [];
+  const chartMoods = Array.isArray(journeyDemoMoods) ? journeyDemoMoods : moods;
   const todayKey = getBangkokDateKey();
   const todayMood = moods.find(m => m.date === todayKey);
   const moodStatus = document.getElementById('todayMoodStatus');
@@ -8843,9 +8846,12 @@ function renderJourney() {
     : '-';
 
   const chartBox = document.getElementById('moodChartContainer');
-  const recent = moods.slice(0, 10).reverse();
+  chartBox?.classList.toggle('journey-demo-preview', Array.isArray(journeyDemoMoods));
+  const previewBtn = document.getElementById('demoMoodPreviewBtn');
+  if (previewBtn) previewBtn.textContent = journeyDemoMoods ? 'ดูข้อมูลจริงของฉัน' : '✨ ลองดูกราฟตัวอย่าง';
+  const recent = chartMoods.slice(0, 10).reverse();
   if (recent.length < 2) {
-    chartBox.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:24px;">บันทึกอารมณ์อย่างน้อย 2 ครั้ง (หรือกด "ลองเติมข้อมูลตัวอย่าง") เพื่อดูกราฟแนวโน้มอารมณ์ 📈</p>`;
+    chartBox.innerHTML = `<p style="color:var(--text-muted);text-align:center;padding:24px;">บันทึกอารมณ์อย่างน้อย 2 ครั้งเพื่อดูกราฟแนวโน้มอารมณ์ 📈</p>`;
   } else {
     const w = 680, h = 210, padX = 44, padY = 28;
     const stepX = (w - padX * 2) / (recent.length - 1);
@@ -8902,28 +8908,28 @@ function renderJourney() {
 }
 
 function addDemoMoodHistory() {
-  const data = loadUserData();
+  if (Array.isArray(journeyDemoMoods)) {
+    journeyDemoMoods = null;
+    renderJourney();
+    showToast('กลับมาแสดงข้อมูลจริงของบัญชีแล้ว');
+    return;
+  }
   const sample = [
-    { daysAgo: 6, score: 4, emoji: '🙂', label: 'โอเคเลย', note: 'เรียนสนุกดี ได้คุยกับเพื่อน' },
-    { daysAgo: 5, score: 3, emoji: '😐', label: 'เฉยๆ', note: 'การบ้านเริ่มเยอะ' },
-    { daysAgo: 4, score: 2, emoji: '😔', label: 'เหนื่อย/เศร้า', note: 'สอบย่อยคะแนนไม่ค่อยดี' },
-    { daysAgo: 3, score: 2, emoji: '😔', label: 'เหนื่อย/เศร้า', note: 'นอนดึก อ่อนเพลีย' },
-    { daysAgo: 2, score: 4, emoji: '🙂', label: 'โอเคเลย', note: 'ได้พักผ่อนและเล่นดนตรีผ่อนคลาย' },
-    { daysAgo: 1, score: 5, emoji: '😄', label: 'สดใสมาก', note: 'ใจเบาขึ้นเยอะเลย!' }
+    { daysAgo: 6, score: 4, emoji: '🙂', label: 'โอเคเลย' },
+    { daysAgo: 5, score: 3, emoji: '😐', label: 'เฉยๆ' },
+    { daysAgo: 4, score: 2, emoji: '😔', label: 'เหนื่อย/เศร้า' },
+    { daysAgo: 3, score: 2, emoji: '😔', label: 'เหนื่อย/เศร้า' },
+    { daysAgo: 2, score: 4, emoji: '🙂', label: 'โอเคเลย' },
+    { daysAgo: 1, score: 5, emoji: '😄', label: 'สดใสมาก' }
   ];
-  sample.forEach(s => {
-    const d = new Date(Date.now() - s.daysAgo * 86400000);
-    data.moods.push({
-      id: Date.now() - s.daysAgo * 1000,
-      date: getBangkokDateKey(d),
-      time: '18:00',
-      score: s.score, emoji: s.emoji, label: s.label, note: s.note
-    });
-  });
-  data.moods.sort((a, b) => b.date.localeCompare(a.date));
-  saveUserData(data);
+  journeyDemoMoods = sample.map((item, index) => ({
+    id: -(index + 1),
+    date: getBangkokDateKey(new Date(Date.now() - item.daysAgo * 86400000)),
+    time: '18:00',
+    score: item.score, emoji: item.emoji, label: item.label
+  }));
   renderJourney();
-  showToast('เติมข้อมูลตัวอย่าง 6 วันเรียบร้อยแล้ว 📈');
+  showToast('กำลังแสดงกราฟตัวอย่างเท่านั้น ไม่ได้บันทึกข้อมูลลงบัญชี');
 }
 
 // =========================================================

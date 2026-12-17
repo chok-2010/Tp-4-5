@@ -3801,33 +3801,15 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <p class="mood-kind-note">ไม่มีอารมณ์ไหนผิดนะ วันนี้รู้สึกแบบไหนก็เขียนไว้ได้เสมอ</p>
         </div>
 
-        <!-- Ambient Sound & Quick Tools -->
-        <div class="card col-5" data-section-id="sound">
-          <h3>เสียงบรรยากาศพักใจ</h3>
-          <p class="section-desc">เปิดคลอเบาๆ ระหว่างอ่านหนังสือหรือพักผ่อน</p>
-          <div class="sound-grid">
-            <button class="sound-btn" id="rainSoundBtn" onclick="toggleAmbient('rain')">
-              <span class="sound-icon">ฝน</span>
-              <div>
-                <div style="font-weight:600;font-size:0.9rem;">เสียงฝนตก</div>
-                <div style="font-size:0.76rem;color:var(--text-muted);" id="rainStatus">ปิดอยู่</div>
-              </div>
-            </button>
-            <button class="sound-btn" id="warmSoundBtn" onclick="toggleAmbient('warm')">
-              <span class="sound-icon">อุ่น</span>
-              <div>
-                <div style="font-weight:600;font-size:0.9rem;">เสียงอุ่นสบายหู</div>
-                <div style="font-size:0.76rem;color:var(--text-muted);" id="warmStatus">ปิดอยู่</div>
-              </div>
-            </button>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
+        <!-- Handy Shortcuts -->
+        <div class="card col-5 home-quick-tools" data-section-id="quickTools">
+          <div class="home-quick-tools-heading"><span class="home-quick-tools-mark">✦</span><div><h3>ทางลัดที่ใช้บ่อย</h3><p class="section-desc">เปิดกิจกรรมได้ทันทีจากตรงนี้</p></div></div>
+          <div class="home-quick-tools-actions">
             <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('memory')">🃏 เกมจับคู่ภาพ</button>
-            <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('doodle')">🎨 เปิดสตูดิโอวาดรูป</button>
+            <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('doodle')">🎨 สตูดิโอวาดรูป</button>
             <button class="btn btn-danger btn-sm" onclick="wipeAllSessionData()">🧹 ล้างข้อมูลด่วน</button>
           </div>
         </div>
-
         <!-- 3D Flip Encouragement Card -->
         <div class="card col-5" data-section-id="dailyCard">
           <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -4394,6 +4376,44 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
         <div class="drawing-gallery-head"><div><h3>🖼️ ผลงานของฉัน</h3><p class="section-desc">ภาพที่บันทึกไว้จะปรากฏตรงนี้ เปิดดู ดาวน์โหลด หรือลบได้</p></div><span id="drawingGalleryCount" class="badge">0 ภาพ</span></div>
         <div id="drawingGalleryStatus" class="drawing-gallery-status">ผลงานที่บันทึกจะเก็บไว้ในบัญชีหรือเบราว์เซอร์นี้</div>
         <div class="drawing-gallery-grid" id="savedDrawingGallery"></div>
+      </div>
+
+      <!-- เกมใหม่: จำลำดับสี -->
+      <div id="game-panel-color-memory" class="card game-panel">
+        <div class="game-panel-head"><div><h3>🎨 จำลำดับสี</h3><p>มองสีที่สว่างขึ้นตามลำดับ แล้วแตะสีเดิมให้ถูกต้อง ค่อย ๆ เพิ่มระดับไปทีละรอบ</p></div><span class="game-score">รอบ <span id="colorMemoryLevel">0</span></span></div>
+        <div class="color-memory-pads" aria-label="ปุ่มสีสำหรับเกมจำลำดับ">
+          <button type="button" class="color-memory-pad" data-pad="0" aria-label="สีชมพู" onclick="handleColorMemoryTap(0)"></button>
+          <button type="button" class="color-memory-pad" data-pad="1" aria-label="สีเขียว" onclick="handleColorMemoryTap(1)"></button>
+          <button type="button" class="color-memory-pad" data-pad="2" aria-label="สีฟ้า" onclick="handleColorMemoryTap(2)"></button>
+          <button type="button" class="color-memory-pad" data-pad="3" aria-label="สีเหลือง" onclick="handleColorMemoryTap(3)"></button>
+        </div>
+        <p id="colorMemoryStatus" class="color-memory-status" aria-live="polite">กดเริ่มเกมเพื่อดูรูปแบบสี</p>
+        <div style="display:flex;justify-content:center;"><button type="button" class="btn btn-primary" onclick="startColorMemoryGame()">เริ่ม / เล่นใหม่</button></div>
+      </div>
+
+      <!-- เกมใหม่: ตามหาดาว -->
+      <div id="game-panel-star-hunt" class="card game-panel">
+        <div class="game-panel-head"><div><h3>⭐ ตามหาดาว</h3><p>แตะดาวที่ปรากฏในท้องฟ้าให้ได้มากที่สุดภายในเวลาที่กำหนด</p></div></div>
+        <div class="star-hunt-stats"><span class="star-hunt-stat">คะแนน <b id="starHuntScore">0</b></span><span class="star-hunt-stat">เวลา <b id="starHuntTime">20</b> วินาที</span></div>
+        <div class="star-hunt-arena" id="starHuntArena"><button type="button" class="star-hunt-target" id="starHuntTarget" aria-label="แตะเพื่อเก็บดาว" onclick="hitStarTarget()" disabled>⭐</button></div>
+        <p id="starHuntStatus" class="color-memory-status" aria-live="polite" style="margin-top:12px;">กดเริ่มเพื่อออกตามหาดาว</p>
+        <div style="display:flex;justify-content:center;"><button type="button" class="btn btn-primary" id="starHuntStartBtn" onclick="startStarHunt()">เริ่มตามหาดาว</button></div>
+      </div>
+
+      <!-- เกมใหม่: จัดสวนดอกไม้ -->
+      <div id="game-panel-garden" class="card game-panel">
+        <div class="game-panel-head"><div><h3>🌷 จัดสวนดอกไม้</h3><p>เลือกเมล็ดพันธุ์ แล้วแตะช่องว่างเพื่อปลูกดอกไม้ให้สวนของคุณเต็มไปด้วยสีสัน</p></div><span class="game-score"><b id="gardenCount">0</b> / 12 ดอก</span></div>
+        <div class="garden-toolbar" aria-label="เลือกดอกไม้ที่จะปลูก">
+          <button type="button" class="garden-seed active" data-flower="🌷" onclick="selectGardenFlower(this)">🌷 ทิวลิป</button>
+          <button type="button" class="garden-seed" data-flower="🌻" onclick="selectGardenFlower(this)">🌻 ทานตะวัน</button>
+          <button type="button" class="garden-seed" data-flower="🌼" onclick="selectGardenFlower(this)">🌼 เดซี่</button>
+          <button type="button" class="garden-seed" data-flower="🌸" onclick="selectGardenFlower(this)">🌸 ซากุระ</button>
+        </div>
+        <div class="garden-bed" id="gardenBed" aria-label="แปลงปลูกดอกไม้">
+          <button type="button" class="garden-spot" data-garden-spot="0" aria-label="ปลูกดอกไม้ช่องที่ 1" onclick="plantGardenFlower(0)">＋</button><button type="button" class="garden-spot" data-garden-spot="1" aria-label="ปลูกดอกไม้ช่องที่ 2" onclick="plantGardenFlower(1)">＋</button><button type="button" class="garden-spot" data-garden-spot="2" aria-label="ปลูกดอกไม้ช่องที่ 3" onclick="plantGardenFlower(2)">＋</button><button type="button" class="garden-spot" data-garden-spot="3" aria-label="ปลูกดอกไม้ช่องที่ 4" onclick="plantGardenFlower(3)">＋</button><button type="button" class="garden-spot" data-garden-spot="4" aria-label="ปลูกดอกไม้ช่องที่ 5" onclick="plantGardenFlower(4)">＋</button><button type="button" class="garden-spot" data-garden-spot="5" aria-label="ปลูกดอกไม้ช่องที่ 6" onclick="plantGardenFlower(5)">＋</button><button type="button" class="garden-spot" data-garden-spot="6" aria-label="ปลูกดอกไม้ช่องที่ 7" onclick="plantGardenFlower(6)">＋</button><button type="button" class="garden-spot" data-garden-spot="7" aria-label="ปลูกดอกไม้ช่องที่ 8" onclick="plantGardenFlower(7)">＋</button><button type="button" class="garden-spot" data-garden-spot="8" aria-label="ปลูกดอกไม้ช่องที่ 9" onclick="plantGardenFlower(8)">＋</button><button type="button" class="garden-spot" data-garden-spot="9" aria-label="ปลูกดอกไม้ช่องที่ 10" onclick="plantGardenFlower(9)">＋</button><button type="button" class="garden-spot" data-garden-spot="10" aria-label="ปลูกดอกไม้ช่องที่ 11" onclick="plantGardenFlower(10)">＋</button><button type="button" class="garden-spot" data-garden-spot="11" aria-label="ปลูกดอกไม้ช่องที่ 12" onclick="plantGardenFlower(11)">＋</button>
+        </div>
+        <p id="gardenMessage" class="garden-message" aria-live="polite">เลือกดอกไม้ที่ชอบ แล้วเริ่มปลูกได้เลย</p>
+        <div style="display:flex;justify-content:center;"><button type="button" class="btn btn-soft btn-sm" onclick="resetGardenGame()">เริ่มสวนใหม่</button></div>
       </div>
 
       <!-- เกมเพิ่มเติมที่ผู้ดูแลสร้าง -->
@@ -5956,7 +5976,6 @@ let journeyDemoMoods = null;
 
 // Audio context
 let audioCtx = null;
-let ambientNodes = { rain: null, warm: null };
 
 // Breathing timer
 
@@ -6071,62 +6090,6 @@ function toggleSfx() {
   document.getElementById('sfxToggleBtn').innerText = sfxEnabled ? '🔔' : '🔕';
   if (sfxEnabled) playTone(659.25, 0.12);
   showToast(sfxEnabled ? 'เปิดเสียงเอฟเฟกต์นุ่มๆ แล้ว 🔔' : 'ปิดเสียงเอฟเฟกต์แล้ว 🔕');
-}
-
-function toggleAmbient(mode) {
-  const ctx = getAudioCtx();
-  if (!ctx) return showToast('เบราว์เซอร์นี้ไม่รองรับเสียง Web Audio');
-
-  if (ambientNodes[mode]) {
-    try { ambientNodes[mode].stop(); } catch (e) {}
-    ambientNodes[mode] = null;
-    updateAmbientUI();
-    return;
-  }
-
-  const bufferSize = ctx.sampleRate * 3;
-  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  let lastOut = 0;
-  for (let i = 0; i < bufferSize; i++) {
-    const white = Math.random() * 2 - 1;
-    if (mode === 'rain') {
-      data[i] = (lastOut + 0.04 * white) / 1.04;
-      lastOut = data[i];
-      data[i] *= 2.2;
-    } else {
-      data[i] = (lastOut + 0.015 * white) / 1.015;
-      lastOut = data[i];
-      data[i] *= 3.0;
-    }
-  }
-
-  const src = ctx.createBufferSource();
-  src.buffer = buffer;
-  src.loop = true;
-
-  const filter = ctx.createBiquadFilter();
-  filter.type = mode === 'rain' ? 'bandpass' : 'lowpass';
-  filter.frequency.value = mode === 'rain' ? 900 : 280;
-
-  const gain = ctx.createGain();
-  gain.gain.value = mode === 'rain' ? 0.12 : 0.16;
-
-  src.connect(filter);
-  filter.connect(gain);
-  gain.connect(ctx.destination);
-  src.start();
-  ambientNodes[mode] = src;
-  updateAmbientUI();
-}
-
-function updateAmbientUI() {
-  const rOn = !!ambientNodes.rain;
-  const wOn = !!ambientNodes.warm;
-  document.getElementById('rainSoundBtn').classList.toggle('playing', rOn);
-  document.getElementById('rainStatus').innerText = rOn ? 'กำลังเล่นเบาๆ...' : 'ปิดอยู่';
-  document.getElementById('warmSoundBtn').classList.toggle('playing', wOn);
-  document.getElementById('warmStatus').innerText = wOn ? 'กำลังเล่นเบาๆ...' : 'ปิดอยู่';
 }
 
 // =========================================================
@@ -6323,6 +6286,7 @@ function handleBrandClick() {
 }
 
 function switchView(viewName) {
+  if (viewName !== 'games') { stopStarHunt(false); cancelColorMemorySequence(); }
   document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(`view-${viewName}`);
   if (target) target.classList.add('active');
@@ -7946,6 +7910,9 @@ const BUILTIN_GAMES = [
   { id: 'lantern', icon: '🏮', label: 'ปล่อยโคมลอยทิ้งความกังวล', desc: 'ท้องฟ้าเต็มไปด้วยโคมลอยอุ่นๆ พิมพ์เรื่องที่อยากปล่อยวางแล้วส่งโคมขึ้นฟ้าได้เลย' },
   { id: 'memory', icon: '🃏', label: 'จับคู่เมฆฝน & คำปลอบใจ', desc: 'จับคู่ภาพเมฆฝน สายฟ้า พระอาทิตย์ หยดน้ำ และคำปลอบใจ ยิ่งเลเวลสูงภาพยิ่งเพิ่มขึ้น' },
   { id: 'doodle', icon: '🎨', label: 'กระดานวาดเมฆระบายใจ', desc: 'วาดรูป ขีดเขียน หรือปั๊มก้อนเมฆน่ารักด้วยสีพาสเทลตามใจชอบ' },
+  { id: 'color-memory', icon: '🎨', label: 'จำลำดับสี', desc: 'ฝึกสังเกตและจำลำดับสีที่สว่างขึ้นในแต่ละรอบ' },
+  { id: 'star-hunt', icon: '⭐', label: 'ตามหาดาว', desc: 'แตะเก็บดาวให้ได้มากที่สุดภายใน 20 วินาที' },
+  { id: 'garden', icon: '🌷', label: 'จัดสวนดอกไม้', desc: 'เลือกดอกไม้แล้วปลูกเติมสวนเล็ก ๆ ของคุณให้เต็มแปลง' },
 ];
 let activeGameTab = null; // null = showing separated Game Lobby
 let builtinDoodleColor = '#49313C';
@@ -8018,6 +7985,8 @@ function renderGameTabs() {
 }
 
 function showGameLobby() {
+  stopStarHunt(false);
+  cancelColorMemorySequence();
   activeGameTab = null;
   updateGameTabUI();
   playTone(440, 0.06, 'sine', 0.035);
@@ -8047,6 +8016,8 @@ function updateGameTabUI() {
 }
 
 function switchGameTab(tab) {
+  if (tab !== 'star-hunt') stopStarHunt(false);
+  if (tab !== 'color-memory') cancelColorMemorySequence();
   activeGameTab = tab;
   updateGameTabUI();
   playTone(440, 0.07, 'sine', 0.035);
@@ -8054,7 +8025,178 @@ function switchGameTab(tab) {
     if (tab === 'bubble') resizeBubbleCanvas();
     if (tab === 'lantern') resizeLanternCanvas();
     if (tab === 'doodle') { initBuiltInDoodleCanvas(); renderDrawingGallery(); }
+    if (tab === 'garden') renderGardenSpots();
   });
+}
+
+// New built-in mini-games: color sequence, star hunt, and flower garden.
+let colorMemorySequence = [];
+let colorMemoryLevel = 0;
+let colorMemoryInputIndex = 0;
+let colorMemoryBusy = false;
+let colorMemoryRunId = 0;
+let starHuntTimer = null;
+let starHuntScore = 0;
+let starHuntTimeLeft = 20;
+let selectedGardenFlower = '🌷';
+let gardenPlants = Array(12).fill(null);
+
+function setColorMemoryStatus(message) {
+  const el = document.getElementById('colorMemoryStatus');
+  if (el) el.textContent = message;
+}
+
+function cancelColorMemorySequence() {
+  colorMemoryRunId++;
+  colorMemoryBusy = false;
+  document.querySelectorAll('.color-memory-pad').forEach(pad => pad.classList.remove('lit'));
+}
+
+async function startColorMemoryGame() {
+  cancelColorMemorySequence();
+  const runId = colorMemoryRunId;
+  colorMemorySequence = [];
+  colorMemoryLevel = 0;
+  const levelEl = document.getElementById('colorMemoryLevel');
+  if (levelEl) levelEl.textContent = '0';
+  await nextColorMemoryRound(runId);
+}
+
+async function nextColorMemoryRound(runId = colorMemoryRunId) {
+  if (runId !== colorMemoryRunId) return;
+  colorMemoryLevel++;
+  colorMemorySequence.push(Math.floor(Math.random() * 4));
+  colorMemoryInputIndex = 0;
+  colorMemoryBusy = true;
+  const levelEl = document.getElementById('colorMemoryLevel');
+  if (levelEl) levelEl.textContent = String(colorMemoryLevel);
+  setColorMemoryStatus('สังเกตลำดับสีให้ดีนะ…');
+  await new Promise(resolve => setTimeout(resolve, 450));
+  for (const colorIndex of colorMemorySequence) {
+    if (runId !== colorMemoryRunId) return;
+    const pad = document.querySelector(`.color-memory-pad[data-pad="${colorIndex}"]`);
+    if (pad) pad.classList.add('lit');
+    playTone([523, 587, 659, 784][colorIndex], 0.18, 'sine', 0.045);
+    await new Promise(resolve => setTimeout(resolve, 420));
+    if (pad) pad.classList.remove('lit');
+    await new Promise(resolve => setTimeout(resolve, 180));
+  }
+  if (runId !== colorMemoryRunId) return;
+  colorMemoryBusy = false;
+  setColorMemoryStatus('ถึงตาคุณแล้ว! แตะสีตามลำดับที่เห็น');
+}
+
+function handleColorMemoryTap(index) {
+  if (colorMemoryBusy || !colorMemorySequence.length || !Number.isInteger(index) || index < 0 || index > 3) return;
+  const pad = document.querySelector(`.color-memory-pad[data-pad="${index}"]`);
+  if (pad) { pad.classList.add('lit'); setTimeout(() => pad.classList.remove('lit'), 150); }
+  if (colorMemorySequence[colorMemoryInputIndex] !== index) {
+    cancelColorMemorySequence();
+    colorMemorySequence = [];
+    colorMemoryLevel = 0;
+    const levelEl = document.getElementById('colorMemoryLevel');
+    if (levelEl) levelEl.textContent = '0';
+    setColorMemoryStatus('ไม่เป็นไรนะ ลองเริ่มรอบใหม่ได้เลย');
+    playTone(220, 0.2, 'sine', 0.04);
+    return;
+  }
+  colorMemoryInputIndex++;
+  playTone([523, 587, 659, 784][index], 0.1, 'sine', 0.04);
+  if (colorMemoryInputIndex === colorMemorySequence.length) {
+    const runId = colorMemoryRunId;
+    colorMemoryBusy = true;
+    setColorMemoryStatus('ถูกต้อง! เพิ่มอีกหนึ่งสีในรอบถัดไป ✨');
+    setTimeout(() => nextColorMemoryRound(runId), 700);
+  }
+}
+
+function stopStarHunt(showMessage = false) {
+  if (starHuntTimer) clearInterval(starHuntTimer);
+  starHuntTimer = null;
+  const target = document.getElementById('starHuntTarget');
+  const start = document.getElementById('starHuntStartBtn');
+  if (target) target.disabled = true;
+  if (start) start.disabled = false;
+  if (showMessage) {
+    const status = document.getElementById('starHuntStatus');
+    if (status) status.textContent = `หมดเวลาแล้ว! คุณเก็บดาวได้ ${starHuntScore} ดวง 🌟`;
+  }
+}
+
+function placeStarTarget() {
+  const target = document.getElementById('starHuntTarget');
+  if (!target) return;
+  target.style.left = `${10 + Math.random() * 80}%`;
+  target.style.top = `${14 + Math.random() * 72}%`;
+}
+
+function startStarHunt() {
+  stopStarHunt(false);
+  starHuntScore = 0;
+  starHuntTimeLeft = 20;
+  const score = document.getElementById('starHuntScore');
+  const time = document.getElementById('starHuntTime');
+  const status = document.getElementById('starHuntStatus');
+  const target = document.getElementById('starHuntTarget');
+  const start = document.getElementById('starHuntStartBtn');
+  if (score) score.textContent = '0';
+  if (time) time.textContent = '20';
+  if (status) status.textContent = 'เริ่มแล้ว! ตามหาดาวให้ไวเลย';
+  if (target) target.disabled = false;
+  if (start) start.disabled = true;
+  placeStarTarget();
+  starHuntTimer = setInterval(() => {
+    starHuntTimeLeft = Math.max(0, starHuntTimeLeft - 1);
+    if (time) time.textContent = String(starHuntTimeLeft);
+    if (starHuntTimeLeft <= 0) stopStarHunt(true);
+  }, 1000);
+}
+
+function hitStarTarget() {
+  if (!starHuntTimer) return;
+  starHuntScore++;
+  const score = document.getElementById('starHuntScore');
+  if (score) score.textContent = String(starHuntScore);
+  playTone(740 + Math.min(starHuntScore, 8) * 25, 0.09, 'sine', 0.045);
+  placeStarTarget();
+}
+
+function selectGardenFlower(button) {
+  const flower = button?.dataset?.flower;
+  if (!['🌷','🌻','🌼','🌸'].includes(flower)) return;
+  selectedGardenFlower = flower;
+  document.querySelectorAll('.garden-seed').forEach(seed => seed.classList.toggle('active', seed === button));
+  const message = document.getElementById('gardenMessage');
+  if (message) message.textContent = `เลือก ${flower} แล้ว แตะช่องว่างเพื่อปลูกได้เลย`;
+}
+
+function renderGardenSpots() {
+  document.querySelectorAll('.garden-spot').forEach((spot, index) => {
+    const flower = gardenPlants[index];
+    spot.textContent = flower || '＋';
+    spot.disabled = !!flower;
+    spot.setAttribute('aria-label', flower ? `ปลูก${flower}แล้ว` : `ช่องว่างที่ ${index + 1}`);
+  });
+  const count = gardenPlants.filter(Boolean).length;
+  const countEl = document.getElementById('gardenCount');
+  if (countEl) countEl.textContent = String(count);
+}
+
+function plantGardenFlower(index) {
+  if (!Number.isInteger(index) || index < 0 || index >= gardenPlants.length || gardenPlants[index]) return;
+  gardenPlants[index] = selectedGardenFlower;
+  renderGardenSpots();
+  const count = gardenPlants.filter(Boolean).length;
+  const message = document.getElementById('gardenMessage');
+  if (message) message.textContent = count === 12 ? 'สวนเต็มแล้ว! คุณสร้างสวนดอกไม้ได้สวยมาก 🌸' : `ปลูกแล้ว ${count} ดอก เหลืออีก ${12 - count} ช่อง`;
+  playTone(620 + count * 12, 0.1, 'sine', 0.04);
+}
+
+function resetGardenGame() {
+  gardenPlants = Array(12).fill(null);
+  renderGardenSpots();
+  const message = document.getElementById('gardenMessage');
+  if (message) message.textContent = 'เริ่มแปลงใหม่แล้ว เลือกดอกไม้ที่ชอบได้เลย';
 }
 
 function renderCustomGames() {
@@ -11408,6 +11550,65 @@ body { letter-spacing: .005em; }
   box-shadow: 0 10px 34px rgba(75, 69, 58, .055);
 }
 button, input, textarea, select { font-family: var(--font-main); }
+
+/* Jai-Oon home navigation refinement: compact category tiles */
+.home-navigation-hub { padding-top: 1px; }
+.home-navigation-heading { margin-bottom: 10px; }
+.home-navigation-stamp { width:46px; height:46px; border-radius:15px; font-size:.66rem; }
+.home-feature-grid { gap:10px; }
+.home-feature-card {
+  display:grid; grid-template-columns:42px minmax(0,1fr); grid-template-rows:auto auto auto;
+  column-gap:11px; align-content:center; align-items:center; text-align:left;
+  min-height:116px; padding:12px 14px; border-radius:17px;
+}
+.home-feature-card::after { width:82px; height:82px; right:-34px; bottom:-48px; }
+.home-feature-top { display:contents; }
+.home-feature-icon { grid-column:1; grid-row:1 / span 3; width:40px; height:40px; flex-basis:40px; border-radius:13px; font-size:1.38rem; }
+.home-feature-kicker { grid-column:2; grid-row:1; align-self:end; font-size:.55rem; margin-bottom:2px; }
+.home-feature-card strong { grid-column:2; grid-row:2; align-self:center; font-size:.94rem; line-height:1.3; }
+.home-feature-desc { grid-column:2; grid-row:3; margin-top:3px; padding-right:56px; max-width:none; font-size:.69rem; line-height:1.4; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.home-feature-link { position:absolute; right:10px; bottom:9px; gap:5px; padding:0; font-size:.64rem; }
+.home-feature-link b { width:20px; height:20px; font-size:.78rem; }
+.home-secondary-nav { margin-top:10px; padding:9px 11px; gap:9px; border-radius:14px; }
+.home-secondary-links { gap:6px; }
+.home-secondary-links button { min-height:30px; padding:5px 9px; font-size:.69rem; }
+.home-quick-tools-heading { display:flex; align-items:center; gap:10px; }
+.home-quick-tools-heading h3 { margin:0; }
+.home-quick-tools-mark { display:grid; place-items:center; width:36px; height:36px; border-radius:12px; background:var(--primary-soft); color:var(--primary); }
+.home-quick-tools-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.home-quick-tools-actions button { flex:1 1 120px; }
+@media (max-width:760px) { .home-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:520px) {
+  .home-feature-grid { grid-template-columns:1fr; gap:8px; }
+  .home-feature-card { min-height:98px; padding:10px 12px; }
+  .home-feature-desc { font-size:.68rem; }
+  .home-navigation-stamp { width:40px; height:40px; }
+  .home-secondary-nav { align-items:flex-start; }
+  .home-secondary-links button { flex:1 1 calc(50% - 6px); }
+}
+
+/* Three new built-in mini-games */
+.color-memory-pads { display:grid; grid-template-columns:repeat(2,minmax(110px,150px)); justify-content:center; gap:12px; margin:22px auto 14px; }
+.color-memory-pad { aspect-ratio:1.25; border:3px solid rgba(255,255,255,.72); border-radius:21px; opacity:.78; box-shadow:0 5px 0 rgba(50,45,50,.10); transition:transform .12s, opacity .12s, filter .12s; }
+.color-memory-pad:active { transform:scale(.97); }
+.color-memory-pad.lit { opacity:1; filter:brightness(1.22); transform:scale(1.045); box-shadow:0 0 0 4px rgba(255,255,255,.72),0 0 24px rgba(255,255,255,.9); }
+.color-memory-pad[data-pad="0"] { background:#E98BAF; } .color-memory-pad[data-pad="1"] { background:#75B9A0; } .color-memory-pad[data-pad="2"] { background:#80A9D7; } .color-memory-pad[data-pad="3"] { background:#E9BD69; }
+.color-memory-status { text-align:center; min-height:26px; color:var(--text-muted); font-size:.9rem; }
+.star-hunt-arena { position:relative; height:270px; overflow:hidden; border-radius:20px; border:1px solid var(--border); background:radial-gradient(circle at 50% 35%,#485A83 0%,#293653 58%,#1E2943 100%); }
+.star-hunt-arena::before { content:"✦   ·     ✧       ·       ✦     ·   ✧"; position:absolute; inset:18px; color:#F7E7B2; letter-spacing:14px; opacity:.55; pointer-events:none; }
+.star-hunt-target { position:absolute; z-index:1; display:grid; place-items:center; width:54px; height:54px; border:0; border-radius:50%; background:rgba(255,255,255,.15); font-size:2rem; transform:translate(-50%,-50%); transition:left .16s ease,top .16s ease,transform .12s ease; }
+.star-hunt-target:active { transform:translate(-50%,-50%) scale(.82); }
+.star-hunt-target:disabled { opacity:.35; }
+.star-hunt-stats { display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:12px 0; }
+.star-hunt-stat { padding:7px 12px; border-radius:12px; background:var(--surface-2); font-size:.85rem; font-weight:700; }
+.garden-toolbar { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin:14px 0; }
+.garden-seed { border:1px solid var(--border); border-radius:999px; padding:8px 12px; background:var(--surface-solid); color:var(--text); font-size:.86rem; }
+.garden-seed.active { border-color:var(--primary); background:var(--primary-soft); box-shadow:0 0 0 2px color-mix(in srgb,var(--primary) 14%,transparent); }
+.garden-bed { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; padding:14px; border-radius:20px; background:linear-gradient(145deg,#E6F1DC,#D7E8D0); border:1px solid #C8DCC1; }
+.garden-spot { min-height:76px; border:1px dashed rgba(92,128,81,.45); border-radius:16px; background:rgba(255,255,255,.48); color:#507A54; font-size:1.75rem; display:grid; place-items:center; }
+.garden-spot:disabled { opacity:1; cursor:default; }
+.garden-message { min-height:24px; margin-top:10px; text-align:center; color:var(--text-muted); font-size:.88rem; }
+@media (max-width:520px) { .garden-bed { gap:7px; padding:9px; } .garden-spot { min-height:62px; font-size:1.45rem; } .star-hunt-arena { height:235px; } }
 </style>
 
 </body>

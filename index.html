@@ -4888,7 +4888,6 @@ footer.jai-oon-footer{margin:28px auto 18px;max-width:1160px;padding:22px 24px;b
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-functions-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
 /* =========================================================
@@ -4924,7 +4923,6 @@ const CLOUD_CONFIGURED =
 let firebaseApp = null;
 let firebaseAuth = null;
 let firestore = null;
-let firebaseFunctions = null;
 let cloudUserDataReady = false;
 let adminSessionReady = false;
 let adminMembersCache = [];
@@ -4951,7 +4949,6 @@ function initFirebaseV4() {
     firebaseApp = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
     firebaseAuth = firebase.auth();
     firestore = firebase.firestore();
-    firebaseFunctions = firebase.app().functions('asia-southeast1');
     firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     setCloudStatus("เชื่อมต่อ Firebase แล้ว");
     firebaseAuth.onAuthStateChanged(async user => {
@@ -9055,7 +9052,7 @@ async function verifyAdminPin() {
   if (updateAdminLockNotice()) return;
   const username = (document.getElementById('adminUserInput')?.value || '').trim().toLowerCase();
   const pass = document.getElementById('adminPinInput')?.value || '';
-  if (!CLOUD_CONFIGURED || !firebaseAuth || !firebaseFunctions) return showToast('ต้องตั้งค่า Firebase Auth และ Cloud Functions ก่อนเปิดหลังบ้านข้อมูล');
+  if (!CLOUD_CONFIGURED || !firebaseAuth || !firestore) return showToast('ต้องตั้งค่า Firebase Authentication และ Firestore ก่อนเปิดหลังบ้านข้อมูล');
   if (!/^[a-z0-9._-]{3,24}$/.test(username) || !pass) return showToast('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน');
   const submit = document.getElementById('adminLoginSubmitBtn');
   if (submit) { submit.disabled = true; submit.textContent = 'กำลังตรวจสิทธิ์…'; }
@@ -9095,7 +9092,7 @@ function hasAdminClaim(tokenResult = null) {
 }
 
 async function requireAdminClaim() {
-  if (!firebaseAuth?.currentUser || !firebaseFunctions) throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
+  if (!firebaseAuth?.currentUser || !firestore) throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
   const token = await firebaseAuth.currentUser.getIdTokenResult(true);
   if (!hasAdminClaim(token)) throw new Error('บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล');
   adminSessionReady = true;
@@ -9104,9 +9101,16 @@ async function requireAdminClaim() {
 
 async function writeAdminAudit(action, targetId = '') {
   await requireAdminClaim();
-  const call = firebaseFunctions.httpsCallable('auditAdminAction');
-  const result = await call({ action: String(action).slice(0, 60), targetId: String(targetId).slice(0, 120) });
-  if (!result?.data?.ok) throw new Error('ระบบบันทึกประวัติการเข้าถึงไม่สำเร็จ จึงยังไม่เปิดข้อมูลนี้');
+  const allowedActions = new Set(['view_admin_dashboard','view_member_directory','view_support_case_queue','view_support_case_detail','update_support_case_status','export_consent_based_support_cases','export_guardian_consented_cases']);
+  const safeAction = String(action).slice(0, 60);
+  if (!allowedActions.has(safeAction)) throw new Error('ไม่อนุญาตการบันทึกการดำเนินการนี้');
+  await firestore.collection('adminAuditLogs').add({
+    actorUid: firebaseAuth.currentUser.uid,
+    actorEmail: firebaseAuth.currentUser.email || null,
+    action: safeAction,
+    targetId: String(targetId).slice(0, 120) || null,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  });
 }
 
 async function loadAdminOverview() {
@@ -9532,7 +9536,7 @@ function saveAdminCredentials() {
 
 function updateAdminSecurityStatus() {
   const el = document.getElementById('admSecurityCloudStatus');
-  if (el) el.textContent = !CLOUD_CONFIGURED ? 'ยังไม่ได้ตั้งค่า Firebase' : (firebaseFunctions ? 'Firebase พร้อมใช้งาน · สิทธิ์ผู้ดูแลตรวจด้วย Custom Claims' : 'Firebase Functions SDK ไม่พร้อมใช้งาน');
+  if (el) el.textContent = !CLOUD_CONFIGURED ? 'ยังไม่ได้ตั้งค่า Firebase' : (firestore ? 'Firebase Spark mode · สิทธิ์ผู้ดูแลตรวจด้วย Custom Claims · บันทึก Audit ผ่าน Firestore' : 'Firestore ยังไม่พร้อมใช้งาน');
 }
 
 function handleAdminImageUpload(event, targetInputId) {

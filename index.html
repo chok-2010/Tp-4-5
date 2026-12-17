@@ -3532,6 +3532,125 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 .drawing-preview-modal #drawingPreviewImage { max-width:100%; }
 @media(max-width:700px) { .drawing-title-row { grid-template-columns:1fr; gap:6px; } .drawing-actions button { flex:1 1 auto; } .drawing-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
+
+    .topbar-inner { justify-content: space-between; }
+    .topbar-actions { margin-left: auto; }
+    .home-navigation-hub {
+      grid-column: 1 / -1;
+      padding: 4px 0 2px;
+    }
+    .home-navigation-heading {
+      display:flex; align-items:center; justify-content:space-between; gap:16px;
+      margin: 3px 2px 14px;
+    }
+    .home-navigation-kicker {
+      display:inline-block; color:var(--primary); font-size:.68rem;
+      font-weight:800; letter-spacing:.15em; margin-bottom:3px;
+    }
+    .home-navigation-heading h2 {
+      margin:0; font-size:clamp(1.25rem,2.2vw,1.65rem); line-height:1.35;
+      color:var(--text); font-weight:700;
+    }
+    .home-navigation-heading p {
+      margin:4px 0 0; color:var(--text-muted); font-size:.84rem;
+    }
+    .home-navigation-stamp {
+      flex:0 0 auto; display:grid; place-content:center; text-align:center;
+      width:54px; height:54px; border-radius:17px; transform:rotate(5deg);
+      color:#A85C7B; background:#FFF0F5; border:1px dashed #E8A9C2;
+      font:700 .72rem/1.2 var(--font-cute);
+    }
+    .home-feature-grid {
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px;
+    }
+    .home-feature-card {
+      position:relative; display:flex; flex-direction:column; align-items:flex-start;
+      text-align:left; min-width:0; min-height:190px; padding:19px 20px 17px;
+      border:1px solid transparent; border-radius:21px; overflow:hidden;
+      color:#49313C; box-shadow:0 5px 14px rgba(74,56,40,.055);
+      transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .home-feature-card::after {
+      content:""; position:absolute; width:128px; height:128px; border-radius:50%;
+      right:-42px; bottom:-62px; background:rgba(255,255,255,.38);
+      pointer-events:none;
+    }
+    .home-feature-card:hover {
+      transform:translateY(-3px); box-shadow:0 10px 24px rgba(74,56,40,.10);
+      border-color:rgba(255,255,255,.9);
+    }
+    .home-feature-card:focus-visible { outline:3px solid var(--primary); outline-offset:3px; }
+    .home-feature-assess { background:linear-gradient(135deg,#FFE7F0 0%,#FFF4E8 100%); }
+    .home-feature-jar { background:linear-gradient(135deg,#E4F3E9 0%,#F6F8E9 100%); }
+    .home-feature-ai { background:linear-gradient(135deg,#ECE8FA 0%,#F8EFF8 100%); }
+    .home-feature-top {
+      display:flex; width:100%; align-items:center; justify-content:space-between;
+      gap:10px; margin-bottom:13px;
+    }
+    .home-feature-kicker { font-size:.62rem; font-weight:800; letter-spacing:.11em; opacity:.64; }
+    .home-feature-icon {
+      display:grid; place-items:center; width:48px; height:48px; flex:0 0 48px;
+      border-radius:16px; background:rgba(255,255,255,.64);
+      box-shadow:0 3px 10px rgba(70,50,50,.06); font-size:1.7rem;
+    }
+    .home-feature-card strong { font-size:1.12rem; line-height:1.4; font-weight:800; }
+    .home-feature-desc { display:block; margin-top:5px; max-width:290px; font-size:.79rem; line-height:1.6; opacity:.78; }
+    .home-feature-link {
+      display:flex; align-items:center; gap:12px; margin-top:auto; padding-top:14px;
+      font-size:.75rem; font-weight:800; color:inherit;
+    }
+    .home-feature-link b {
+      display:grid; place-items:center; width:27px; height:27px; border-radius:50%;
+      background:rgba(255,255,255,.72); font-size:1rem;
+    }
+    .home-secondary-nav {
+      display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:13px;
+      padding:11px 13px; border:1px solid var(--border); border-radius:16px;
+      background:var(--surface-2);
+    }
+    .home-secondary-label {
+      color:var(--text-muted); font-size:.72rem; font-weight:800; white-space:nowrap;
+    }
+    .home-secondary-links { display:flex; flex:1; flex-wrap:wrap; gap:7px; }
+    .home-secondary-links button {
+      display:inline-flex; align-items:center; justify-content:center; gap:6px;
+      min-height:34px; padding:6px 11px; border-radius:999px;
+      border:1px solid var(--border); background:var(--surface-solid);
+      color:var(--text); font-size:.74rem; font-weight:650;
+      transition:background .16s ease, border-color .16s ease, transform .16s ease;
+    }
+    .home-secondary-links button:hover { background:var(--primary-soft); border-color:var(--outline); transform:translateY(-1px); }
+    .home-secondary-links button.active { color:var(--primary); border-color:var(--primary); background:var(--primary-soft); }
+    .home-feature-card.active { outline:2px solid var(--primary); outline-offset:2px; }
+    [data-theme="dark"] .home-feature-assess { color:#F7E9F0; background:linear-gradient(135deg,#493343,#453C42); }
+    [data-theme="dark"] .home-feature-jar { color:#E4F2E8; background:linear-gradient(135deg,#304A3C,#3F4938); }
+    [data-theme="dark"] .home-feature-ai { color:#EEE8FA; background:linear-gradient(135deg,#3C3657,#493849); }
+    [data-theme="dark"] .home-feature-icon, [data-theme="dark"] .home-feature-link b { background:rgba(255,255,255,.12); }
+    @media (max-width:850px) {
+      .home-feature-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .home-feature-card:last-child { grid-column:1 / -1; }
+    }
+    @media (max-width:600px) {
+      .home-navigation-heading { margin-bottom:10px; }
+      .home-navigation-stamp { width:46px; height:46px; border-radius:14px; font-size:.65rem; }
+      .home-feature-grid { grid-template-columns:1fr; gap:9px; }
+      .home-feature-card, .home-feature-card:last-child {
+        min-height:132px; padding:14px 16px; display:grid;
+        grid-template-columns:48px minmax(0,1fr); grid-template-rows:auto auto auto;
+        column-gap:12px; align-content:center;
+      }
+      .home-feature-top { display:contents; }
+      .home-feature-icon { grid-column:1; grid-row:1 / span 3; align-self:center; }
+      .home-feature-kicker { grid-column:2; grid-row:1; font-size:.58rem; }
+      .home-feature-card strong { grid-column:2; grid-row:2; font-size:1rem; }
+      .home-feature-desc { grid-column:2; grid-row:3; margin-top:3px; max-width:none; }
+      .home-feature-link { position:absolute; right:13px; bottom:11px; padding:0; font-size:.66rem; }
+      .home-feature-link b { width:22px; height:22px; }
+      .home-secondary-nav { align-items:flex-start; gap:8px; padding:10px; }
+      .home-secondary-label { width:100%; }
+      .home-secondary-links { gap:6px; }
+      .home-secondary-links button { flex:1 1 calc(50% - 6px); font-size:.71rem; }
+    }
 </style>
 </head>
 <body>
@@ -3548,17 +3667,6 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <div class="brand-sub" id="siteSubtitle">พื้นที่บันทึกความรู้สึกสำหรับวัยเรียน</div>
         </div>
       </div>
-
-      <nav class="nav-links" id="desktopNav">
-        <button class="nav-btn active" data-view="home" onclick="switchView('home')">หน้าหลัก</button>
-        <button class="nav-btn" data-view="assess" onclick="switchView('assess')">ล่องเรือประเมิน</button>
-        <button class="nav-btn" data-view="jar" onclick="switchView('jar')">ขวดระบายใจ</button>
-        <button class="nav-btn" data-view="games" onclick="switchView('games')">พักใจ & เกม</button>
-        <button class="nav-btn" data-view="ai" onclick="switchView('ai')">เพื่อน AI</button>
-        <button class="nav-btn" data-view="articles" onclick="switchView('articles')">บทความ</button>
-        <button class="nav-btn" data-view="journey" onclick="switchView('journey')">เส้นทางใจ</button>
-        <button class="nav-btn" data-view="support" onclick="switchView('support')">ขอความช่วยเหลือ</button>
-      </nav>
 
       <div class="topbar-actions">
         <div class="theme-switcher" title="เปลี่ยนธีมสีเว็บ">
@@ -3596,9 +3704,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
               ชวนลงเรือสำรวจใจไปกับน้องอุ่นใจ ตั้งชื่อเรือคู่ใจ ตอบคำถามระหว่างทาง แล้วค้นพบว่าเธอเป็นคนแบบไหน พร้อมขวดระบายใจ เกมคลายเครียด และเพื่อน AI ที่พร้อมรับฟัง
             </p>
             <div class="hero-cta">
-              <button class="btn btn-primary" onclick="openBoatBoarding('combined')">ลงเรือประเมินรวม 25 ข้อ</button>
-              <button class="btn btn-secondary" onclick="switchView('jar')">เขียนระบายลงขวด</button>
-              <button class="btn btn-soft" onclick="switchView('ai')">คุยกับเพื่อน AI</button>
+              <button class="btn btn-primary" onclick="document.getElementById('moodCheckinCard')?.scrollIntoView({behavior:'smooth',block:'center'})">เริ่มเช็กอินความรู้สึกวันนี้ ↓</button>
             </div>
           </div>
           <div class="mascot-box" id="mascotContainer">
@@ -3607,8 +3713,53 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           </div>
         </div>
 
+        <!-- Primary navigation moved from the top bar to the home dashboard -->
+        <section class="home-navigation-hub col-12" aria-labelledby="homeNavigationTitle">
+          <div class="home-navigation-heading">
+            <div>
+              <span class="home-navigation-kicker">YOUR SAFE SPACE</span>
+              <h2 id="homeNavigationTitle">วันนี้อยากเริ่มตรงไหนดี?</h2>
+              <p>เลือกพื้นที่ที่ต้องการใช้งานได้เลย ทุกอย่างอยู่รวมไว้ที่หน้าแรกแล้ว</p>
+            </div>
+            <span class="home-navigation-stamp" aria-hidden="true">ใจอุ่น<br>♡</span>
+          </div>
+
+          <div class="home-feature-grid">
+            <button type="button" class="home-feature-card home-feature-assess" data-view="assess" onclick="switchView('assess')">
+              <span class="home-feature-top"><span class="home-feature-kicker">EXPLORE YOURSELF</span><span class="home-feature-icon">⛵</span></span>
+              <strong>ล่องเรือสำรวจใจ</strong>
+              <span class="home-feature-desc">ค่อย ๆ สำรวจความรู้สึกและทบทวนเรื่องราวของตัวเอง</span>
+              <span class="home-feature-link">เริ่มสำรวจ <b>↗</b></span>
+            </button>
+
+            <button type="button" class="home-feature-card home-feature-jar" data-view="jar" onclick="switchView('jar')">
+              <span class="home-feature-top"><span class="home-feature-kicker">PRIVATE DIARY</span><span class="home-feature-icon">🫙</span></span>
+              <strong>ขวดระบายใจ</strong>
+              <span class="home-feature-desc">เขียนเก็บเรื่องราว ความรู้สึก และย้อนกลับมาอ่านได้</span>
+              <span class="home-feature-link">เปิดพื้นที่ส่วนตัว <b>↗</b></span>
+            </button>
+
+            <button type="button" class="home-feature-card home-feature-ai" data-view="ai" onclick="switchView('ai')">
+              <span class="home-feature-top"><span class="home-feature-kicker">A FRIEND TO LISTEN</span><span class="home-feature-icon">☁️</span></span>
+              <strong>เพื่อน AI ใจอุ่น</strong>
+              <span class="home-feature-desc">พื้นที่พูดคุยและช่วยเรียบเรียงสิ่งที่อยู่ในใจ</span>
+              <span class="home-feature-link">ไปพูดคุย <b>↗</b></span>
+            </button>
+          </div>
+
+          <div class="home-secondary-nav">
+            <span class="home-secondary-label">พื้นที่อื่น ๆ</span>
+            <div class="home-secondary-links">
+              <button type="button" data-view="games" onclick="switchView('games')"><span>🎮</span> พักใจ & เกม</button>
+              <button type="button" data-view="articles" onclick="switchView('articles')"><span>📚</span> บทความ</button>
+              <button type="button" data-view="journey" onclick="switchView('journey')"><span>📈</span> เส้นทางใจ</button>
+              <button type="button" data-view="support" onclick="switchView('support')"><span>💛</span> ขอความช่วยเหลือ</button>
+            </div>
+          </div>
+        </section>
+
         <!-- Daily Mood Check-in — handwritten student diary style -->
-        <div class="card col-7 mood-diary-card" data-section-id="mood">
+        <div class="card col-7 mood-diary-card" id="moodCheckinCard" data-section-id="mood">
           <div class="mood-diary-top">
             <div>
               <span class="mood-hand-label">บันทึกเล็ก ๆ ของวันนี้</span>

@@ -5076,6 +5076,7 @@ function initFirebaseV4() {
           };
           safeSetStorage(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
           await loadCloudUserData();
+          await loadCloudDrawingGallery();
         } catch (error) {
           console.error('Firebase profile load:', error);
           setCloudStatus('เข้าสู่ระบบแล้ว แต่โหลดโปรไฟล์/ข้อมูล Cloud ไม่สำเร็จ', true);
@@ -5085,6 +5086,7 @@ function initFirebaseV4() {
         cloudUserDataReady = false;
         adminSessionReady = false;
         safeRemoveStorage(STORAGE_KEYS.SESSION);
+        renderDrawingGallery();
       }
       updateAuthButton();
       refreshAuthModal();
@@ -5806,8 +5808,6 @@ let audioCtx = null;
 let ambientNodes = { rain: null, warm: null };
 
 // Breathing timer
-let breathInterval = null;
-let breathRunning = false;
 
 // Lantern animation
 let lanterns = [];
@@ -7809,18 +7809,11 @@ let gameBubbleCanvas = null, gameBubbleCtx = null;
 let gameBubbles = [], gameBubbleScore = 0, gameBubbleLoopStarted = false;
 let gameLanternCanvas = null, gameLanternCtx = null, gameLanternLoopStarted = false;
 let gameLanternResizeBound = false;
-let groundIdx = 0;
 let customDrawColor = '#528F78';
 let customDrawCleanup = null;
 const GAME_BUBBLE_COLORS = ['#8ED8E8', '#A7E8CB', '#F7C6DB', '#D3C9F5', '#F9D98B'];
 const GAME_MEMORY_ICONS = ['🌷', '☁️', '☕', '🌙', '🌱', '💛'];
-const GROUNDING_STEPS = [
-  { num: 5, icon: '👀', title: 'มองหาสิ่งที่เห็นรอบตัว 5 อย่าง', desc: 'กวาดสายตามองรอบห้อง แล้วค่อยๆ บอกชื่อสิ่งของ 5 อย่างในใจ' },
-  { num: 4, icon: '🖐️', title: 'สัมผัสสิ่งที่รู้สึกได้ 4 อย่าง', desc: 'รับรู้เท้าที่แตะพื้น เสื้อผ้าที่สัมผัสผิว หรือความเย็นของโต๊ะ' },
-  { num: 3, icon: '👂', title: 'ตั้งใจฟังเสียงรอบตัว 3 อย่าง', desc: 'ลองฟังเสียงพัดลม เสียงรถ หรือเสียงรอบตัวที่กำลังเกิดขึ้น' },
-  { num: 2, icon: '👃', title: 'สังเกตกลิ่นรอบตัว 2 อย่าง', desc: 'ค่อยๆ สังเกตกลิ่นอ่อนๆ รอบตัว โดยไม่ต้องฝืนหาให้เจอ' },
-  { num: 1, icon: '💛', title: 'บอกสิ่งดีๆ เกี่ยวกับตัวเอง 1 อย่าง', desc: 'นึกถึงสิ่งเล็กๆ ที่ตัวเองทำได้ดี หรือคำพูดอ่อนโยนที่อยากบอกตัวเอง' }
-];
+
 
 function gameTypeEmoji(type) {
   return ({ wheel: '🎡', doodle: '🎨', stars: '⭐', mission: '🃏' })[type] || '🎮';
@@ -7909,7 +7902,7 @@ function switchGameTab(tab) {
   requestAnimationFrame(() => {
     if (tab === 'bubble') resizeBubbleCanvas();
     if (tab === 'lantern') resizeLanternCanvas();
-    if (tab === 'doodle') initBuiltInDoodleCanvas();
+    if (tab === 'doodle') { initBuiltInDoodleCanvas(); renderDrawingGallery(); }
   });
 }
 
@@ -8880,58 +8873,6 @@ function flipMemoryCard(idx) {
       }, 850);
     }
   }
-}
-
-// Tool 4: breathing 4-4-4.
-function toggleBreathing() {
-  if (breathRunning) { stopBreathing(); return; }
-  breathRunning = true;
-  const button = document.getElementById('breathStartBtn');
-  const circle = document.getElementById('breathCircle');
-  const hint = document.getElementById('breathHint');
-  if (button) button.textContent = 'หยุดพัก';
-  const phases = [
-    { cls: 'inhale', text: 'หายใจเข้า', sub: 'ค่อยๆ สูดลมหายใจเข้า 4 วินาที' },
-    { cls: 'hold', text: 'พักไว้เบาๆ', sub: 'พักลมหายใจไว้สบายๆ 4 วินาที' },
-    { cls: 'exhale', text: 'ผ่อนลมหายใจออก', sub: 'ค่อยๆ ผ่อนลมหายใจออก 4 วินาที' }
-  ];
-  let step = 0;
-  const runPhase = () => {
-    const phase = phases[step % 3];
-    if (circle) { circle.className = `breath-circle ${phase.cls}`; circle.textContent = phase.text; }
-    if (hint) hint.textContent = phase.sub;
-    playTone(step % 3 === 0 ? 392 : step % 3 === 1 ? 440 : 329.63, .18, 'sine', .04);
-    step++;
-  };
-  runPhase();
-  breathInterval = setInterval(runPhase, 4000);
-}
-function stopBreathing() {
-  breathRunning = false; clearInterval(breathInterval);
-  const circle = document.getElementById('breathCircle');
-  const hint = document.getElementById('breathHint');
-  const button = document.getElementById('breathStartBtn');
-  if (circle) { circle.className = 'breath-circle'; circle.textContent = 'พร้อมนะ'; }
-  if (hint) hint.textContent = 'ค่อยๆ เริ่มเมื่อพร้อม';
-  if (button) button.textContent = 'เริ่มฝึกหายใจ';
-}
-
-// Tool 5: grounding 5-4-3-2-1.
-function renderGrounding() {
-  const step = GROUNDING_STEPS[groundIdx];
-  const card = document.getElementById('groundingStepCard');
-  const indicator = document.getElementById('groundStepIndicator');
-  const previous = document.getElementById('groundPrevBtn');
-  const next = document.getElementById('groundNextBtn');
-  if (!step || !card) return;
-  card.innerHTML = `<div class="grounding-step-icon">${step.icon}</div><div><div class="badge" style="margin-bottom:6px;">สังเกต ${step.num} อย่าง</div><h4 style="font-size:1rem;font-weight:700;">${step.title}</h4><p class="section-desc">${step.desc}</p></div>`;
-  if (indicator) indicator.textContent = `ขั้นที่ ${groundIdx + 1} / 5`;
-  if (previous) previous.disabled = groundIdx === 0;
-  if (next) next.textContent = groundIdx === 4 ? 'เริ่มใหม่ ↻' : 'ถัดไป →';
-}
-function stepGrounding(direction) {
-  groundIdx = direction === 1 && groundIdx === 4 ? 0 : Math.max(0, Math.min(4, groundIdx + direction));
-  renderGrounding(); playTone(523.25, .07, 'sine', .035);
 }
 
 // Admin-created mini games: wheel, drawing board, stars, and self-care cards.

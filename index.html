@@ -3671,8 +3671,8 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
             </button>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-            <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('breath')">🫧 หายใจ 4-4-4</button>
-            <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('grounding')">🖐️ ดึงสติ 5-4-3-2-1</button>
+            <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('memory')">🃏 เกมจับคู่ภาพ</button>
+            <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('doodle')">🎨 เปิดสตูดิโอวาดรูป</button>
             <button class="btn btn-danger btn-sm" onclick="wipeAllSessionData()">🧹 ล้างข้อมูลด่วน</button>
           </div>
         </div>
@@ -5745,7 +5745,7 @@ const AI_TOPICS = [
     replies: [
       'เวลาหัวสมองคิดวนไปวนมามันเหนื่อยมากเลยเนอะ ลองหายใจเข้าลึกๆ 4 วิ แล้วผ่อนออกช้าๆ พร้อมกันก่อนนะ 🫧 ตอนนี้ในหัวกำลังกังวลเรื่องอะไรอยู่ เล่าออกมาทีละเรื่องก็ได้',
       'สมองของเรามักชอบจำลองเหตุการณ์ที่แย่ที่สุดไว้ก่อนเพื่อปกป้องเรา ทั้งที่ความจริงมันอาจจะไม่แย่ขนาดนั้น ลองเขียนเรื่องที่กังวลลงใน "ขวดระบายใจ" เพื่อเอาออกจากหัวดูไหม?',
-      'ถ้าตอนนี้ใจเต้นแรงหรือกังวลมาก ลองกดใช้เครื่องมือ "ดึงสติ 5-4-3-2-1" ด้านบนดูนะ มันช่วยให้สมองกลับมาอยู่กับปัจจุบันได้ไวมากเลย'
+      'ถ้าตอนนี้ใจเต้นแรงหรือกังวลมาก ลองเขียนสิ่งที่กำลังคิดลงในขวดระบายใจทีละข้อ หรือแวะไปเล่นเกมจับคู่ภาพ/วาดรูปเพื่อพักจากความคิดสักครู่ก็ได้นะ'
     ]
   },
   {
@@ -10528,13 +10528,13 @@ const CARTOON_TOUR_SLIDES = [
   {
     chapter: 'ตอนที่ 5 / 6 • เมนู "พักใจ & เกม"',
     speaker: 'มุมที่ 4: มุมเกมคลายเครียด',
-    title: 'พักสมองกับ 6 เกมเบาๆ: ฟองหยดน้ำ โคมลอย จับคู่เมฆฝน',
-    desc: 'ถ้าเครียดหรือฟุ้งซ่าน แวะมาเล่นมุมเกมพักใจได้เลย มีทั้งบีบฟองสบู่เสียงหยดน้ำใสๆ ปล่อยโคมลอยบนฟ้าดาว จับคู่ภาพเมฆฝนและคำปลอบใจ กระดานวาดเมฆ พักหายใจ 4-4-4 และดึงสติ 5-4-3-2-1',
-    tips: ['ฟองสบู่เสียงหยดน้ำ', 'ปล่อยโคมลอยทิ้งความกังวล', 'จับคู่เมฆฝน & คำปลอบใจ 100 LV'],
+    title: 'พักสมองกับ 4 กิจกรรมเบาๆ',
+    desc: 'ถ้าอยากพักจากเรื่องเรียน แวะมาเล่นเกมบีบฟองสบู่ ปล่อยโคมลอย จับคู่ภาพเมฆฝนและคำปลอบใจ หรือเข้าไปวาดภาพในสตูดิโอที่มีเครื่องมือและแกลเลอรีเก็บผลงานได้',
+    tips: ['บีบฟองสบู่และปล่อยโคมลอย', 'จับคู่ภาพเมฆฝน 100 เลเวล', 'วาดรูปและบันทึกผลงานย้อนหลัง'],
     where: 'กดไปที่เมนู "พักใจ & เกม" ด้านบน',
     targetView: 'games',
-    spotSelectors: ['#gameLobbyGrid .game-lobby-card:nth-child(1)', '#gameLobbyGrid .game-lobby-card:nth-child(2)', '#gameLobbyGrid .game-lobby-card:nth-child(3)'],
-    avoidSelectors: ['#gameLobbyGrid .game-lobby-card:nth-child(1)', '#gameLobbyGrid .game-lobby-card:nth-child(2)', '#gameLobbyGrid .game-lobby-card:nth-child(3)', '.topbar'],
+    spotSelectors: ['#gameLobbyGrid .game-lobby-card:nth-child(1)', '#gameLobbyGrid .game-lobby-card:nth-child(2)', '#gameLobbyGrid .game-lobby-card:nth-child(3)', '#gameLobbyGrid .game-lobby-card:nth-child(4)'],
+    avoidSelectors: ['#gameLobbyGrid .game-lobby-card:nth-child(1)', '#gameLobbyGrid .game-lobby-card:nth-child(2)', '#gameLobbyGrid .game-lobby-card:nth-child(3)', '#gameLobbyGrid .game-lobby-card:nth-child(4)', '.topbar'],
     preferCorner: 'bottom-right',
     spotLabel: 'เลือกกดเข้าเล่นทีละเกมตรงนี้ได้เลย!',
     jumpLabel: 'ไปเล่นเกมพักใจ →',

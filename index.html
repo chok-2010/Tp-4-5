@@ -7924,7 +7924,7 @@ function getDrawingGalleryStorageKey() {
 function readDrawingGallery() {
   try {
     const value = JSON.parse(safeGetStorage(getDrawingGalleryStorageKey()) || '[]');
-    return Array.isArray(value) ? value.filter(item => item && item.id && typeof item.imageDataUrl === 'string') : [];
+    return Array.isArray(value) ? value.filter(item => item && typeof item.id === 'string' && item.id.length < 64 && item.id.includes('_') && typeof item.imageDataUrl === 'string' && item.imageDataUrl.startsWith('data:image/jpeg;base64,')) : [];
   } catch (error) { return []; }
 }
 
@@ -8136,7 +8136,7 @@ function createDrawingImageData() {
     exportCtx.drawImage(state.canvas, 0, 0, exportCanvas.width, exportCanvas.height);
     for (const quality of [0.82, 0.72, 0.62]) {
       const url = exportCanvas.toDataURL('image/jpeg', quality);
-      if (url.length <= 520000) return url;
+      if (url.length <= 400000) return url;
     }
     scale *= 0.82;
   }
@@ -8194,8 +8194,9 @@ async function loadCloudDrawingGallery() {
     const remote = [];
     snap.forEach(doc => {
       const data = doc.data() || {};
-      if (data.kind === 'drawing' && typeof data.imageDataUrl === 'string') remote.push({
-        id: doc.id.replace(/^drawing_/, ''), title: data.title || 'ภาพวาดของฉัน',
+      const drawingId = doc.id.startsWith('drawing_') ? doc.id.slice(8) : '';
+      if (data.kind === 'drawing' && drawingId.includes('_') && typeof data.imageDataUrl === 'string' && data.imageDataUrl.startsWith('data:image/jpeg;base64,')) remote.push({
+        id: drawingId, title: data.title || 'ภาพวาดของฉัน',
         imageDataUrl: data.imageDataUrl, createdAt: Number(data.createdAtMs) || Date.now(), synced: true
       });
     });

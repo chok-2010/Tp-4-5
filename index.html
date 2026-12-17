@@ -735,48 +735,6 @@ button {
   box-shadow: 0 0 0 4px var(--primary-soft);
 }
 
-/* ---------- Ambient Sound Widget ---------- */
-.sound-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin: 14px 0;
-}
-
-.sound-btn {
-  padding: 14px 12px;
-  border-radius: 18px;
-  background: var(--surface-solid);
-  border: 2px solid var(--outline-soft);
-  box-shadow: 0 3px 0 var(--shadow-solid);
-  text-align: left;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  transition: all var(--transition);
-}
-
-.sound-btn:hover {
-  transform: translateY(-2px);
-  border-color: var(--outline);
-}
-
-.sound-btn.playing {
-  background: var(--primary-soft);
-  border-color: var(--outline);
-  box-shadow: 0 4px 0 var(--outline);
-  animation: cozyPulse 2.4s ease-in-out infinite;
-}
-
-@keyframes cozyPulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.02); }
-}
-
-.sound-icon {
-  font-size: 1.55rem;
-}
-
 /* ---------- 3D Flip Encouragement Card (โปสการ์ดสุ่มกำลังใจ) ---------- */
 .flip-container {
   perspective: 1000px;
@@ -2220,14 +2178,12 @@ body {
   background: color-mix(in srgb, var(--surface-solid) 88%, transparent);
 }
 .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-soft); }
-.mood-btn, .sound-btn, .cat-card, .featured-test-card {
+.mood-btn, .cat-card, .featured-test-card {
   border: 1px solid var(--border);
   box-shadow: 0 8px 22px rgba(74, 56, 40, 0.06);
 }
 .mood-btn { border-radius: 20px; }
 .mood-btn.selected { border-color: var(--primary); box-shadow: 0 8px 20px rgba(82, 143, 120, 0.14); }
-.sound-btn { border-radius: 19px; }
-.sound-btn.playing { border-color: var(--primary); box-shadow: 0 8px 20px rgba(82, 143, 120, 0.14); }
 .flip-front { border: 1px solid color-mix(in srgb, var(--secondary) 55%, transparent); border-radius: 22px; }
 .flip-back { border: 1px solid var(--primary); border-radius: 22px; }
 .mobile-nav {
@@ -2662,7 +2618,7 @@ body {
 .section-desc { font-size: .86rem; line-height: 1.7; }
 .input-field { border: 1px solid var(--border); border-radius: 11px; }
 .input-field:focus { box-shadow: 0 0 0 3px var(--primary-soft); }
-.sound-btn, .cat-card, .featured-test-card { border: 1px solid var(--border); box-shadow: 0 5px 18px rgba(74,56,40,.04); }
+.cat-card, .featured-test-card { border: 1px solid var(--border); box-shadow: 0 5px 18px rgba(74,56,40,.04); }
 .cat-emoji { background: var(--mint-tint); border: 1px solid var(--border); border-radius: 14px; transform: none; }
 .game-tab-btn { border-radius: 10px; box-shadow: none; }
 .game-tab-btn:hover { transform: translateY(-1px); }
@@ -6055,7 +6011,7 @@ function saveUserData(data) {
 }
 
 // =========================================================
-// WEB AUDIO SYNTHESIZER (SFX + KALIMBA + AMBIENT RAIN/WARM)
+// WEB AUDIO SYNTHESIZER (SHORT UI SOUND EFFECTS)
 // =========================================================
 function getAudioCtx() {
   if (!audioCtx) {
@@ -6758,7 +6714,7 @@ function finishQuiz() {
     summary = 'ใจเริ่มส่งสัญญาณว่ามีความกังวลหรือความล้าสะสมบางส่วน ยังดูแลให้ดีขึ้นได้ด้วยการพักใจและปรับสมดุลชีวิต';
     advice = [
       'ลองแบ่งเวลาพัก 10–15 นาทีทุกวันที่ไม่ต้องคิดเรื่องเรียนหรือคะแนน',
-      'ฝึกหายใจ 4-4-4 หรือเปิดเสียงฝนตกก่อนนอนเพื่อช่วยลดความตึงเครียด',
+      'ลองลดแสงหน้าจอและจัดมุมพักผ่อนให้สบายก่อนนอน',
       'ลองเขียนความในใจลงใน "ขวดระบายใจ" หรือพูดคุยกับเพื่อนที่ไว้ใจ'
     ];
   } else if (pct <= 75) {
@@ -10679,9 +10635,9 @@ const CARTOON_TOUR_SLIDES = [
   {
     chapter: 'ตอนที่ 2 / 6 • เมนู "หน้าหลัก"',
     speaker: 'มุมที่ 1: หน้าหลัก',
-    title: 'เช็กสภาพอากาศในใจ เปิดเสียงฝน แล้วสุ่มการ์ดกำลังใจ',
-    desc: 'เข้าเว็บมาทุกวัน ลองเลือกสภาพอากาศที่ตรงกับใจตอนนี้ (ฟ้าใสถึงฝนตก) จดโน้ตสั้นๆ เปิดเสียงฝนตกคลอเบาๆ หรือแตะ "การ์ดสุ่มกำลังใจ" เพื่อรับข้อความฮีลใจประจำวันได้เลย',
-    tips: ['เช็กอินอากาศในใจ 5 ระดับ', 'เสียงฝนตก/เสียงอุ่นสบายหู', 'แตะการ์ดสุ่มข้อความฮีลใจ'],
+    title: 'เช็กสภาพอากาศในใจ แล้วสุ่มการ์ดกำลังใจ',
+    desc: 'เข้าเว็บมาทุกวัน ลองเลือกสภาพอากาศที่ตรงกับใจตอนนี้ (ฟ้าใสถึงฝนตก) จดโน้ตสั้นๆ หรือแตะ "การ์ดสุ่มกำลังใจ" เพื่อรับข้อความฮีลใจประจำวันได้เลย',
+    tips: ['เช็กอินอากาศในใจ 5 ระดับ', 'จดโน้ตสั้นๆ ประจำวัน', 'แตะการ์ดสุ่มข้อความฮีลใจ'],
     where: 'อยู่ที่เมนู "หน้าหลัก" (แท็บแรกสุด)',
     targetView: 'home',
     spotSelectors: ['[data-section-id="mood"]'],

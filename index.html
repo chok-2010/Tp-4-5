@@ -3483,10 +3483,6 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 </style>
 </head>
 <body>
-  <div id="cloudStatus" role="status" aria-live="polite"
-       style="position:fixed;right:12px;bottom:12px;z-index:9999;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.94);border:1px solid #d9e3dc;color:#52665a;font:500 12px system-ui;box-shadow:0 4px 18px rgba(50,60,50,.08);max-width:calc(100vw - 24px);">
-    กำลังตรวจสอบระบบจัดเก็บข้อมูล…
-  </div>
   <!-- Floating Cute Sky Clouds (Customizable in Admin Studio) -->
   <div class="sky-backdrop" id="skyBackdrop" aria-hidden="true"></div>
 
@@ -3518,7 +3514,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <button class="theme-btn active" data-theme-btn="warm" onclick="setTheme('warm')">อบอุ่น</button>
           <button class="theme-btn" data-theme-btn="dark" onclick="setTheme('dark')">มืด</button>
         </div>
-        <button class="icon-pill" id="tourReplayBtn" onclick="openCartoonTour(0)" title="ดูการ์ตูนแนะนำวิธีใช้เว็บ">คู่มือ</button>
+        <button class="icon-pill" id="tourReplayBtn" type="button" onclick="openHelpManual()" title="เปิดคู่มือการใช้งานเว็บไซต์">คู่มือ</button>
         <button class="icon-pill" id="sfxToggleBtn" onclick="toggleSfx()" title="เปิด/ปิดเสียงเอฟเฟกต์">เสียง</button>
         <button class="icon-pill primary" id="authBtn" onclick="openModal('authModal')">เข้าสู่ระบบ</button>
       </div>
@@ -3529,7 +3525,6 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
   <div class="announcement-bar" id="announcementBar">
     <div class="announcement-inner">
       <span id="announcementText">ค่อย ๆ สำรวจความรู้สึกของตัวเองได้ตามจังหวะ ไม่จำเป็นต้องตอบทุกข้อในครั้งเดียว</span>
-      <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('breath')">พักหายใจ 4-4-4</button>
     </div>
   </div>
 
@@ -4151,27 +4146,6 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
         </div>
         <div id="memoryWinBanner" class="memory-win-banner" hidden>🎉 เก่งมากเลย! จับคู่ครบทุกใบแล้ว</div>
         <div id="memoryGrid" class="memory-grid"></div>
-      </div>
-
-      <!-- เครื่องมือ 4: พักหายใจ -->
-      <div id="game-panel-breath" class="card game-panel">
-        <div class="game-panel-head"><div><h3>🌬️ พักหายใจ 4-4-4</h3><p>ฝึกหายใจเข้า กลั้นไว้ และผ่อนลมหายใจออกอย่างสบายๆ</p></div></div>
-        <div class="game-breath-layout">
-          <div id="breathCircle" class="breath-circle">พร้อมนะ</div>
-          <div><h4 id="breathHint" style="font-weight:700;">ค่อยๆ เริ่มเมื่อพร้อม</h4><p class="section-desc">หายใจเข้าช้าๆ 4 วินาที • พักไว้ 4 วินาที • ผ่อนออก 4 วินาที</p></div>
-          <button class="btn btn-primary" id="breathStartBtn" onclick="toggleBreathing()">เริ่มฝึกหายใจ</button>
-        </div>
-      </div>
-
-      <!-- เครื่องมือ 5: ดึงสติ 5-4-3-2-1 -->
-      <div id="game-panel-grounding" class="card game-panel">
-        <div class="game-panel-head"><div><h3>🖐️ เทคนิคดึงสติ 5-4-3-2-1</h3><p>ค่อยๆ สังเกตสิ่งรอบตัว เพื่อพาใจกลับมาอยู่กับปัจจุบัน</p></div></div>
-        <div id="groundingStepCard" class="grounding-step-card"></div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;">
-          <button class="btn btn-soft btn-sm" id="groundPrevBtn" onclick="stepGrounding(-1)" disabled>← ก่อนหน้า</button>
-          <span class="game-progress" id="groundStepIndicator">ขั้นที่ 1 / 5</span>
-          <button class="btn btn-primary btn-sm" id="groundNextBtn" onclick="stepGrounding(1)">ถัดไป →</button>
-        </div>
       </div>
 
       <!-- เกม 6: กระดานวาดเมฆระบายใจ -->
@@ -4953,11 +4927,11 @@ let cloudStatusText = "โหมดในเครื่อง — ยังไ�
 
 function setCloudStatus(message, isError = false) {
   cloudStatusText = message;
-  const el = document.getElementById("cloudStatus");
-  if (el) {
-    el.textContent = message;
-    el.dataset.state = isError ? "error" : "ok";
-  }
+  const adminMessage = `สถานะ Firebase: ${message}`;
+  ["admDashboardCloud", "admSecurityCloudStatus"].forEach(id => {
+    const panel = document.getElementById(id);
+    if (panel) panel.textContent = adminMessage;
+  });
 }
 
 function clearTransientPrivateViews() {
@@ -6126,7 +6100,6 @@ function closeModal(id) {
 
 function backdropClose(e, id) {
   if (e.target.id === id) {
-    if (id === 'breathModal') stopBreathing();
     closeModal(id);
   }
 }
@@ -6135,7 +6108,6 @@ document.addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) { e.preventDefault(); openAdminGate(); return; }
   if (e.key === 'Escape') {
     document.querySelectorAll('.modal-backdrop.open').forEach(m => {
-      if (m.id === 'breathModal') stopBreathing();
       m.classList.remove('open');
     });
   }
@@ -7721,8 +7693,6 @@ const BUILTIN_GAMES = [
   { id: 'lantern', icon: '🏮', label: 'ปล่อยโคมลอยทิ้งความกังวล', desc: 'ท้องฟ้าเต็มไปด้วยโคมลอยอุ่นๆ พิมพ์เรื่องที่อยากปล่อยวางแล้วส่งโคมขึ้นฟ้าได้เลย' },
   { id: 'memory', icon: '🃏', label: 'จับคู่เมฆฝน & คำปลอบใจ', desc: 'จับคู่ภาพเมฆฝน สายฟ้า พระอาทิตย์ หยดน้ำ และคำปลอบใจ ยิ่งเลเวลสูงภาพยิ่งเพิ่มขึ้น' },
   { id: 'doodle', icon: '🎨', label: 'กระดานวาดเมฆระบายใจ', desc: 'วาดรูป ขีดเขียน หรือปั๊มก้อนเมฆน่ารักด้วยสีพาสเทลตามใจชอบ' },
-  { id: 'breath', icon: '🌬️', label: 'พักหายใจ 4-4-4', desc: 'วงกลมช่วยคุมจังหวะหายใจเข้า-กลั้น-ผ่อนออก ให้ใจค่อยๆ นิ่งลง' },
-  { id: 'grounding', icon: '🖐️', label: 'ดึงสติ 5-4-3-2-1', desc: 'ค่อยๆ ไล่สังเกตประสาทสัมผัสทั้ง 5 เพื่อดึงใจกลับมาอยู่กับปัจจุบัน' }
 ];
 let activeGameTab = null; // null = showing separated Game Lobby
 let builtinDoodleColor = '#528F78';
@@ -7796,7 +7766,6 @@ function renderGameTabs() {
 
 function showGameLobby() {
   activeGameTab = null;
-  stopBreathing();
   updateGameTabUI();
   playTone(440, 0.06, 'sine', 0.035);
 }
@@ -9493,7 +9462,7 @@ function renderAdminDashboard() {
   set('admStatCards', (siteConfig.customMemoryCards || []).length);
   set('admStatMembers', '—');
   set('admStatCases', '—');
-  const cloudText = CLOUD_CONFIGURED ? 'ตั้งค่า Firebase Web Config แล้ว · กำลังตรวจสิทธิ์และข้อมูลจริง' : 'ยังไม่ได้ใส่ Firebase Web Config — บัญชี/ข้อมูล Cloud ยังใช้งานไม่ได้';
+  const cloudText = cloudStatusText || (CLOUD_CONFIGURED ? 'ตั้งค่า Firebase Web Config แล้ว' : 'ยังไม่ได้ใส่ Firebase Web Config');
   set('admDashboardCloud', cloudText);
   set('admSecurityCloudStatus', cloudText);
   const connected = /^https:\/\//i.test(String(siteConfig.aiProxyUrl || '').trim());
@@ -10680,7 +10649,6 @@ function initJaiOonApp() {
     initBubbleGame();
     initLanternCanvas();
     initMemoryGame();
-    renderGrounding();
     renderCustomGames();
     renderArticles();
     renderJourney();
@@ -10875,11 +10843,6 @@ body { letter-spacing: .005em; }
   box-shadow: 0 10px 34px rgba(75, 69, 58, .055);
 }
 button, input, textarea, select { font-family: var(--font-main); }
-#cloudStatus[data-state="error"] { color:#8a5146 !important; border-color:#e7c7bd !important; }
-#cloudStatus[data-state="ok"] { color:#52665a !important; }
-@media (max-width: 640px) {
-  #cloudStatus { font-size: 11px !important; right: 8px !important; bottom: 8px !important; }
-}
 </style>
 
 </body>

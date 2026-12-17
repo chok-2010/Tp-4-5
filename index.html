@@ -6135,12 +6135,23 @@ function selectMood(score, emoji, label) {
   playTone(350 + score * 65, 0.1);
 }
 
+function getBangkokDateKey(date = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Bangkok', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
+    const values = {};
+    parts.forEach(part => { values[part.type] = part.value; });
+    return `${values.year}-${values.month}-${values.day}`;
+  } catch (error) {
+    const bangkokDate = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+    return bangkokDate.toISOString().slice(0, 10);
+  }
+}
 function saveDailyMood() {
   if (!selectedMoodObj) return showToast('เลือกอารมณ์วันนี้ก่อนนะ');
   const note = document.getElementById('moodNoteInput').value.trim();
   const data = loadUserData();
-  const today = new Date().toISOString().slice(0, 10);
-  const timeStr = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  const today = getBangkokDateKey();
+  const timeStr = new Date().toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' });
 
   data.moods.unshift({
     id: Date.now(),
@@ -8806,7 +8817,7 @@ function openArticle(id) {
 function renderJourney() {
   const data = loadUserData();
   const moods = data.moods || [];
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const todayKey = getBangkokDateKey();
   const todayMood = moods.find(m => m.date === todayKey);
   const moodStatus = document.getElementById('todayMoodStatus');
   if (moodStatus) moodStatus.textContent = todayMood ? `จดวันนี้แล้ว · ${todayMood.label || 'เรียบร้อย'}` : 'ยังไม่ได้จดวันนี้';
@@ -8904,7 +8915,7 @@ function addDemoMoodHistory() {
     const d = new Date(Date.now() - s.daysAgo * 86400000);
     data.moods.push({
       id: Date.now() - s.daysAgo * 1000,
-      date: d.toISOString().slice(0, 10),
+      date: getBangkokDateKey(d),
       time: '18:00',
       score: s.score, emoji: s.emoji, label: s.label, note: s.note
     });
@@ -9352,7 +9363,7 @@ async function exportCareCasesExcel() {
     const ws = XLSX.utils.json_to_sheet(rows);
     ws['!cols'] = [{wch:18},{wch:22},{wch:20},{wch:22},{wch:34},{wch:70},{wch:22},{wch:18},{wch:42}];
     XLSX.utils.book_append_sheet(wb, ws, 'คำขอที่ยินยอมแชร์');
-    XLSX.writeFile(wb, `Jai-Oon_Care-Cases_${new Date().toISOString().slice(0,10)}.xlsx`);
+    XLSX.writeFile(wb, `Jai-Oon_Care-Cases_${getBangkokDateKey()}.xlsx`);
     showToast('ส่งออกเฉพาะคำขอที่ยินยอมแชร์แล้ว');
   } catch (error) {
     showToast(error.message || 'ส่งออก Excel ไม่สำเร็จ');
@@ -9383,7 +9394,7 @@ async function exportGuardianCasesExcel() {
     const ws = XLSX.utils.json_to_sheet(rows);
     ws['!cols'] = [{wch:18},{wch:22},{wch:20},{wch:22},{wch:34},{wch:70},{wch:22},{wch:18}];
     XLSX.utils.book_append_sheet(wb, ws, 'อนุญาตให้ปรึกษาผู้ปกครอง');
-    XLSX.writeFile(wb, `Jai-Oon_Guardian-Consented_${new Date().toISOString().slice(0,10)}.xlsx`);
+    XLSX.writeFile(wb, `Jai-Oon_Guardian-Consented_${getBangkokDateKey()}.xlsx`);
     showToast('ส่งออกเฉพาะเคสที่ยินยอมให้แชร์กับผู้ปกครองแล้ว');
   } catch (error) {
     showToast(error.message || 'ส่งออก Excel ไม่สำเร็จ');
@@ -9525,7 +9536,7 @@ function exportAdminBackup() {
   const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = `jai-oon-site-backup-${new Date().toISOString().slice(0,10)}.json`;
+  a.href = url; a.download = `jai-oon-site-backup-${getBangkokDateKey()}.json`;
   document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   showToast('ส่งออกไฟล์สำรองการตั้งค่าแล้ว');
 }

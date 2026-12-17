@@ -4879,7 +4879,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
             <div class="admin-section-card">
               <h3>การดูแลข้อมูล</h3>
               <p>ผู้ดูแลเห็นเฉพาะโปรไฟล์พื้นฐานและคำขอที่ผู้ใช้ยินยอมแชร์ ไดอารี่และประวัติ AI เป็นข้อมูลส่วนตัวของเจ้าของบัญชี</p>
-              <p style="margin-top:6px;">ระบบบันทึกการเปิดดูเคสและการส่งออกผ่าน Firebase Cloud Functions (ต้อง Deploy ก่อนเปิดใช้งาน Member Care)</p>
+              <p style="margin-top:6px;">โหมด Firebase Spark ปัจจุบันเขียนบันทึกการทำงานผ่าน Firestore Rules และจำกัดรายการที่เขียนได้ตามรายการอนุญาต ไม่ต้อง Deploy Cloud Functions แต่บันทึกนี้ไม่ใช่ Audit Log แบบแก้ไขไม่ได้จากเซิร์ฟเวอร์ จึงไม่ควรใช้แทนระบบตรวจสอบระดับองค์กร</p>
             </div>
           </div>
         </div>
@@ -10253,10 +10253,12 @@ function closePageGuide() {
 function setPageGuideAutoOff(checked) {
   if (checked) {
     safeSetStorage(PAGE_GUIDE_AUTO_OFF_KEY, '1');
+    safeSetStorage(TOUR_STORAGE_KEY, '1');
     closePageGuide();
     showToast('ปิดคำแนะนำอัตโนมัติแล้ว ยังเปิดอ่านคู่มือจากมุมขวาบนได้');
   } else {
     safeRemoveStorage(PAGE_GUIDE_AUTO_OFF_KEY);
+    safeRemoveStorage(TOUR_STORAGE_KEY);
     showPageGuide(getCurrentViewName());
   }
 }
@@ -10264,11 +10266,11 @@ function setPageGuideAutoOff(checked) {
 function showPageGuide(viewName) {
   const guide = JAIOON_PAGE_MANUAL.find(item => item.id === viewName);
   const card = document.getElementById('pageGuideToast');
-  if (!guide || !card || safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1') return closePageGuide();
+  if (!guide || !card || safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1' || safeGetStorage(TOUR_STORAGE_KEY) === '1') return closePageGuide();
   if (document.getElementById('cartoonTourModal')?.classList.contains('open')) return closePageGuide();
   clearTimeout(pageGuideTimer);
   pageGuideTimer = setTimeout(() => {
-    if (safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1' || document.getElementById('cartoonTourModal')?.classList.contains('open')) return;
+    if (safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1' || safeGetStorage(TOUR_STORAGE_KEY) === '1' || document.getElementById('cartoonTourModal')?.classList.contains('open')) return;
     document.getElementById('pageGuideTitle').textContent = guide.title;
     document.getElementById('pageGuideDescription').textContent = guide.intro;
     document.getElementById('pageGuideSteps').innerHTML = guide.steps.map((step, index) => `<li><span>${index + 1}</span>${escapeHtml(step)}</li>`).join('');
@@ -10298,7 +10300,7 @@ function openHelpManual() {
 function showWelcomeTourForGuest() {
   if (welcomeTourOpenedThisSession) return;
   if (currentUser || adminSessionReady) { safeSetStorage(TOUR_SEEN_KEY, '1'); return; }
-  if (safeGetStorage(TOUR_SEEN_KEY) === '1' || safeGetStorage(TOUR_STORAGE_KEY) === '1') return;
+  if (safeGetStorage(TOUR_SEEN_KEY) === '1' || safeGetStorage(TOUR_STORAGE_KEY) === '1' || safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1') { safeSetStorage(TOUR_SEEN_KEY, '1'); return; }
   welcomeTourOpenedThisSession = true;
   safeSetStorage(TOUR_SEEN_KEY, '1');
   setTimeout(() => { if (!currentUser && !adminSessionReady) openCartoonTour(0); }, 520);
@@ -11007,6 +11009,7 @@ function closeCartoonTour(celebrate = false) {
     safeSetStorage(PAGE_GUIDE_AUTO_OFF_KEY, '1');
   } else {
     safeRemoveStorage(TOUR_STORAGE_KEY);
+    safeRemoveStorage(PAGE_GUIDE_AUTO_OFF_KEY);
   }
 
   if (celebrate) {

@@ -11620,6 +11620,62 @@ button, input, textarea, select { font-family: var(--font-main); }
 .garden-spot:disabled { opacity:1; cursor:default; }
 .garden-message { min-height:24px; margin-top:10px; text-align:center; color:var(--text-muted); font-size:.88rem; }
 @media (max-width:520px) { .garden-bed { gap:7px; padding:9px; } .garden-spot { min-height:62px; font-size:1.45rem; } .star-hunt-arena { height:235px; } }
+
+/* Mobile-only compact controls for inner pages; leave home and desktop unchanged */
+@media (max-width: 600px) {
+  .view-section:not(#view-home) .btn,
+  .view-section:not(#view-home) button:not(.mood-btn):not(.star-hunt-target):not(.garden-spot):not(.admin-mobile-menu) {
+    min-height: 38px;
+    padding: 7px 11px;
+    font-size: .82rem;
+    line-height: 1.3;
+    gap: 6px;
+    border-radius: 12px;
+  }
+  .view-section:not(#view-home) .btn.btn-sm,
+  .view-section:not(#view-home) button.btn-sm {
+    min-height: 33px;
+    padding: 5px 9px;
+    font-size: .75rem;
+  }
+  .view-section:not(#view-home) .view-back-button {
+    min-height: 32px;
+    padding: 5px 10px;
+    font-size: .76rem;
+  }
+  .view-section:not(#view-home) h1,
+  .view-section:not(#view-home) h2 {
+    font-size: clamp(1.22rem, 5vw, 1.5rem);
+    line-height: 1.35;
+  }
+  .view-section:not(#view-home) h3 {
+    font-size: clamp(1.02rem, 4.2vw, 1.2rem);
+    line-height: 1.4;
+  }
+  .view-section:not(#view-home) .section-title {
+    font-size: clamp(1.28rem, 5.2vw, 1.55rem);
+    line-height: 1.35;
+  }
+  .view-section:not(#view-home) .section-header {
+    gap: 9px;
+    margin-bottom: 12px;
+  }
+  .view-section:not(#view-home) .btn-group,
+  .view-section:not(#view-home) .button-group,
+  .view-section:not(#view-home) .filter-bar {
+    gap: 7px;
+  }
+  .view-section:not(#view-home) .mood-btn {
+    min-width: 46px;
+    min-height: 46px;
+  }
+  .view-section:not(#view-home) .star-hunt-target,
+  .view-section:not(#view-home) .garden-spot {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
 </style>
 
 </body>

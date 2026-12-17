@@ -4245,7 +4245,10 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <h2 class="section-title" style="margin-top:8px;">🎮 มุมเกมพักใจ (เลือกเล่นทีละเกม)</h2>
           <p class="section-desc">เลือกเกมที่อยากเล่นได้เลย แต่ละเกมแยกหน้าเล่นแบบเต็มจอ จะได้โฟกัสและสนุกกว่าเดิม</p>
         </div>
-        <button class="btn btn-soft btn-sm" id="backToGameLobbyBtn" style="display:none;" onclick="showGameLobby()">← กลับไปเลือกเกมอื่น</button>
+        <div class="game-back-actions">
+          <button class="btn btn-soft btn-sm" id="backToGameLobbyBtn" style="display:none;" onclick="showGameLobby()">← กลับไปหน้ารวมเกม</button>
+          <button class="btn btn-soft btn-sm" id="backToHomeFromGameBtn" style="display:none;" onclick="leaveGameToHome()">⌂ กลับหน้าหลัก</button>
+        </div>
       </div>
 
       <!-- Game Lobby Grid (Displayed first so every game is cleanly separated) -->
@@ -7948,15 +7951,22 @@ function showGameLobby() {
   playTone(440, 0.06, 'sine', 0.035);
 }
 
+function leaveGameToHome() {
+  showGameLobby();
+  switchView('home');
+}
+
 function updateGameTabUI() {
   const lobbyView = document.getElementById('gameLobbyView');
   const tabsBar = document.getElementById('gameTabsBar');
   const backBtn = document.getElementById('backToGameLobbyBtn');
+  const homeBtn = document.getElementById('backToHomeFromGameBtn');
   const inGame = !!activeGameTab;
 
   if (lobbyView) lobbyView.style.display = inGame ? 'none' : 'block';
   if (tabsBar) tabsBar.style.display = inGame ? 'flex' : 'none';
   if (backBtn) backBtn.style.display = inGame ? 'inline-flex' : 'none';
+  if (homeBtn) homeBtn.style.display = inGame ? 'inline-flex' : 'none';
 
   document.querySelectorAll('#view-games .game-panel').forEach(panel => {
     const id = panel.id.replace('game-panel-', '');
@@ -11542,6 +11552,9 @@ button, input, textarea, select { font-family: var(--font-main); }
   .home-secondary-nav { align-items:flex-start; }
   .home-secondary-links button { flex:1 1 calc(50% - 6px); }
 }
+
+.game-back-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+@media (max-width:520px) { .game-back-actions { width:100%; justify-content:flex-start; } .game-back-actions .btn { flex:1 1 auto; } }
 
 /* Three new built-in mini-games */
 .color-memory-pads { display:grid; grid-template-columns:repeat(2,minmax(110px,150px)); justify-content:center; gap:12px; margin:22px auto 14px; }

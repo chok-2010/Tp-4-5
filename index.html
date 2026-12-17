@@ -4420,12 +4420,12 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 
         <div id="loginForm">
           <div class="form-group">
-            <label class="form-label">ชื่อผู้ใช้ หรือ อีเมล</label>
-            <input type="text" class="input-field" id="loginUser" placeholder="เช่น chok_student">
+            <label class="form-label" for="loginUser">ชื่อผู้ใช้</label>
+            <input type="text" class="input-field" id="loginUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="เช่น student01">
           </div>
           <div class="form-group">
             <label class="form-label">รหัสผ่าน</label>
-            <input type="password" class="input-field" id="loginPass" placeholder="กรอกรหัสผ่าน">
+            <input type="password" class="input-field" id="loginPass" autocomplete="current-password" placeholder="กรอกรหัสผ่าน">
           </div>
           <button class="btn btn-primary" style="width:100%;" onclick="handleLogin()">เข้าสู่ระบบ</button>
         </div>
@@ -4436,8 +4436,8 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
             <input type="text" class="input-field" id="regName" placeholder="เช่น โชค, ฟ้า, นัท">
           </div>
           <div class="form-group">
-            <label class="form-label">ชื่อผู้ใช้ / อีเมลสำหรับล็อกอิน</label>
-            <input type="text" class="input-field" id="regUser" placeholder="เช่น student01">
+            <label class="form-label" for="regUser">ตั้งชื่อผู้ใช้สำหรับล็อกอิน</label>
+            <input type="text" class="input-field" id="regUser" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" placeholder="เช่น student01">
           </div>
           <div class="form-group">
             <label class="form-label">ตั้งรหัสผ่าน (อย่างน้อย 8 ตัวอักษร)</label>
@@ -4448,6 +4448,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
             <label><input type="checkbox" id="regDataConsent"> <span>ฉันอ่านประกาศความเป็นส่วนตัวแล้ว และเข้าใจว่าข้อมูลบัญชีและบันทึกส่วนตัวจะถูกจัดเก็บบน Firebase ภายใต้บัญชีของฉัน โดยค่าเริ่มต้นผู้ดูแลจะไม่เห็นไดอารี่ส่วนตัว</span></label>
             <label><input type="checkbox" id="regGuardianConsent"> <span>ฉันรับทราบว่า หากเป็นผู้เยาว์หรืออยู่ในกรณีที่กฎหมายกำหนด ต้องได้รับความยินยอมจากผู้ปกครอง/ผู้ใช้อำนาจปกครองตามขั้นตอนที่ผู้ดูแลกำหนดก่อนใช้งาน และได้ดำเนินการตามขั้นตอนนั้นแล้ว</span></label>
             <small>ไม่ควรใช้ชื่อจริงเต็ม ที่อยู่ เบอร์โทร หรือข้อมูลระบุตัวบุคคลในชื่อบัญชี</small>
+            <p class="account-note" id="registrationStatus"><strong>ปิดรับสมัครชั่วคราว:</strong> ประกาศความเป็นส่วนตัวยังเป็นฉบับร่าง ต้องให้ผู้รับผิดชอบตรวจสอบและเผยแพร่ก่อน จึงจะสมัครสมาชิกได้ บัญชีนี้ยังไม่มีระบบกู้รหัสผ่านทางอีเมล โปรดจำชื่อผู้ใช้และรหัสผ่านไว้</p>
           </div>
           <button class="btn btn-primary" style="width:100%;" onclick="handleRegister()">สมัครสมาชิกและเริ่มใช้งาน</button>
         </div>
@@ -4958,6 +4959,22 @@ function setCloudStatus(message, isError = false) {
   }
 }
 
+function clearTransientPrivateViews() {
+  aiChatHistory = [];
+  journeyDemoMoods = null;
+  const chatBox = document.getElementById('chatMessages');
+  if (chatBox) chatBox.innerHTML = '';
+  const chatInput = document.getElementById('chatInput');
+  if (chatInput) chatInput.value = '';
+  const crisisBanner = document.getElementById('crisisBanner');
+  if (crisisBanner) crisisBanner.style.display = 'none';
+  const jarText = document.getElementById('jarModalText');
+  if (jarText) jarText.textContent = '';
+  const jarDate = document.getElementById('jarModalDate');
+  if (jarDate) jarDate.textContent = '';
+  closeModal('jarNoteModal');
+}
+
 function initFirebaseV4() {
   if (!CLOUD_CONFIGURED) {
     setCloudStatus("ยังไม่ได้เชื่อม Firebase · ใช้ข้อมูลในเครื่อง", true);
@@ -4971,6 +4988,9 @@ function initFirebaseV4() {
     firebaseAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
     setCloudStatus("เชื่อมต่อ Firebase แล้ว");
     firebaseAuth.onAuthStateChanged(async user => {
+      const previousUid = currentUser?.uid || null;
+      const nextUid = user?.uid || null;
+      if (previousUid !== nextUid) clearTransientPrivateViews();
       cloudUserDataReady = false;
       if (user) {
         try {
@@ -8944,6 +8964,10 @@ function switchAuthTab(tab) {
 
 function refreshAuthModal() {
   const loggedIn = !!currentUser;
+  const registrationStatus = document.getElementById('registrationStatus');
+  if (registrationStatus) registrationStatus.innerHTML = PRIVACY_NOTICE_PUBLISHED
+    ? '<strong>ก่อนสมัคร:</strong> ตรวจอ่านประกาศความเป็นส่วนตัวและทำตามขั้นตอนความยินยอมที่ผู้รับผิดชอบกำหนด บัญชีนี้ยังไม่มีระบบกู้รหัสผ่านทางอีเมล โปรดเก็บข้อมูลเข้าสู่ระบบไว้ให้ปลอดภัย'
+    : '<strong>ปิดรับสมัครชั่วคราว:</strong> ประกาศความเป็นส่วนตัวยังเป็นฉบับร่าง ต้องให้ผู้รับผิดชอบตรวจสอบและเผยแพร่ก่อน จึงจะสมัครสมาชิกได้ บัญชีนี้ยังไม่มีระบบกู้รหัสผ่านทางอีเมล โปรดจำชื่อผู้ใช้และรหัสผ่านไว้';
   document.getElementById('authLoggedInBox').style.display = loggedIn ? 'block' : 'none';
   document.getElementById('authFormsBox').style.display = loggedIn ? 'none' : 'block';
   if (loggedIn) {
@@ -8991,6 +9015,7 @@ async function handleRegister() {
       currentUser = { uid: credential.user.uid, name, username };
       safeSetStorage(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
       await loadCloudUserData();
+      document.getElementById('regPass').value = '';
       updateAuthButton();
       closeModal('authModal');
       renderJar();
@@ -9023,6 +9048,7 @@ async function handleLogin() {
       currentUser = { uid: credential.user.uid, name: p.name || credential.user.displayName || username, username: p.username || username };
       safeSetStorage(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
       await loadCloudUserData();
+      document.getElementById('loginPass').value = '';
       updateAuthButton();
       closeModal('authModal');
       renderJar();
@@ -9037,7 +9063,15 @@ async function handleLogin() {
   return showToast('ระบบบัญชีถาวรยังไม่พร้อมใช้งาน กรุณาให้ผู้ดูแลตั้งค่า Firebase ก่อน');
 }
 async function logoutUser() {
-  if (firebaseAuth && firebaseAuth.currentUser) { try { await firebaseAuth.signOut(); } catch (e) {} }
+  if (firebaseAuth && firebaseAuth.currentUser) {
+    try { await firebaseAuth.signOut(); }
+    catch (error) { return showToast('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง'); }
+  }
+  clearTransientPrivateViews();
+  const loginPass = document.getElementById('loginPass');
+  const registerPass = document.getElementById('regPass');
+  if (loginPass) loginPass.value = '';
+  if (registerPass) registerPass.value = '';
   currentUser = null;
   safeRemoveStorage(STORAGE_KEYS.SESSION);
   updateAuthButton();
@@ -10626,6 +10660,9 @@ function initJaiOonApp() {
   if (_appInitialized) return;
   _appInitialized = true;
   try {
+    document.querySelectorAll('button:not([type])').forEach(button => {
+      if (!button.closest('form')) button.type = 'button';
+    });
     const sfxBtn = document.getElementById('sfxToggleBtn');
     if (sfxBtn) sfxBtn.innerText = sfxEnabled ? '🔔' : '🔕';
     setTheme(currentTheme);

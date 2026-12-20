@@ -4135,7 +4135,8 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 
           <!-- 5-Domain Breakdown (shown for combined test) -->
           <div id="resultDomainChart" style="display:none;margin:18px 0;padding:16px;background:var(--surface-2);border-radius:16px;">
-            <h4 style="margin-bottom:12px;">แผนที่สุขภาพใจทั้ง 5 ด้าน</h4>
+            <h4 style="margin-bottom:6px;">สรุปคำตอบแยกตามหัวข้อ</h4>
+            <p class="section-desc" style="margin-bottom:12px;">ตัวเลขเป็นสัดส่วนคะแนนจากคำตอบ ไม่ใช่เปอร์เซ็นต์ความเสี่ยงหรือระดับความรุนแรงทางสุขภาพจิต</p>
             <div id="domainBarsContainer"></div>
           </div>
 
@@ -4147,10 +4148,11 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 
           <!-- Help Channels + Copy Starter -->
           <div class="help-box">
-            <h4>ช่องทางขอความช่วยเหลือที่เป็นมิตรและเป็นความลับ</h4>
+            <h4>ช่องทางขอความช่วยเหลือ</h4>
             <p style="font-size:0.88rem;color:var(--text-muted);margin:4px 0 10px;">
-              • <strong>สายด่วนสุขภาพจิต 1323</strong> (ฟรี 24 ชม.) &nbsp;|&nbsp;
-              • <strong>สะมาริตันส์แห่งประเทศไทย: 02-113-6789</strong> &nbsp;|&nbsp;
+              • <a href="tel:1323">สายด่วนสุขภาพจิต 1323 (ฟรีตลอด 24 ชม.)</a> &nbsp;|&nbsp;
+              • <a href="https://lin.ee/szUM2yH" target="_blank" rel="noopener noreferrer">LINE OA @1323th</a> &nbsp;|&nbsp;
+              • <a href="tel:021136789">สะมาริตันส์ 02-113-6789 (ทุกวัน 12:00–22:00 น. กด 1)</a> &nbsp;|&nbsp;
               • <strong>ห้องแนะแนวประจำโรงเรียน</strong>
             </p>
             <div style="font-size:0.85rem;font-weight:600;margin-top:8px;">หากไม่รู้จะเริ่มคุยกับครูแนะแนวหรือที่บ้านยังไง กดคัดลอกประโยคนี้ไปใช้ได้เลย:</div>
@@ -4411,14 +4413,14 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <div id="aiTopicList"></div>
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
           <p style="font-size:0.78rem;color:var(--text-muted);">
-            💡 <strong>หมายเหตุ:</strong> เพื่อน AI เป็นผู้ช่วยรับฟังเบื้องต้น ไม่ใช่แพทย์ หากรู้สึกไม่ไหวสามารถโทรสายด่วน 1323 ได้ตลอด 24 ชม.
+            หมายเหตุ: เพื่อน AI เป็นผู้ช่วยรับฟังทั่วไป ไม่ใช่แพทย์หรือบริการฉุกเฉิน <a href="tel:1323">โทรสายด่วนสุขภาพจิต 1323</a> ได้ฟรีตลอด 24 ชั่วโมง
           </p>
         </div>
 
         <div class="card chat-box">
           <div class="crisis-banner" id="crisisBanner" style="display:none;">
             <strong>💛 เธอไม่ได้อยู่คนเดียวนะ</strong> หากตอนนี้รู้สึกเจ็บปวดมากจนอยากทำร้ายตัวเอง โปรดติดต่อผู้เชี่ยวชาญที่พร้อมรับฟังทันที:
-            <strong>สายด่วนสุขภาพจิต 1323</strong> (ฟรี 24 ชม.) หรือ <strong>สะมาริตันส์ 02-113-6789</strong> หรือทักหาครูแนะแนว/คนที่ไว้ใจได้เลยนะ
+            <a href="tel:1323">สายด่วนสุขภาพจิต 1323 (ฟรีตลอด 24 ชม.)</a> หรือ <a href="tel:021136789">สะมาริตันส์ 02-113-6789 (ทุกวัน 12:00–22:00 น. กด 1)</a> หรือทักหาครูแนะแนว/คนที่ไว้ใจได้
           </div>
 
           <div class="chat-messages" id="chatMessages"></div>
@@ -6947,10 +6949,10 @@ function finishQuiz() {
 
   document.getElementById('quizRunner').style.display = 'none';
   document.getElementById('quizResult').style.display = 'block';
-  document.getElementById('resultTitle').innerText = `ผลคัดกรอง: ${activeQuiz.title}`;
+  document.getElementById('resultTitle').innerText = `สรุปคำตอบ: ${activeQuiz.title}`;
 
   const pill = document.getElementById('resultStagePill');
-  pill.innerText = `${stage} (${pct}%)`;
+  pill.innerText = `${stage} · คะแนนจากคำตอบ ${pct}/100`;
   pill.style.background = `${stageColor}22`;
   pill.style.color = stageColor;
   document.getElementById('resultSummary').innerText = summary;
@@ -6960,10 +6962,10 @@ function finishQuiz() {
     domainChart.style.display = 'block';
     document.getElementById('domainBarsContainer').innerHTML = Object.entries(domainMap).map(([name, val]) => {
       const dp = Math.round((val.score / val.max) * 100);
-      const col = dp <= 25 ? '#5EA67F' : dp <= 50 ? '#D99B38' : dp <= 75 ? '#DF7A57' : '#D95F69';
+      const col = 'var(--primary)';
       return `
         <div class="domain-bar-row">
-          <div class="domain-bar-top"><strong>${name}</strong><span>${dp}%</span></div>
+          <div class="domain-bar-top"><strong>${name}</strong><span>${dp}/100</span></div>
           <div class="domain-bar-bg"><div class="domain-bar-fill" style="width:${dp}%;background:${col};"></div></div>
         </div>`;
     }).join('');

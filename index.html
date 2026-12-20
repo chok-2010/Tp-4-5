@@ -4599,6 +4599,14 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
       <div id="authLoggedInBox" style="display:none;margin-top:16px;padding:16px;background:var(--primary-soft);border-radius:16px;">
         <div style="font-weight:700;font-size:1.05rem;" id="currentUserDisplay">ผู้ใช้งาน</div>
         <div style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;" id="currentUserEmail"></div>
+        <div class="form-group" style="margin-top:14px;">
+          <label class="form-label" for="currentPasswordForChange">รหัสผ่านปัจจุบัน</label>
+          <input class="input-field" type="password" id="currentPasswordForChange" autocomplete="current-password">
+          <label class="form-label" for="newPasswordForChange">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>
+          <input class="input-field" type="password" id="newPasswordForChange" autocomplete="new-password">
+          <button class="btn btn-soft btn-sm" type="button" onclick="changeOwnPassword()">เปลี่ยนรหัสผ่าน</button>
+          <p class="section-desc">หากลืมรหัสผ่าน ระบบชื่อผู้ใช้ปัจจุบันยังไม่สามารถกู้คืนอัตโนมัติได้ โปรดอย่าส่งรหัสผ่านให้ผู้อื่น</p>
+        </div>
         <button class="btn btn-danger btn-sm" onclick="logoutUser()">ออกจากระบบ</button>
       </div>
 
@@ -6831,40 +6839,40 @@ function finishQuiz() {
 
   let stage, stageColor, summary, advice;
   if (pct <= 25) {
-    stage = 'แนวโน้มที่ 1: ความรู้สึกโดยรวมค่อนข้างสมดุล';
+    stage = 'คำตอบส่วนใหญ่เกิดขึ้นไม่บ่อยในช่วงที่สำรวจ';
     stageColor = '#5EA67F';
-    summary = 'สุขภาพใจโดยรวมของคุณอยู่ในเกณฑ์ดีมาก ยังสามารถจัดการความเครียดและอารมณ์ในชีวิตประจำวันได้ดี';
+    summary = 'คำตอบของคุณสะท้อนว่าเรื่องที่ถามถึงเกิดขึ้นไม่บ่อยในช่วงเวลานี้ อย่างไรก็ตาม คะแนนนี้ไม่สามารถยืนยันได้ว่าคุณไม่มีความทุกข์ใจหรือปัญหาที่ต้องการความช่วยเหลือ';
     advice = [
       'รักษาวินัยการนอนหลับและเวลาพักผ่อนให้สม่ำเสมอ',
       'บันทึกเรื่องดีๆ ประจำวันลงในขวดระบายใจเพื่อเก็บไว้ทบทวน',
       'แบ่งปันเวลาทำกิจกรรมที่ชอบกับเพื่อนหรือครอบครัว'
     ];
   } else if (pct <= 50) {
-    stage = 'แนวโน้มที่ 2: อาจมีความเหนื่อยล้าหรือกังวลบางส่วน';
+    stage = 'มีบางเรื่องเกิดขึ้นเป็นบางช่วง';
     stageColor = '#D99B38';
-    summary = 'ใจเริ่มส่งสัญญาณว่ามีความกังวลหรือความล้าสะสมบางส่วน ยังดูแลให้ดีขึ้นได้ด้วยการพักใจและปรับสมดุลชีวิต';
+    summary = 'คำตอบสะท้อนว่ามีบางเรื่องที่เกิดขึ้นเป็นบางช่วง ลองสังเกตว่ามีสถานการณ์ใดเกี่ยวข้อง และเลือกวิธีดูแลตัวเองที่เหมาะกับคุณ';
     advice = [
       'ลองแบ่งเวลาพัก 10–15 นาทีทุกวันที่ไม่ต้องคิดเรื่องเรียนหรือคะแนน',
       'ลองลดแสงหน้าจอและจัดมุมพักผ่อนให้สบายก่อนนอน',
       'ลองเขียนความในใจลงใน "ขวดระบายใจ" หรือพูดคุยกับเพื่อนที่ไว้ใจ'
     ];
   } else if (pct <= 75) {
-    stage = 'แนวโน้มที่ 3: อาจกำลังแบกรับหลายเรื่อง ควรหาคนรับฟัง';
+    stage = 'มีหลายเรื่องเกิดขึ้นค่อนข้างบ่อย';
     stageColor = '#DF7A57';
-    summary = 'ระดับความเครียดหรือความทุกข์ใจค่อนข้างสูงจนอาจเริ่มกระทบการเรียนและการนอน อย่าเก็บไว้คนเดียวนะ';
+    summary = 'คำตอบสะท้อนว่ามีหลายเรื่องเกิดขึ้นค่อนข้างบ่อย หากเริ่มกระทบชีวิตประจำวัน การคุยกับคนที่ไว้ใจได้อาจช่วยให้คุณได้รับการสนับสนุน';
     advice = [
       'ลองเปิดใจคุยกับครูแนะแนว พ่อแม่ หรือผู้ใหญ่ที่ไว้ใจ (ใช้ประโยคเริ่มต้นด้านล่างได้เลย)',
       'ลดความคาดหวังที่ตึงเกินไปกับตัวเองชั่วคราว โฟกัสแค่สิ่งที่จำเป็นจริงๆ',
       'เข้ามาคุยระบายกับเพื่อน AI หรือโทรปรึกษาสายด่วน 1323 ได้ฟรีและเป็นความลับ'
     ];
   } else {
-    stage = 'แนวโน้มที่ 4: ควรขอคำปรึกษาจากผู้ใหญ่หรือผู้เชี่ยวชาญ';
+    stage = 'คำตอบหลายข้อเกิดขึ้นบ่อยมากในช่วงเวลาที่สำรวจ';
     stageColor = '#D95F69';
-    summary = 'ช่วงนี้คุณต้องแบกรับความรู้สึกหนักหน่วงมากจริงๆ การขอความช่วยเหลือจากนักจิตวิทยาหรือแพทย์จะช่วยให้ผ่านช่วงนี้ไปได้ปลอดภัยและเบาใจขึ้นมาก';
+    summary = 'คำตอบของคุณสะท้อนว่าหลายเรื่องอาจกำลังหนักสำหรับคุณในช่วงนี้ คุณไม่จำเป็นต้องรับมือเพียงลำพัง การคุยกับผู้ใหญ่ที่ไว้ใจได้หรือผู้เชี่ยวชาญอาจช่วยให้ได้การสนับสนุนที่เหมาะสม';
     advice = [
-      'แนะนำอย่างยิ่งให้ปรึกษาครูแนะแนว นักจิตวิทยา หรือสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)',
-      'บอกคนที่ไว้ใจสัก 1 คนว่าช่วงนี้เรากำลังไม่ไหว เพื่อไม่ให้ต้องสู้คนเดียว',
-      'งดการโทษตัวเอง อาการทางใจรักษาและดูแลให้ดีขึ้นได้เหมือนอาการป่วยทางกาย'
+      'ลองเลือกผู้ใหญ่ที่ไว้ใจได้ เช่น ผู้ปกครอง ครูแนะแนว หรือผู้เชี่ยวชาญ เพื่อเริ่มพูดคุย',
+      'บอกคนที่ไว้ใจสัก 1 คนว่าช่วงนี้คุณกำลังเผชิญเรื่องหนักอยู่',
+      'หากมีอันตรายเร่งด่วน ให้ไปอยู่กับผู้ใหญ่ที่ไว้ใจได้และติดต่อหน่วยฉุกเฉินในพื้นที่ทันที'
     ];
   }
 
@@ -6931,16 +6939,30 @@ function finishQuiz() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function wipeAllSessionData() {
-  if (!confirm('ต้องการล้างข้อมูลการประเมิน อารมณ์ และประวัติส่วนตัวในเครื่องนี้ทั้งหมดใช่ไหม?')) return;
+async function wipeAllSessionData() {
+  const user = firebaseAuth?.currentUser;
+  const question = user
+    ? 'ลบประวัติอารมณ์ ผลแบบสำรวจ และข้อความในขวดของบัญชีนี้จากทั้ง Cloud และอุปกรณ์นี้ใช่ไหม? การลบนี้ย้อนกลับไม่ได้'
+    : 'ลบประวัติอารมณ์ ผลแบบสำรวจ และข้อความในขวดที่เก็บในอุปกรณ์นี้ใช่ไหม?';
+  if (!confirm(question)) return;
+  if (user && firestore) {
+    try {
+      await firestore.collection('users').doc(user.uid).collection('private').doc('diary').delete();
+    } catch (error) {
+      console.error('Delete cloud diary:', error?.code || 'delete_failed');
+      showToast('ลบข้อมูลบน Cloud ไม่สำเร็จ จึงยังไม่ได้ลบข้อมูลในอุปกรณ์นี้');
+      return;
+    }
+  }
   safeRemoveStorage(getUserBucketKey());
   activeQuiz = null;
   resetAssessView();
   renderJar();
   renderJourney();
-  document.getElementById('todayMoodStatus').innerText = 'ยังไม่ได้บันทึกวันนี้';
+  const moodStatus = document.getElementById('todayMoodStatus');
+  if (moodStatus) moodStatus.innerText = 'ยังไม่ได้บันทึกวันนี้';
   switchView('home');
-  showToast('ล้างข้อมูลส่วนตัวทั้งหมดเรียบร้อยแล้ว 🧹');
+  showToast(user ? 'ลบประวัติส่วนตัวจาก Cloud และอุปกรณ์นี้แล้ว' : 'ลบประวัติส่วนตัวในอุปกรณ์นี้แล้ว');
 }
 
 // =========================================================
@@ -8653,11 +8675,17 @@ async function deleteSavedDrawing(id) {
   const item = readDrawingGallery().find(entry => entry.id === id);
   if (!item) return;
   if (!confirm(`ต้องการลบผลงาน “${item.title || 'ภาพวาดนี้'}” ใช่ไหม?`)) return;
-  writeDrawingGallery(readDrawingGallery().filter(entry => entry.id !== id));
   const uid = firebaseAuth?.currentUser?.uid;
-  if (uid && firestore) {
-    try { await firestore.collection('users').doc(uid).collection('private').doc(`drawing_${id}`).delete(); } catch (error) {}
+  if (uid && firestore && item.synced) {
+    try {
+      await firestore.collection('users').doc(uid).collection('private').doc(`drawing_${id}`).delete();
+    } catch (error) {
+      console.error('Delete cloud drawing:', error?.code || 'delete_failed');
+      showToast('ลบภาพบน Cloud ไม่สำเร็จ จึงเก็บผลงานไว้ก่อน');
+      return;
+    }
   }
+  writeDrawingGallery(readDrawingGallery().filter(entry => entry.id !== id));
   if (activePreviewDrawingId === id) { closeModal('drawingPreviewModal'); activePreviewDrawingId = null; }
   renderDrawingGallery();
   showToast('ลบผลงานแล้ว');
@@ -9755,6 +9783,31 @@ async function handleLogin() {
 
   return showToast('ระบบบัญชีถาวรยังไม่พร้อมใช้งาน กรุณาให้ผู้ดูแลตั้งค่า Firebase ก่อน');
 }
+async function changeOwnPassword() {
+  const user = firebaseAuth?.currentUser;
+  const currentPassword = String(document.getElementById('currentPasswordForChange')?.value || '');
+  const newPassword = String(document.getElementById('newPasswordForChange')?.value || '');
+  if (!user) return showToast('กรุณาเข้าสู่ระบบก่อน');
+  if (newPassword.length < 8) return showToast('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+  if (!currentPassword) return showToast('กรุณากรอกรหัสผ่านปัจจุบัน');
+  try {
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, currentPassword);
+    await user.reauthenticateWithCredential(credential);
+    await user.updatePassword(newPassword);
+    document.getElementById('currentPasswordForChange').value = '';
+    document.getElementById('newPasswordForChange').value = '';
+    showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+  } catch (error) {
+    console.error('Change password:', error?.code || 'update_failed');
+    const message = error?.code === 'auth/wrong-password' || error?.code === 'auth/invalid-credential'
+      ? 'รหัสผ่านปัจจุบันไม่ถูกต้อง'
+      : error?.code === 'auth/requires-recent-login'
+        ? 'กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่ ก่อนเปลี่ยนรหัสผ่าน'
+        : 'เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองใหม่';
+    showToast(message);
+  }
+}
+
 async function logoutUser() {
   if (firebaseAuth && firebaseAuth.currentUser) {
     try { await firebaseAuth.signOut(); }

@@ -9455,14 +9455,16 @@ async function sendAiMessage(presetText = null) {
   }
 
   const endpoint = String(siteConfig.aiProxyUrl || '').trim();
-  const riskWords = ['อยากตาย', 'ไม่อยากอยู่', 'ทำร้ายตัวเอง', 'กรีดแขน', 'ฆ่าตัวตาย', 'จบชีวิต', 'suicide'];
-  if (riskWords.some(w => message.toLowerCase().includes(w))) {
-    document.getElementById('crisisBanner').style.display = 'block';
-  }
   if (!/^https:\/\//i.test(endpoint)) {
     if (presetText === null) input.value = '';
     appendChatMsg('user', message);
     appendChatMsg('bot', 'ยังส่งข้อความให้ AI ไม่ได้ เพราะเว็บไซต์ยังไม่ได้เชื่อมต่อ AI Backend จริง กรุณาแจ้งผู้ดูแลให้ตั้งค่าและทดสอบระบบก่อนนะ', false);
+    return;
+  }
+
+  if (!firebaseAuth?.currentUser) {
+    showToast('กรุณาเข้าสู่ระบบก่อนใช้ AI เพื่อจำกัดการใช้งานและป้องกันค่าใช้จ่ายผิดปกติ');
+    openModal('authModal');
     return;
   }
 
@@ -9485,14 +9487,15 @@ async function sendAiMessage(presetText = null) {
     const timeoutId = setTimeout(() => controller.abort(), 35000);
     let response;
     try {
+      const idToken = await firebaseAuth.currentUser.getIdToken();
       response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
         credentials: 'omit',
         signal: controller.signal,
         body: JSON.stringify({
           action: 'chat',
-          systemInstruction: getAiSystemInstruction(),
+          topicId: currentAiTopic.id,
           messages: aiChatHistory.slice(-12).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text }))
         })
       });
@@ -10323,9 +10326,11 @@ async function testAiConnection() {
   const url = String(input?.value || '').trim();
   const setStatus = (message, error = false) => { if (status) { status.textContent = message; status.classList.toggle('error', error); } };
   if (!/^https:\/\//i.test(url)) return setStatus('กรุณากรอก URL ของ Backend ที่ขึ้นต้นด้วย https://', true);
+  if (!firebaseAuth?.currentUser) return setStatus('กรุณาเข้าสู่ระบบผู้ดูแลก่อนทดสอบ Backend', true);
   setStatus('กำลังทดสอบ Backend…');
   try {
-    const response = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit', body:JSON.stringify({action:'health'}) });
+    const idToken = await firebaseAuth.currentUser.getIdToken();
+    const response = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${idToken}`}, credentials:'omit', body:JSON.stringify({action:'health'}) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error(data.error || `HTTP ${response.status}`);
     setStatus(`เชื่อมต่อ Backend สำเร็จ${data.model ? ` · โมเดล ${data.model}` : ''}`);

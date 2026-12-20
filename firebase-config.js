@@ -5,7 +5,7 @@
  * Never place OpenAI API keys or service-account credentials in this file.
  */
 window.JAIOON_FIREBASE_CONFIG = {
-  apiKey: "AIzaSyAAXFeECIZKr02P8S0hP934FQ0MHhevei4",
+  apiKey: "AIzaSyAAXFeEcIZKr02P8S0hP934FQ0MhHevei4",
   authDomain: "tp-4-5.firebaseapp.com",
   projectId: "tp-4-5",
   storageBucket: "tp-4-5.firebasestorage.app",

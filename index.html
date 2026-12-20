@@ -5289,31 +5289,72 @@ function usernameToAuthEmail(username) {
   return `${username}@accounts.jai-oon.app`;
 }
 
+function mergeDiaryEntries(...sources) {
+  const merged = [];
+  const seen = new Set();
+  for (const source of sources) {
+    if (!Array.isArray(source)) continue;
+    for (const item of source) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      let key;
+      try { key = JSON.stringify(item); } catch (_) { continue; }
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
 async function loadCloudUserData() {
-  if (!firebaseAuth?.currentUser || !firestore) return;
+  if (!firebaseAuth?.currentUser || !firestore) return false;
+  cloudUserDataReady = false;
   try {
     const ref = firestore.collection("users").doc(firebaseAuth.currentUser.uid)
       .collection("private").doc("diary");
     const snap = await ref.get();
-    if (snap.exists) {
-      const cloud = snap.data() || {};
-      safeSetStorage(getUserBucketKey(), JSON.stringify({
-        moods: Array.isArray(cloud.moods) ? cloud.moods : [],
-        tests: Array.isArray(cloud.tests) ? cloud.tests : [],
-        jar: Array.isArray(cloud.jar) ? cloud.jar : []
-      }));
-    } else {
-      // One-time migration of this browser's existing diary into the signed-in account.
-      const local = loadUserData();
-      if (local.moods.length || local.tests.length || local.jar.length) {
-        await ref.set({ ...local, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const cloud = snap.exists ? (snap.data() || {}) : {};
+    const local = loadUserData();
+    let guest = { moods: [], tests: [], jar: [] };
+    try {
+      const parsedGuest = JSON.parse(safeGetStorage('jaioon_data_guest') || 'null');
+      if (parsedGuest && typeof parsedGuest === 'object') {
+        guest = {
+          moods: Array.isArray(parsedGuest.moods) ? parsedGuest.moods : [],
+          tests: Array.isArray(parsedGuest.tests) ? parsedGuest.tests : [],
+          jar: Array.isArray(parsedGuest.jar) ? parsedGuest.jar : []
+        };
       }
+    } catch (_) {}
+
+    // Merge Cloud, this account's offline copy, and guest-mode entries.
+    // Identical entries are de-duplicated; guest data is removed locally only
+    // after the merged copy has been written successfully to this account.
+    const merged = {
+      moods: mergeDiaryEntries(cloud.moods, local.moods, guest.moods),
+      tests: mergeDiaryEntries(cloud.tests, local.tests, guest.tests),
+      jar: mergeDiaryEntries(cloud.jar, local.jar, guest.jar)
+    };
+    const guestHasData = guest.moods.length || guest.tests.length || guest.jar.length;
+    const localNeedsMerge = merged.moods.length !== (cloud.moods || []).length ||
+      merged.tests.length !== (cloud.tests || []).length ||
+      merged.jar.length !== (cloud.jar || []).length;
+    if (!snap.exists || guestHasData || localNeedsMerge) {
+      await ref.set({
+        ...cloud,
+        ...merged,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
     }
+    safeSetStorage(getUserBucketKey(), JSON.stringify(merged));
+    if (guestHasData) safeRemoveStorage('jaioon_data_guest');
     cloudUserDataReady = true;
     setCloudStatus("ข้อมูลบัญชีนี้ซิงก์กับ Firebase แล้ว");
+    return true;
   } catch (error) {
-    console.error("Cloud diary read:", error);
-    setCloudStatus("อ่านข้อมูล Cloud ไม่สำเร็จ — ตรวจ Firestore Rules", true);
+    console.error("Cloud diary read:", error?.code || 'sync_failed');
+    setCloudStatus("อ่านหรือผสานข้อมูล Cloud ไม่สำเร็จ — ข้อมูลในเครื่องยังไม่ถูกลบ", true);
+    return false;
   }
 }
 

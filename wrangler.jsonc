@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jai-oon-ai",
+  "main": "worker-openai-jai-oon.js",
+  "compatibility_date": "2026-12-20",
+  "workers_dev": true,
+  "vars": {
+    "FIREBASE_PROJECT_ID": "tp-4-5",
+    "ALLOWED_ORIGIN": "https://chok-2010.github.io",
+    "OPENAI_MODEL": "gpt-6-luna"
+  },
+  "ratelimits": [
+    {
+      "name": "AI_USER_RATE_LIMITER",
+      "namespace_id": "1001001",
+      "simple": {
+        "limit": 5,
+        "period": 60
+      }
+    }
+  ]
+}

@@ -135,6 +135,7 @@ service cloud.firestore {
           && request.resource.data.message.size() >= 1
           && request.resource.data.message.size() <= 1500
           && request.resource.data.createdAt == request.time
+          && parentCase().status != 'closed'
           && (
             (isAdmin()
               && parentCase().shareWithCareTeam == true

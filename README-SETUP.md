@@ -57,6 +57,21 @@ firebase deploy --project tp-4-5 --only firestore:rules,firestore:indexes
 
 **ข้อจำกัด:** Cloudflare Rate Limiting เป็นการจำกัดโดยประมาณแยกตาม Edge Location ไม่ใช่ระบบคิดค่าใช้จ่ายแบบยอดรวมรายเดือน และไม่รับประกันว่าจะหยุดค่าใช้จ่าย OpenAI ได้ที่ 50 บาทพอดี ต้องเฝ้าดู Usage/Billing ของ OpenAI และปิด AI Backend เมื่อไม่ต้องการให้เกิดค่าใช้จ่ายเพิ่ม
 
+**ค่าเริ่มต้นด้านความปลอดภัย:** `AI_ENABLED=false` ใน `wrangler.jsonc` จงใจปิดการสนทนาไว้ และ Health check จะตรวจการตั้งค่าโดยไม่เรียก OpenAI จึงไม่เสียค่า API ในขณะที่ยังปิดอยู่ การเปิดแชตต้องผ่านทั้งสองเงื่อนไข:
+- ผู้ควบคุมข้อมูลอนุมัติประกาศความเป็นส่วนตัวและขั้นตอนยินยอมสำหรับ AI แล้ว
+- ผู้รับผิดชอบตรวจเอกสารความยินยอมของบัญชีนั้นแล้วจึงตั้ง Custom Claim `aiConsentVerified=true` ด้วย Admin SDK เท่านั้น ห้ามตั้ง Claim จากหน้าเว็บหรือถือว่าการติ๊ก Checkbox เป็นหลักฐานยืนยันผู้ปกครอง
+
+### ตั้ง Custom Claim ยืนยันความยินยอม AI (ผู้รับผิดชอบเท่านั้น)
+1. ผู้รับผิดชอบติดตั้ง dependency ในโฟลเดอร์ `functions` ด้วย `npm install`.
+2. เก็บ Service Account JSON ไว้นอก Repository และตั้งตัวแปร `GOOGLE_APPLICATION_CREDENTIALS` ให้ชี้ไปยังไฟล์นั้น
+3. ใช้ UID ของบัญชีที่ตรวจหลักฐานแล้ว: `node scripts/set-ai-consent-claim.js FIREBASE_AUTH_UID grant` (ทำงานจากโฟลเดอร์ `functions`)
+4. หลังตั้ง Claim ให้สมาชิกออกจากระบบและเข้าสู่ระบบใหม่เพื่อรับ ID Token ชุดใหม่
+5. เมื่อถอนความยินยอมหรือหมดสิทธิ ให้ใช้คำสั่ง `node scripts/set-ai-consent-claim.js FIREBASE_AUTH_UID revoke` และให้ผู้ใช้เข้าสู่ระบบใหม่
+6. เปิด `AI_ENABLED=true` ใน `wrangler.jsonc` เฉพาะเมื่อขั้นตอนด้านบนพร้อมแล้ว และ Deploy Worker ใหม่
+
+Rate Limit ต้องใช้ Namespace ID ที่เป็นเลขจำนวนเต็มบวกและไม่ซ้ำกับ Binding อื่นในบัญชี Cloudflare ของคุณ เปลี่ยนค่า `namespace_id` ใน `wrangler.jsonc` ก่อน Deploy และใช้ Wrangler อย่างน้อยเวอร์ชัน 4.36.0
+
+
 **ตัวเลือก Deploy ด้วย Wrangler (ใช้ไฟล์ที่เตรียมไว้ใน Repository)**
 1. เปิดไฟล์ `wrangler.jsonc` แล้วเปลี่ยนค่า `namespace_id` ให้เป็นเลขจำนวนเต็มที่ไม่ซ้ำกับ Rate Limit namespace อื่นในบัญชี Cloudflare ของคุณ
 2. เปิด PowerShell ในโฟลเดอร์ Repository แล้วติดตั้ง Wrangler: `npm install --save-dev wrangler`

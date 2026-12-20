@@ -10226,7 +10226,7 @@ async function loadAdminCases() {
     if (status) status.textContent = `คำขอที่แชร์กับทีม ${adminCasesCache.length} เคส · สูงสุด 1,000 รายการต่อครั้ง`;
     filterAdminCases();
   } catch (error) {
-    if (status) status.textContent = error.message || 'ไม่สามารถโหลดคำขอได้ กรุณาตรวจสิทธิ์และ Deploy Cloud Functions';
+    if (status) status.textContent = error.message || 'ไม่สามารถโหลดคำขอได้ กรุณาตรวจสอบ Custom Claims, Firestore Rules และ Indexes';
   }
 }
 

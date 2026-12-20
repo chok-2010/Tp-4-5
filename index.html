@@ -4135,7 +4135,8 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 
           <!-- 5-Domain Breakdown (shown for combined test) -->
           <div id="resultDomainChart" style="display:none;margin:18px 0;padding:16px;background:var(--surface-2);border-radius:16px;">
-            <h4 style="margin-bottom:12px;">แผนที่สุขภาพใจทั้ง 5 ด้าน</h4>
+            <h4 style="margin-bottom:6px;">สรุปคำตอบแยกตามหัวข้อ</h4>
+            <p class="section-desc" style="margin-bottom:12px;">ตัวเลขเป็นสัดส่วนคะแนนจากคำตอบ ไม่ใช่เปอร์เซ็นต์ความเสี่ยงหรือระดับความรุนแรงทางสุขภาพจิต</p>
             <div id="domainBarsContainer"></div>
           </div>
 
@@ -4147,10 +4148,11 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 
           <!-- Help Channels + Copy Starter -->
           <div class="help-box">
-            <h4>ช่องทางขอความช่วยเหลือที่เป็นมิตรและเป็นความลับ</h4>
+            <h4>ช่องทางขอความช่วยเหลือ</h4>
             <p style="font-size:0.88rem;color:var(--text-muted);margin:4px 0 10px;">
-              • <strong>สายด่วนสุขภาพจิต 1323</strong> (ฟรี 24 ชม.) &nbsp;|&nbsp;
-              • <strong>สะมาริตันส์แห่งประเทศไทย: 02-113-6789</strong> &nbsp;|&nbsp;
+              • <a href="tel:1323">สายด่วนสุขภาพจิต 1323 (ฟรีตลอด 24 ชม.)</a> &nbsp;|&nbsp;
+              • <a href="https://lin.ee/szUM2yH" target="_blank" rel="noopener noreferrer">LINE OA @1323th</a> &nbsp;|&nbsp;
+              • <a href="tel:021136789">สะมาริตันส์ 02-113-6789 (ทุกวัน 12:00–22:00 น. กด 1)</a> &nbsp;|&nbsp;
               • <strong>ห้องแนะแนวประจำโรงเรียน</strong>
             </p>
             <div style="font-size:0.85rem;font-weight:600;margin-top:8px;">หากไม่รู้จะเริ่มคุยกับครูแนะแนวหรือที่บ้านยังไง กดคัดลอกประโยคนี้ไปใช้ได้เลย:</div>
@@ -4411,14 +4413,14 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <div id="aiTopicList"></div>
           <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
           <p style="font-size:0.78rem;color:var(--text-muted);">
-            💡 <strong>หมายเหตุ:</strong> เพื่อน AI เป็นผู้ช่วยรับฟังเบื้องต้น ไม่ใช่แพทย์ หากรู้สึกไม่ไหวสามารถโทรสายด่วน 1323 ได้ตลอด 24 ชม.
+            หมายเหตุ: เพื่อน AI เป็นผู้ช่วยรับฟังทั่วไป ไม่ใช่แพทย์หรือบริการฉุกเฉิน <a href="tel:1323">โทรสายด่วนสุขภาพจิต 1323</a> ได้ฟรีตลอด 24 ชั่วโมง
           </p>
         </div>
 
         <div class="card chat-box">
           <div class="crisis-banner" id="crisisBanner" style="display:none;">
             <strong>💛 เธอไม่ได้อยู่คนเดียวนะ</strong> หากตอนนี้รู้สึกเจ็บปวดมากจนอยากทำร้ายตัวเอง โปรดติดต่อผู้เชี่ยวชาญที่พร้อมรับฟังทันที:
-            <strong>สายด่วนสุขภาพจิต 1323</strong> (ฟรี 24 ชม.) หรือ <strong>สะมาริตันส์ 02-113-6789</strong> หรือทักหาครูแนะแนว/คนที่ไว้ใจได้เลยนะ
+            <a href="tel:1323">สายด่วนสุขภาพจิต 1323 (ฟรีตลอด 24 ชม.)</a> หรือ <a href="tel:021136789">สะมาริตันส์ 02-113-6789 (ทุกวัน 12:00–22:00 น. กด 1)</a> หรือทักหาครูแนะแนว/คนที่ไว้ใจได้
           </div>
 
           <div class="chat-messages" id="chatMessages"></div>
@@ -4599,6 +4601,15 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
       <div id="authLoggedInBox" style="display:none;margin-top:16px;padding:16px;background:var(--primary-soft);border-radius:16px;">
         <div style="font-weight:700;font-size:1.05rem;" id="currentUserDisplay">ผู้ใช้งาน</div>
         <div style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;" id="currentUserEmail"></div>
+        <div class="form-group" style="margin-top:14px;">
+          <label class="form-label" for="currentPasswordForChange">รหัสผ่านปัจจุบัน</label>
+          <input class="input-field" type="password" id="currentPasswordForChange" autocomplete="current-password">
+          <label class="form-label" for="newPasswordForChange">รหัสผ่านใหม่ (อย่างน้อย 8 ตัวอักษร)</label>
+          <input class="input-field" type="password" id="newPasswordForChange" autocomplete="new-password">
+          <button class="btn btn-soft btn-sm" type="button" onclick="changeOwnPassword()">เปลี่ยนรหัสผ่าน</button>
+          <p class="section-desc">หากลืมรหัสผ่าน ระบบชื่อผู้ใช้ปัจจุบันยังไม่สามารถกู้คืนอัตโนมัติได้ โปรดอย่าส่งรหัสผ่านให้ผู้อื่น</p>
+        </div>
+        <button class="btn btn-soft btn-sm" type="button" onclick="exportMyData()">ดาวน์โหลดข้อมูลของฉัน</button>
         <button class="btn btn-danger btn-sm" onclick="logoutUser()">ออกจากระบบ</button>
       </div>
 
@@ -4760,7 +4771,8 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
               <p id="admDashboardCloud">กำลังตรวจสอบการตั้งค่า Cloud…</p>
               <p id="admDashboardAi" style="margin-top:5px;">สถานะ AI: ยังไม่ได้ตรวจสอบ</p>
               <div class="admin-action-row">
-                <button class="btn btn-primary btn-sm" onclick="switchAdminTab('ai')">ตั้งค่า AI</button>
+                <button class="btn btn-primary btn-sm" onclick="publishCurrentSiteConfig()">เผยแพร่เว็บไซต์</button>
+                <button class="btn btn-soft btn-sm" onclick="switchAdminTab('ai')">ตั้งค่า AI</button>
                 <button class="btn btn-soft btn-sm" onclick="switchAdminTab('data')">สำรองข้อมูลเว็บไซต์</button>
                 <button class="btn btn-soft btn-sm" onclick="switchAdminTab('content')">จัดการบทความ</button>
               </div>
@@ -5031,6 +5043,20 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
   </div>
 
 
+  <div class="modal-backdrop" id="memberSupportCaseModal" onclick="backdropClose(event, 'memberSupportCaseModal')" style="z-index:215;">
+    <div class="modal-card wide">
+      <button class="modal-close" type="button" onclick="closeModal('memberSupportCaseModal')" aria-label="ปิด">✕</button>
+      <h2 id="memberSupportCaseTitle">รายละเอียดคำขอ</h2>
+      <p class="section-desc" id="memberSupportCaseStatus"></p>
+      <div class="support-thread" id="memberSupportThread" aria-live="polite"></div>
+      <div class="form-group" style="margin-top:14px;">
+        <label class="form-label" for="memberSupportReply">ข้อความเพิ่มเติมถึงทีมดูแล</label>
+        <textarea class="input-field" id="memberSupportReply" rows="3" maxlength="1500" placeholder="พิมพ์ข้อความที่ต้องการแจ้งทีมดูแล"></textarea>
+      </div>
+      <button class="btn btn-primary" type="button" onclick="sendMemberSupportReply()">ส่งข้อความ</button>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="adminCaseModal" onclick="backdropClose(event, 'adminCaseModal')" style="z-index:220;">
     <div class="modal-card wide">
       <button class="modal-close" onclick="closeModal('adminCaseModal')">✕</button>
@@ -5038,9 +5064,16 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
       <div class="admin-case-detail-grid" id="adminCaseMeta"></div>
       <div class="admin-private-boundary">ข้อมูลนี้ถูกส่งให้ทีมดูแลโดยผู้ใช้ยินยอมแล้ว ใช้เพื่อช่วยเหลือเท่าที่จำเป็น และไม่ควรคัดลอกไปเผยแพร่</div>
       <div class="admin-case-message" id="adminCaseMessage"></div>
+      <h3 style="margin-top:18px;">ประวัติการพูดคุย</h3>
+      <div class="support-thread" id="adminCaseThread" aria-live="polite"></div>
+      <div class="form-group" style="margin-top:14px;">
+        <label class="form-label" for="adminCaseReply">ตอบกลับสมาชิก</label>
+        <textarea class="input-field" id="adminCaseReply" rows="3" maxlength="1500" placeholder="พิมพ์ข้อความตอบกลับที่เหมาะสม"></textarea>
+      </div>
+      <button class="btn btn-primary" type="button" onclick="sendAdminCaseReply()">ส่งคำตอบถึงสมาชิก</button>
       <div class="form-group" style="margin-top:14px;">
         <label class="form-label" for="adminCaseStatusSelect">สถานะเคส</label>
-        <select class="input-field" id="adminCaseStatusSelect"><option value="new">รับเรื่องแล้ว</option><option value="reviewing">กำลังตรวจสอบ</option><option value="referred">ประสานต่อ</option><option value="closed">ปิดเคส</option></select>
+        <select class="input-field" id="adminCaseStatusSelect" onchange="syncAdminReplyAvailability()"><option value="new">รับเรื่องแล้ว</option><option value="reviewing">กำลังตรวจสอบ</option><option value="referred">ประสานต่อ</option><option value="closed">ปิดเคส</option></select>
       </div>
       <button class="btn btn-primary" onclick="saveAdminCaseStatus()">บันทึกสถานะ</button>
     </div>
@@ -5206,6 +5239,7 @@ function initFirebaseV4() {
       const nextUid = user?.uid || null;
       if (previousUid !== nextUid) clearTransientPrivateViews();
       cloudUserDataReady = false;
+      await loadPublicSiteConfig(user);
       if (user) {
         safeSetStorage(TOUR_SEEN_KEY, '1');
         try {
@@ -5255,31 +5289,72 @@ function usernameToAuthEmail(username) {
   return `${username}@accounts.jai-oon.app`;
 }
 
+function mergeDiaryEntries(...sources) {
+  const merged = [];
+  const seen = new Set();
+  for (const source of sources) {
+    if (!Array.isArray(source)) continue;
+    for (const item of source) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+      let key;
+      try { key = JSON.stringify(item); } catch (_) { continue; }
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
+    }
+  }
+  return merged;
+}
+
 async function loadCloudUserData() {
-  if (!firebaseAuth?.currentUser || !firestore) return;
+  if (!firebaseAuth?.currentUser || !firestore) return false;
+  cloudUserDataReady = false;
   try {
     const ref = firestore.collection("users").doc(firebaseAuth.currentUser.uid)
       .collection("private").doc("diary");
     const snap = await ref.get();
-    if (snap.exists) {
-      const cloud = snap.data() || {};
-      safeSetStorage(getUserBucketKey(), JSON.stringify({
-        moods: Array.isArray(cloud.moods) ? cloud.moods : [],
-        tests: Array.isArray(cloud.tests) ? cloud.tests : [],
-        jar: Array.isArray(cloud.jar) ? cloud.jar : []
-      }));
-    } else {
-      // One-time migration of this browser's existing diary into the signed-in account.
-      const local = loadUserData();
-      if (local.moods.length || local.tests.length || local.jar.length) {
-        await ref.set({ ...local, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    const cloud = snap.exists ? (snap.data() || {}) : {};
+    const local = loadUserData();
+    let guest = { moods: [], tests: [], jar: [] };
+    try {
+      const parsedGuest = JSON.parse(safeGetStorage('jaioon_data_guest') || 'null');
+      if (parsedGuest && typeof parsedGuest === 'object') {
+        guest = {
+          moods: Array.isArray(parsedGuest.moods) ? parsedGuest.moods : [],
+          tests: Array.isArray(parsedGuest.tests) ? parsedGuest.tests : [],
+          jar: Array.isArray(parsedGuest.jar) ? parsedGuest.jar : []
+        };
       }
+    } catch (_) {}
+
+    // Merge Cloud, this account's offline copy, and guest-mode entries.
+    // Identical entries are de-duplicated; guest data is removed locally only
+    // after the merged copy has been written successfully to this account.
+    const merged = {
+      moods: mergeDiaryEntries(cloud.moods, local.moods, guest.moods),
+      tests: mergeDiaryEntries(cloud.tests, local.tests, guest.tests),
+      jar: mergeDiaryEntries(cloud.jar, local.jar, guest.jar)
+    };
+    const guestHasData = guest.moods.length || guest.tests.length || guest.jar.length;
+    const localNeedsMerge = merged.moods.length !== (cloud.moods || []).length ||
+      merged.tests.length !== (cloud.tests || []).length ||
+      merged.jar.length !== (cloud.jar || []).length;
+    if (!snap.exists || guestHasData || localNeedsMerge) {
+      await ref.set({
+        ...cloud,
+        ...merged,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
     }
+    safeSetStorage(getUserBucketKey(), JSON.stringify(merged));
+    if (guestHasData) safeRemoveStorage('jaioon_data_guest');
     cloudUserDataReady = true;
     setCloudStatus("ข้อมูลบัญชีนี้ซิงก์กับ Firebase แล้ว");
+    return true;
   } catch (error) {
-    console.error("Cloud diary read:", error);
-    setCloudStatus("อ่านข้อมูล Cloud ไม่สำเร็จ — ตรวจ Firestore Rules", true);
+    console.error("Cloud diary read:", error?.code || 'sync_failed');
+    setCloudStatus("อ่านหรือผสานข้อมูล Cloud ไม่สำเร็จ — ข้อมูลในเครื่องยังไม่ถูกลบ", true);
+    return false;
   }
 }
 
@@ -5924,6 +5999,8 @@ const AI_TOPICS = [
 // GLOBAL STATE
 // =========================================================
 let siteConfig = loadConfig();
+let siteConfigCloudReady = false;
+let siteConfigWriteQueue = Promise.resolve();
 let currentUser = null;
 let sfxEnabled = safeGetStorage(STORAGE_KEYS.SFX) !== 'false';
 let currentTheme = safeGetStorage(STORAGE_KEYS.THEME) || 'warm';
@@ -5986,8 +6063,112 @@ function loadConfig() {
   return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
 }
 
+function buildPublicSiteConfig() {
+  const allowed = [
+    'siteTitle','siteSubtitle','brandLogo','heroHeading','announcement',
+    'primaryColor','secondaryColor','radius','cardStyle','cloudStyle',
+    'cloudOpacity','cloudImgUrl','mascotImgUrl','sections','aiName',
+    'aiPersona','aiSafetyEmail','aiProxyUrl','customQuotes','customArticles',
+    'customGames','customMemoryCards'
+  ];
+  const publicConfig = {};
+  allowed.forEach(key => {
+    if (Object.prototype.hasOwnProperty.call(siteConfig, key)) publicConfig[key] = siteConfig[key];
+  });
+  return publicConfig;
+}
+
+async function loadPublicSiteConfig(authUser = null) {
+  if (!firestore) return false;
+  try {
+    const snap = await firestore.collection('siteConfig').doc('public').get();
+    if (snap.exists) {
+      const remote = snap.data() || {};
+      const allowed = [
+        'siteTitle','siteSubtitle','brandLogo','heroHeading','announcement',
+        'primaryColor','secondaryColor','radius','cardStyle','cloudStyle',
+        'cloudOpacity','cloudImgUrl','mascotImgUrl','sections','aiName',
+        'aiPersona','aiSafetyEmail','aiProxyUrl','customQuotes','customArticles',
+        'customGames','customMemoryCards'
+      ];
+      const clean = {};
+      allowed.forEach(key => { if (Object.prototype.hasOwnProperty.call(remote, key)) clean[key] = remote[key]; });
+      siteConfig = {
+        ...DEFAULT_CONFIG, ...clean,
+        sections: { ...DEFAULT_CONFIG.sections, ...(clean.sections || {}) },
+        customQuotes: Array.isArray(clean.customQuotes) ? clean.customQuotes : DEFAULT_CONFIG.customQuotes,
+        customArticles: Array.isArray(clean.customArticles) ? clean.customArticles : DEFAULT_CONFIG.customArticles,
+        customGames: Array.isArray(clean.customGames) ? clean.customGames : [],
+        customMemoryCards: Array.isArray(clean.customMemoryCards) ? clean.customMemoryCards : []
+      };
+      safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(siteConfig));
+    } else {
+      let isAdmin = false;
+      try {
+        if (authUser) isAdmin = (await authUser.getIdTokenResult(true))?.claims?.admin === true;
+      } catch (_) {}
+      if (!isAdmin) siteConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+    siteConfigCloudReady = snap.exists;
+    applySiteConfig();
+    renderArticles();
+    renderCustomGames();
+    initMemoryGame();
+    renderAdminContentLists();
+    renderAdminDashboard();
+    setCloudStatus(snap.exists ? 'โหลดการตั้งค่าเว็บไซต์ส่วนกลางแล้ว' : 'ยังไม่มีการเผยแพร่การตั้งค่าส่วนกลาง');
+    return true;
+  } catch (error) {
+    siteConfigCloudReady = false;
+    let isAdmin = false;
+    try {
+      if (authUser) isAdmin = (await authUser.getIdTokenResult(true))?.claims?.admin === true;
+    } catch (_) {}
+    // Never show stale, device-local admin content to a regular visitor when Cloud cannot be read.
+    if (!isAdmin) {
+      siteConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      applySiteConfig();
+      renderArticles();
+      renderCustomGames();
+      initMemoryGame();
+    }
+    console.error('Public site config load:', error?.code || 'read_failed');
+    setCloudStatus(isAdmin
+      ? 'โหลดการตั้งค่าส่วนกลางไม่สำเร็จ — เก็บฉบับในอุปกรณ์ไว้ แต่ยังเผยแพร่ไม่ได้'
+      : 'โหลดการตั้งค่าส่วนกลางไม่สำเร็จ — แสดงเนื้อหาเริ่มต้นชั่วคราว', true);
+    return false;
+  }
+}
+
 function saveConfig() {
-  safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(siteConfig));
+  const localConfig = { ...siteConfig };
+  delete localConfig.geminiApiKey;
+  safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(localConfig));
+  const user = firebaseAuth?.currentUser;
+  if (!user || !firestore) {
+    showToast('บันทึกไว้ในอุปกรณ์นี้แล้ว แต่ยังไม่ได้เผยแพร่ส่วนกลาง');
+    return Promise.resolve(false);
+  }
+  const payload = buildPublicSiteConfig();
+  if (new TextEncoder().encode(JSON.stringify(payload)).byteLength > 750000) {
+    showToast('การตั้งค่ามีขนาดใหญ่เกินไปสำหรับ Firestore กรุณาลดขนาดรูปภาพหรือใช้ URL รูปแทน');
+    return Promise.resolve(false);
+  }
+  siteConfigWriteQueue = siteConfigWriteQueue.then(async () => {
+    await requireAdminClaim();
+    await firestore.collection('siteConfig').doc('public').set({
+      ...payload,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    siteConfigCloudReady = true;
+    setCloudStatus('เผยแพร่การตั้งค่าส่วนกลางแล้ว');
+    return true;
+  }).catch(error => {
+    console.error('Publish site config:', error?.code || 'write_failed');
+    showToast('บันทึกในเครื่องแล้ว แต่เผยแพร่ส่วนกลางไม่สำเร็จ กรุณาตรวจสิทธิ์ผู้ดูแลและ Firestore Rules');
+    return false;
+  });
+  return siteConfigWriteQueue;
 }
 
 function loadUsers() {
@@ -6745,40 +6926,40 @@ function finishQuiz() {
 
   let stage, stageColor, summary, advice;
   if (pct <= 25) {
-    stage = 'แนวโน้มที่ 1: ความรู้สึกโดยรวมค่อนข้างสมดุล';
+    stage = 'คำตอบส่วนใหญ่เกิดขึ้นไม่บ่อยในช่วงที่สำรวจ';
     stageColor = '#5EA67F';
-    summary = 'สุขภาพใจโดยรวมของคุณอยู่ในเกณฑ์ดีมาก ยังสามารถจัดการความเครียดและอารมณ์ในชีวิตประจำวันได้ดี';
+    summary = 'คำตอบของคุณสะท้อนว่าเรื่องที่ถามถึงเกิดขึ้นไม่บ่อยในช่วงเวลานี้ อย่างไรก็ตาม คะแนนนี้ไม่สามารถยืนยันได้ว่าคุณไม่มีความทุกข์ใจหรือปัญหาที่ต้องการความช่วยเหลือ';
     advice = [
       'รักษาวินัยการนอนหลับและเวลาพักผ่อนให้สม่ำเสมอ',
       'บันทึกเรื่องดีๆ ประจำวันลงในขวดระบายใจเพื่อเก็บไว้ทบทวน',
       'แบ่งปันเวลาทำกิจกรรมที่ชอบกับเพื่อนหรือครอบครัว'
     ];
   } else if (pct <= 50) {
-    stage = 'แนวโน้มที่ 2: อาจมีความเหนื่อยล้าหรือกังวลบางส่วน';
+    stage = 'มีบางเรื่องเกิดขึ้นเป็นบางช่วง';
     stageColor = '#D99B38';
-    summary = 'ใจเริ่มส่งสัญญาณว่ามีความกังวลหรือความล้าสะสมบางส่วน ยังดูแลให้ดีขึ้นได้ด้วยการพักใจและปรับสมดุลชีวิต';
+    summary = 'คำตอบสะท้อนว่ามีบางเรื่องที่เกิดขึ้นเป็นบางช่วง ลองสังเกตว่ามีสถานการณ์ใดเกี่ยวข้อง และเลือกวิธีดูแลตัวเองที่เหมาะกับคุณ';
     advice = [
       'ลองแบ่งเวลาพัก 10–15 นาทีทุกวันที่ไม่ต้องคิดเรื่องเรียนหรือคะแนน',
       'ลองลดแสงหน้าจอและจัดมุมพักผ่อนให้สบายก่อนนอน',
       'ลองเขียนความในใจลงใน "ขวดระบายใจ" หรือพูดคุยกับเพื่อนที่ไว้ใจ'
     ];
   } else if (pct <= 75) {
-    stage = 'แนวโน้มที่ 3: อาจกำลังแบกรับหลายเรื่อง ควรหาคนรับฟัง';
+    stage = 'มีหลายเรื่องเกิดขึ้นค่อนข้างบ่อย';
     stageColor = '#DF7A57';
-    summary = 'ระดับความเครียดหรือความทุกข์ใจค่อนข้างสูงจนอาจเริ่มกระทบการเรียนและการนอน อย่าเก็บไว้คนเดียวนะ';
+    summary = 'คำตอบสะท้อนว่ามีหลายเรื่องเกิดขึ้นค่อนข้างบ่อย หากเริ่มกระทบชีวิตประจำวัน การคุยกับคนที่ไว้ใจได้อาจช่วยให้คุณได้รับการสนับสนุน';
     advice = [
       'ลองเปิดใจคุยกับครูแนะแนว พ่อแม่ หรือผู้ใหญ่ที่ไว้ใจ (ใช้ประโยคเริ่มต้นด้านล่างได้เลย)',
       'ลดความคาดหวังที่ตึงเกินไปกับตัวเองชั่วคราว โฟกัสแค่สิ่งที่จำเป็นจริงๆ',
       'เข้ามาคุยระบายกับเพื่อน AI หรือโทรปรึกษาสายด่วน 1323 ได้ฟรีและเป็นความลับ'
     ];
   } else {
-    stage = 'แนวโน้มที่ 4: ควรขอคำปรึกษาจากผู้ใหญ่หรือผู้เชี่ยวชาญ';
+    stage = 'คำตอบหลายข้อเกิดขึ้นบ่อยมากในช่วงเวลาที่สำรวจ';
     stageColor = '#D95F69';
-    summary = 'ช่วงนี้คุณต้องแบกรับความรู้สึกหนักหน่วงมากจริงๆ การขอความช่วยเหลือจากนักจิตวิทยาหรือแพทย์จะช่วยให้ผ่านช่วงนี้ไปได้ปลอดภัยและเบาใจขึ้นมาก';
+    summary = 'คำตอบของคุณสะท้อนว่าหลายเรื่องอาจกำลังหนักสำหรับคุณในช่วงนี้ คุณไม่จำเป็นต้องรับมือเพียงลำพัง การคุยกับผู้ใหญ่ที่ไว้ใจได้หรือผู้เชี่ยวชาญอาจช่วยให้ได้การสนับสนุนที่เหมาะสม';
     advice = [
-      'แนะนำอย่างยิ่งให้ปรึกษาครูแนะแนว นักจิตวิทยา หรือสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)',
-      'บอกคนที่ไว้ใจสัก 1 คนว่าช่วงนี้เรากำลังไม่ไหว เพื่อไม่ให้ต้องสู้คนเดียว',
-      'งดการโทษตัวเอง อาการทางใจรักษาและดูแลให้ดีขึ้นได้เหมือนอาการป่วยทางกาย'
+      'ลองเลือกผู้ใหญ่ที่ไว้ใจได้ เช่น ผู้ปกครอง ครูแนะแนว หรือผู้เชี่ยวชาญ เพื่อเริ่มพูดคุย',
+      'บอกคนที่ไว้ใจสัก 1 คนว่าช่วงนี้คุณกำลังเผชิญเรื่องหนักอยู่',
+      'หากมีอันตรายเร่งด่วน ให้ไปอยู่กับผู้ใหญ่ที่ไว้ใจได้และติดต่อหน่วยฉุกเฉินในพื้นที่ทันที'
     ];
   }
 
@@ -6809,10 +6990,10 @@ function finishQuiz() {
 
   document.getElementById('quizRunner').style.display = 'none';
   document.getElementById('quizResult').style.display = 'block';
-  document.getElementById('resultTitle').innerText = `ผลคัดกรอง: ${activeQuiz.title}`;
+  document.getElementById('resultTitle').innerText = `สรุปคำตอบ: ${activeQuiz.title}`;
 
   const pill = document.getElementById('resultStagePill');
-  pill.innerText = `${stage} (${pct}%)`;
+  pill.innerText = `${stage} · คะแนนจากคำตอบ ${pct}/100`;
   pill.style.background = `${stageColor}22`;
   pill.style.color = stageColor;
   document.getElementById('resultSummary').innerText = summary;
@@ -6822,10 +7003,10 @@ function finishQuiz() {
     domainChart.style.display = 'block';
     document.getElementById('domainBarsContainer').innerHTML = Object.entries(domainMap).map(([name, val]) => {
       const dp = Math.round((val.score / val.max) * 100);
-      const col = dp <= 25 ? '#5EA67F' : dp <= 50 ? '#D99B38' : dp <= 75 ? '#DF7A57' : '#D95F69';
+      const col = 'var(--primary)';
       return `
         <div class="domain-bar-row">
-          <div class="domain-bar-top"><strong>${name}</strong><span>${dp}%</span></div>
+          <div class="domain-bar-top"><strong>${name}</strong><span>${dp}/100</span></div>
           <div class="domain-bar-bg"><div class="domain-bar-fill" style="width:${dp}%;background:${col};"></div></div>
         </div>`;
     }).join('');
@@ -6845,16 +7026,38 @@ function finishQuiz() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-function wipeAllSessionData() {
-  if (!confirm('ต้องการล้างข้อมูลการประเมิน อารมณ์ และประวัติส่วนตัวในเครื่องนี้ทั้งหมดใช่ไหม?')) return;
+async function wipeAllSessionData() {
+  const user = firebaseAuth?.currentUser;
+  const question = user
+    ? 'ลบประวัติอารมณ์ ผลแบบสำรวจ และข้อความในขวดของบัญชีนี้จากทั้ง Cloud และอุปกรณ์นี้ใช่ไหม? การลบนี้ย้อนกลับไม่ได้'
+    : 'ลบประวัติอารมณ์ ผลแบบสำรวจ และข้อความในขวดที่เก็บในอุปกรณ์นี้ใช่ไหม?';
+  if (!confirm(question)) return;
+  if (user && !firestore) {
+    showToast('ยังเชื่อม Cloud ไม่ได้ จึงไม่สามารถยืนยันการลบข้อมูลส่วนตัวได้');
+    return;
+  }
+  if (user && firestore) {
+    cloudUserDataReady = false;
+    try {
+      await cloudWriteQueue.catch(() => {});
+      await firestore.collection('users').doc(user.uid).collection('private').doc('diary').delete();
+      cloudUserDataReady = true;
+    } catch (error) {
+      console.error('Delete cloud diary:', error?.code || 'delete_failed');
+      cloudUserDataReady = true;
+      showToast('ลบข้อมูลบน Cloud ไม่สำเร็จ จึงยังไม่ได้ลบข้อมูลในอุปกรณ์นี้');
+      return;
+    }
+  }
   safeRemoveStorage(getUserBucketKey());
   activeQuiz = null;
   resetAssessView();
   renderJar();
   renderJourney();
-  document.getElementById('todayMoodStatus').innerText = 'ยังไม่ได้บันทึกวันนี้';
+  const moodStatus = document.getElementById('todayMoodStatus');
+  if (moodStatus) moodStatus.innerText = 'ยังไม่ได้บันทึกวันนี้';
   switchView('home');
-  showToast('ล้างข้อมูลส่วนตัวทั้งหมดเรียบร้อยแล้ว 🧹');
+  showToast(user ? 'ลบประวัติส่วนตัวจาก Cloud และอุปกรณ์นี้แล้ว' : 'ลบประวัติส่วนตัวในอุปกรณ์นี้แล้ว');
 }
 
 // =========================================================
@@ -7067,7 +7270,7 @@ const JAR_SPECS = {
     shineLeft: '<path d="M 80,152 C 58,184 54,244 64,296" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="11" stroke-linecap="round"/><path d="M 52,226 L 72,228 M 50,242 L 72,240" stroke="rgba(255,255,255,0.68)" stroke-width="2.2" stroke-linecap="round"/>',
     shineRight: '<path d="M 246,164 C 264,198 266,254 252,298" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="5.5" stroke-linecap="round"/><path d="M 268,226 L 248,228 M 270,242 L 248,240" stroke="rgba(255,255,255,0.62)" stroke-width="2.2" stroke-linecap="round"/>',
     baseGlint: '<path d="M 96,342 Q 160,355 224,342" fill="none" stroke="rgba(255,255,255,0.84)" stroke-width="5.5" stroke-linecap="round"/>',
-    accent: '<path d="M 118,95 Q 160,106 202,95" fill="none" stroke="#F49EBC" stroke-width="6" stroke-linecap="round"/><g class="jar-charm-sway"><circle cx="160" cy="109" r="8.5" fill="url(#jarGoldCharm)" stroke="#C88D2E" stroke-width="1.5"/><path d="M 153,110 Q 160,113 167,110" fill="none" stroke="#B67B20" stroke-width="1.4"/><circle cx="160" cy="112" r="1.8" fill="#A06818"/></g>'
+    accent: '<path d="M 118,95 Q 160,106 202,95" fill="none" stroke="#F49EBC" stroke-width="6" stroke-linecap="round"/><g class="jar-charm-sway"><circle cx="160" cy="109" r="8.5" fill="url(#jarGoldCharmFront)" stroke="#C88D2E" stroke-width="1.5"/><path d="M 153,110 Q 160,113 167,110" fill="none" stroke="#B67B20" stroke-width="1.4"/><circle cx="160" cy="112" r="1.8" fill="#A06818"/></g>'
   },
   moon: {
     name: 'ขวดเสี้ยวจันทร์', shortName: 'เสี้ยวจันทร์', stopper: 'pearl',
@@ -7079,7 +7282,7 @@ const JAR_SPECS = {
       [[268, 228], [266, 284], [222, 328], [160, 328]]
     ]),
     // Gleaming golden celestial crescent cradle behind & beneath the glass globe!
-    backDecor: '<path d="M 46,238 C 46,308 100,356 160,356 C 220,356 274,308 274,238 C 258,288 214,326 160,326 C 106,326 62,288 46,238 Z" fill="url(#jarGoldCharm)" stroke="#C68E32" stroke-width="2" stroke-linejoin="round"/><path d="M 118,354 L 202,354 Q 190,342 160,342 Q 130,342 118,354 Z" fill="url(#jarGoldCharm)" stroke="#C68E32" stroke-width="1.6"/>',
+    backDecor: '<path d="M 46,238 C 46,308 100,356 160,356 C 220,356 274,308 274,238 C 258,288 214,326 160,326 C 106,326 62,288 46,238 Z" fill="url(#jarGoldCharmFront)" stroke="#C68E32" stroke-width="2" stroke-linejoin="round"/><path d="M 118,354 L 202,354 Q 190,342 160,342 Q 130,342 118,354 Z" fill="url(#jarGoldCharmFront)" stroke="#C68E32" stroke-width="1.6"/>',
     shineLeft: '<path d="M 96,142 C 66,168 58,214 68,258" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="11" stroke-linecap="round"/>',
     shineRight: '<path d="M 240,156 C 260,188 262,234 248,272" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="5" stroke-linecap="round"/>',
     baseGlint: '<path d="M 52,254 C 66,306 108,342 160,342 C 212,342 254,306 268,254" fill="none" stroke="rgba(255,246,205,0.72)" stroke-width="3" stroke-linecap="round"/>',
@@ -7148,7 +7351,7 @@ function buildStopperMarkup(sp, rimStroke) {
   if (sp.stopper === 'pearl') {
     const cy = sp.neckTop - 22;
     return `
-      <rect x="${160 - corkBotW/2}" y="${sp.neckTop - 4}" width="${corkBotW}" height="17" rx="5" fill="url(#jarGoldCharm)" stroke="#C68E32" stroke-width="1.3"/>
+      <rect x="${160 - corkBotW/2}" y="${sp.neckTop - 4}" width="${corkBotW}" height="17" rx="5" fill="url(#jarGoldCharmFront)" stroke="#C68E32" stroke-width="1.3"/>
       <circle cx="160" cy="${cy}" r="19" fill="url(#jarPearlStopper)" stroke="rgba(220,175,196,0.8)" stroke-width="1.6"/>
       <ellipse cx="153" cy="${cy - 7}" rx="6.5" ry="4" transform="rotate(-28 153 ${cy - 7})" fill="rgba(255,255,255,0.92)"/>`;
   }
@@ -7156,7 +7359,7 @@ function buildStopperMarkup(sp, rimStroke) {
     const cy = sp.neckTop - 24;
     return `
       <rect x="${160 - corkBotW/2}" y="${sp.neckTop - 4}" width="${corkBotW}" height="17" rx="5" fill="url(#jarCorkGrad)" stroke="rgba(116,74,40,0.55)" stroke-width="1.4"/>
-      <path d="M 160,${cy - 21} L 166.5,${cy - 6} L 182,${cy - 4} L 170.5,${cy + 6.5} L 173.5,${cy + 22} L 160,${cy + 14} L 146.5,${cy + 22} L 149.5,${cy + 6.5} L 138,${cy - 4} L 153.5,${cy - 6} Z" fill="url(#jarGoldCharm)" stroke="#C68E32" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M 160,${cy - 21} L 166.5,${cy - 6} L 182,${cy - 4} L 170.5,${cy + 6.5} L 173.5,${cy + 22} L 160,${cy + 14} L 146.5,${cy + 22} L 149.5,${cy + 6.5} L 138,${cy - 4} L 153.5,${cy - 6} Z" fill="url(#jarGoldCharmFront)" stroke="#C68E32" stroke-width="1.5" stroke-linejoin="round"/>
       <circle cx="156" cy="${cy - 4}" r="3.5" fill="rgba(255,255,245,0.75)"/>`;
   }
   if (sp.stopper === 'woodcap') {
@@ -7276,7 +7479,7 @@ function buildJarGlassSVGs(shapeKey) {
         <stop offset="85%" stop-color="#F4C7DA"/>
         <stop offset="100%" stop-color="#D99DB8"/>
       </radialGradient>
-      <linearGradient id="jarGoldCharm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <linearGradient id="jarGoldCharmFront" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="#FFF5C4"/>
         <stop offset="45%" stop-color="#F6CE6E"/>
         <stop offset="100%" stop-color="#D49838"/>
@@ -8489,7 +8692,7 @@ function syncDrawingToCloud(item) {
 
 async function loadCloudDrawingGallery() {
   const uid = firebaseAuth?.currentUser?.uid;
-  if (!uid || !firestore) { renderDrawingGallery(); return; }
+  if (!uid || !firestore) { renderDrawingGallery(); return false; }
   try {
     const snap = await firestore.collection('users').doc(uid).collection('private').get();
     const remote = [];
@@ -8512,9 +8715,11 @@ async function loadCloudDrawingGallery() {
       }
     }
     renderDrawingGallery();
+    return true;
   } catch (error) {
     console.warn('Drawing gallery load failed:', error?.code || 'read_failed');
     renderDrawingGallery();
+    return false;
   }
 }
 
@@ -8567,11 +8772,17 @@ async function deleteSavedDrawing(id) {
   const item = readDrawingGallery().find(entry => entry.id === id);
   if (!item) return;
   if (!confirm(`ต้องการลบผลงาน “${item.title || 'ภาพวาดนี้'}” ใช่ไหม?`)) return;
-  writeDrawingGallery(readDrawingGallery().filter(entry => entry.id !== id));
   const uid = firebaseAuth?.currentUser?.uid;
-  if (uid && firestore) {
-    try { await firestore.collection('users').doc(uid).collection('private').doc(`drawing_${id}`).delete(); } catch (error) {}
+  if (uid && firestore && item.synced) {
+    try {
+      await firestore.collection('users').doc(uid).collection('private').doc(`drawing_${id}`).delete();
+    } catch (error) {
+      console.error('Delete cloud drawing:', error?.code || 'delete_failed');
+      showToast('ลบภาพบน Cloud ไม่สำเร็จ จึงเก็บผลงานไว้ก่อน');
+      return;
+    }
   }
+  writeDrawingGallery(readDrawingGallery().filter(entry => entry.id !== id));
   if (activePreviewDrawingId === id) { closeModal('drawingPreviewModal'); activePreviewDrawingId = null; }
   renderDrawingGallery();
   showToast('ลบผลงานแล้ว');
@@ -9311,6 +9522,10 @@ async function sendAiMessage(presetText = null) {
   const sendBtn = document.getElementById('aiSendBtn');
   const message = String(presetText !== null ? presetText : input.value).trim();
   if (!message || window.aiSending) return;
+  if (!PRIVACY_NOTICE_PUBLISHED) {
+    showToast('AI ปิดชั่วคราวจนกว่าประกาศความเป็นส่วนตัวและขั้นตอนความยินยอมจะได้รับการตรวจสอบ');
+    return;
+  }
 
   const consent = document.getElementById('aiPrivacyConsent');
   if (!consent?.checked) {
@@ -9320,14 +9535,16 @@ async function sendAiMessage(presetText = null) {
   }
 
   const endpoint = String(siteConfig.aiProxyUrl || '').trim();
-  const riskWords = ['อยากตาย', 'ไม่อยากอยู่', 'ทำร้ายตัวเอง', 'กรีดแขน', 'ฆ่าตัวตาย', 'จบชีวิต', 'suicide'];
-  if (riskWords.some(w => message.toLowerCase().includes(w))) {
-    document.getElementById('crisisBanner').style.display = 'block';
-  }
   if (!/^https:\/\//i.test(endpoint)) {
     if (presetText === null) input.value = '';
     appendChatMsg('user', message);
     appendChatMsg('bot', 'ยังส่งข้อความให้ AI ไม่ได้ เพราะเว็บไซต์ยังไม่ได้เชื่อมต่อ AI Backend จริง กรุณาแจ้งผู้ดูแลให้ตั้งค่าและทดสอบระบบก่อนนะ', false);
+    return;
+  }
+
+  if (!firebaseAuth?.currentUser) {
+    showToast('กรุณาเข้าสู่ระบบก่อนใช้ AI เพื่อจำกัดการใช้งานและป้องกันค่าใช้จ่ายผิดปกติ');
+    openModal('authModal');
     return;
   }
 
@@ -9350,23 +9567,35 @@ async function sendAiMessage(presetText = null) {
     const timeoutId = setTimeout(() => controller.abort(), 35000);
     let response;
     try {
+      const idToken = await firebaseAuth.currentUser.getIdToken();
       response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${idToken}` },
         credentials: 'omit',
         signal: controller.signal,
         body: JSON.stringify({
           action: 'chat',
-          systemInstruction: getAiSystemInstruction(),
+          topicId: currentAiTopic.id,
           messages: aiChatHistory.slice(-12).map(m => ({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text }))
         })
       });
     } finally { clearTimeout(timeoutId); }
 
     const json = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(json.error || `บริการ AI ตอบกลับด้วยสถานะ ${response.status}`);
+    if (!response.ok) {
+      const friendlyErrors = {
+        ai_temporarily_disabled: 'ระบบ AI ยังปิดอยู่จนกว่าผู้ดูแลจะอนุมัติประกาศและขั้นตอนความยินยอม',
+        ai_rate_limited: 'ส่งข้อความถี่เกินไป กรุณาพักสักครู่แล้วลองใหม่',
+        authentication_required: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่',
+        rate_limit_not_configured: 'ระบบจำกัดการใช้งานยังตั้งค่าไม่ครบ กรุณาแจ้งผู้ดูแล',
+        ai_consent_required: 'บัญชีนี้ยังไม่มีการยืนยันขั้นตอนความยินยอมสำหรับ AI โดยผู้รับผิดชอบ',
+      safety_check_unavailable: 'ระบบตรวจสอบความปลอดภัยยังไม่พร้อม กรุณาลองใหม่ภายหลัง'
+      };
+      throw new Error(friendlyErrors[json.error] || `บริการ AI ตอบกลับด้วยสถานะ ${response.status}`);
+    }
     const reply = extractAiReply(json);
     if (!reply) throw new Error('Backend เชื่อมต่อได้ แต่ไม่พบข้อความตอบกลับจาก AI');
+    if (json.moderated === true) aiChatHistory = [];
     if (json.crisis === true) document.getElementById('crisisBanner').style.display = 'block';
     document.getElementById('aiTypingRow')?.remove();
     appendChatMsg('bot', reply);
@@ -9669,6 +9898,74 @@ async function handleLogin() {
 
   return showToast('ระบบบัญชีถาวรยังไม่พร้อมใช้งาน กรุณาให้ผู้ดูแลตั้งค่า Firebase ก่อน');
 }
+async function exportMyData() {
+  try {
+    if (firebaseAuth?.currentUser && firestore) {
+      const diaryReady = await loadCloudUserData();
+      const drawingsReady = await loadCloudDrawingGallery();
+      if (!diaryReady || !drawingsReady) throw new Error('cloud_data_unavailable');
+    }
+    const data = {
+      app: 'Jai-Oon',
+      exportVersion: 1,
+      exportedAt: new Date().toISOString(),
+      account: currentUser ? { name: currentUser.name, username: currentUser.username } : null,
+      diary: loadUserData(),
+      drawings: readDrawingGallery(),
+      supportCases: []
+    };
+    if (firebaseAuth?.currentUser && firestore) {
+      const cases = await firestore.collection('supportCases')
+        .where('ownerUid', '==', firebaseAuth.currentUser.uid).orderBy('createdAt', 'desc').get();
+      for (const caseDoc of cases.docs) {
+        const item = { id: caseDoc.id, ...caseDoc.data(), messages: [] };
+        const messages = await firestore.collection('supportCases').doc(caseDoc.id)
+          .collection('messages').orderBy('createdAt', 'asc').get();
+        item.messages = messages.docs.map(messageDoc => ({ id: messageDoc.id, ...messageDoc.data() }));
+        data.supportCases.push(item);
+      }
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'jai-oon-my-data-' + getBangkokDateKey() + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast('เตรียมไฟล์ข้อมูลส่วนตัวของคุณแล้ว');
+  } catch (error) {
+    console.error('Export personal data:', error?.code || 'export_failed');
+    showToast('ส่งออกข้อมูลไม่สำเร็จ กรุณาลองใหม่');
+  }
+}
+
+async function changeOwnPassword() {
+  const user = firebaseAuth?.currentUser;
+  const currentPassword = String(document.getElementById('currentPasswordForChange')?.value || '');
+  const newPassword = String(document.getElementById('newPasswordForChange')?.value || '');
+  if (!user) return showToast('กรุณาเข้าสู่ระบบก่อน');
+  if (newPassword.length < 8) return showToast('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัวอักษร');
+  if (!currentPassword) return showToast('กรุณากรอกรหัสผ่านปัจจุบัน');
+  try {
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, currentPassword);
+    await user.reauthenticateWithCredential(credential);
+    await user.updatePassword(newPassword);
+    document.getElementById('currentPasswordForChange').value = '';
+    document.getElementById('newPasswordForChange').value = '';
+    showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+  } catch (error) {
+    console.error('Change password:', error?.code || 'update_failed');
+    const message = error?.code === 'auth/wrong-password' || error?.code === 'auth/invalid-credential'
+      ? 'รหัสผ่านปัจจุบันไม่ถูกต้อง'
+      : error?.code === 'auth/requires-recent-login'
+        ? 'กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่ ก่อนเปลี่ยนรหัสผ่าน'
+        : 'เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองใหม่';
+    showToast(message);
+  }
+}
+
 async function logoutUser() {
   if (firebaseAuth && firebaseAuth.currentUser) {
     try { await firebaseAuth.signOut(); }
@@ -9929,7 +10226,7 @@ async function loadAdminCases() {
     if (status) status.textContent = `คำขอที่แชร์กับทีม ${adminCasesCache.length} เคส · สูงสุด 1,000 รายการต่อครั้ง`;
     filterAdminCases();
   } catch (error) {
-    if (status) status.textContent = error.message || 'ไม่สามารถโหลดคำขอได้ กรุณาตรวจสิทธิ์และ Deploy Cloud Functions';
+    if (status) status.textContent = error.message || 'ไม่สามารถโหลดคำขอได้ กรุณาตรวจสอบ Custom Claims, Firestore Rules และ Indexes';
   }
 }
 
@@ -10086,6 +10383,17 @@ function toggleAdminSidebar() {
   document.getElementById('adminShell')?.classList.toggle('sidebar-open');
 }
 
+async function publishCurrentSiteConfig() {
+  const button = document.querySelector('#admin-tab-dashboard button[onclick="publishCurrentSiteConfig()"]');
+  if (button) { button.disabled = true; button.textContent = 'กำลังเผยแพร่…'; }
+  try {
+    const published = await saveConfig();
+    if (published) showToast('เผยแพร่การตั้งค่าและเนื้อหาส่วนกลางแล้ว');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'เผยแพร่เว็บไซต์'; }
+  }
+}
+
 function renderAdminDashboard() {
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
   set('admStatArticles', (siteConfig.customArticles || []).length);
@@ -10100,7 +10408,7 @@ function renderAdminDashboard() {
   const connected = /^https:\/\//i.test(String(siteConfig.aiProxyUrl || '').trim());
   const aiText = connected ? 'AI Backend URL ถูกกำหนดแล้ว (ควรกดทดสอบการเชื่อมต่อก่อนใช้งาน)' : 'ยังไม่ได้เชื่อมต่อ AI Backend';
   set('admDashboardAi', `สถานะ AI: ${aiText}`);
-  set('adminCloudChipText', CLOUD_CONFIGURED ? 'ตั้งค่า Firebase แล้ว' : 'Local mode');
+  set('adminCloudChipText', siteConfigCloudReady ? 'เนื้อหาส่วนกลางพร้อม' : (CLOUD_CONFIGURED ? 'รอการเชื่อมต่อ Cloud' : 'Local mode'));
   const chip = document.getElementById('adminCloudChip');
   if (chip) chip.classList.toggle('ok', CLOUD_CONFIGURED);
 }
@@ -10163,13 +10471,24 @@ async function testAiConnection() {
   const url = String(input?.value || '').trim();
   const setStatus = (message, error = false) => { if (status) { status.textContent = message; status.classList.toggle('error', error); } };
   if (!/^https:\/\//i.test(url)) return setStatus('กรุณากรอก URL ของ Backend ที่ขึ้นต้นด้วย https://', true);
+  if (!firebaseAuth?.currentUser) return setStatus('กรุณาเข้าสู่ระบบผู้ดูแลก่อนทดสอบ Backend', true);
   setStatus('กำลังทดสอบ Backend…');
   try {
-    const response = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit', body:JSON.stringify({action:'health'}) });
+    const idToken = await firebaseAuth.currentUser.getIdToken();
+    const response = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${idToken}`}, credentials:'omit', body:JSON.stringify({action:'health'}) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error(data.error || `HTTP ${response.status}`);
-    setStatus(`เชื่อมต่อ Backend สำเร็จ${data.model ? ` · โมเดล ${data.model}` : ''}`);
-    showToast('ทดสอบ AI Backend สำเร็จ');
+    const enabledText = data.enabled === true
+      ? 'ระบบแชตเปิดใช้งานแล้ว'
+      : data.configured === true
+        ? 'Backend พร้อม แต่ระบบแชตยังปิดอยู่ (AI_ENABLED=false)'
+        : 'Worker พร้อมตรวจสอบ แต่ยังไม่ตั้ง OpenAI API Key และระบบแชตยังปิดอยู่';
+    setStatus(`เชื่อมต่อ Backend สำเร็จ · ${enabledText}${data.model ? ` · โมเดล ${data.model}` : ''}`);
+    showToast(data.enabled === true
+      ? 'ทดสอบ AI Backend สำเร็จ'
+      : data.configured === true
+        ? 'Backend พร้อมตรวจสอบ แต่ยังปิด AI ไว้ตามการตั้งค่าความเป็นส่วนตัว'
+        : 'Worker พร้อมตรวจสอบ โดยยังไม่ต้องตั้ง API Key หรือเรียก OpenAI');
   } catch (error) {
     setStatus(`เชื่อมต่อไม่สำเร็จ: ${error.message || 'ตรวจ URL, CORS และการตั้งค่าฝั่งเซิร์ฟเวอร์'}`, true);
   }
@@ -11676,8 +11995,17 @@ button, input, textarea, select { font-family: var(--font-main); }
   }
 }
 
+ .support-thread { display:grid; gap:10px; max-height:320px; overflow:auto; margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--surface-2); }
+.support-thread-message { max-width:92%; padding:10px 12px; border-radius:13px; background:var(--surface-solid); border:1px solid var(--border); }
+.support-thread-message.team { justify-self:start; border-color:color-mix(in srgb,var(--primary) 35%,var(--border)); }
+.support-thread-message.member { justify-self:end; background:var(--primary-soft); }
+.support-thread-message p { white-space:pre-wrap; overflow-wrap:anywhere; margin:4px 0 0; line-height:1.65; }
+.support-thread-meta { display:flex; gap:12px; align-items:center; justify-content:space-between; font-size:.76rem; color:var(--text-muted); }
+.support-thread-meta time { font-variant-numeric:tabular-nums; }
+@media (max-width:600px) { .support-thread { max-height:42vh; padding:8px; } .support-thread-message { max-width:100%; } }
 </style>
 
+<script src="./support-chat.js"></script>
 </body>
 </html>
 

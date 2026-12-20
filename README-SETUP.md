@@ -49,8 +49,10 @@ firebase deploy --project tp-4-5 --only firestore:rules,firestore:indexes
 1. Deploy ไฟล์ `worker-openai-jai-oon.js` เป็น Cloudflare Worker
 2. ตั้ง Secret `OPENAI_API_KEY` ใน Worker Settings → Variables and Secrets
 3. ตั้ง Variables `FIREBASE_PROJECT_ID=tp-4-5`, `ALLOWED_ORIGIN=https://chok-2010.github.io`, `OPENAI_MODEL=gpt-6-luna`
-4. เพิ่ม Rate Limiting binding ชื่อ `AI_USER_RATE_LIMITER` โดยกำหนด 5 requests ต่อ 60 วินาทีต่อ key; Worker จะใช้ Firebase UID ที่ตรวจสอบแล้วเป็น key
-5. บันทึก URL Worker ในหลังบ้าน → AI แล้วกดทดสอบขณะล็อกอินเป็นผู้ดูแล
+4. ใน Cloudflare Dashboard เปิด Worker → Settings → Bindings → Add binding → Rate limiting
+5. ตั้งชื่อ binding เป็น `AI_USER_RATE_LIMITER`, เลือก Namespace ID เป็นเลขจำนวนเต็มที่ยังไม่ใช้ในบัญชีของคุณ และกำหนด 5 requests ต่อ 60 วินาที
+6. Worker จะใช้ Firebase UID ที่ตรวจสอบแล้วเป็น key; ไม่ใช้ IP ร่วมของโรงเรียน/เครือข่ายเป็นตัวจำกัดบัญชี
+7. บันทึก URL Worker ในหลังบ้าน → AI แล้วกดทดสอบขณะล็อกอินเป็นผู้ดูแล
 6. ผู้ใช้ต้องล็อกอินก่อนใช้ AI; Worker ตรวจ Firebase ID Token และปฏิเสธคำขอที่ไม่มี Token หรือไม่ผ่าน Rate Limit
 
 **ข้อจำกัด:** Cloudflare Rate Limiting เป็นการจำกัดโดยประมาณแยกตาม Edge Location ไม่ใช่ระบบคิดค่าใช้จ่ายแบบยอดรวมรายเดือน และไม่รับประกันว่าจะหยุดค่าใช้จ่าย OpenAI ได้ที่ 50 บาทพอดี ต้องเฝ้าดู Usage/Billing ของ OpenAI และปิด AI Backend เมื่อไม่ต้องการให้เกิดค่าใช้จ่ายเพิ่ม

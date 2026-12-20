@@ -4768,7 +4768,8 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
               <p id="admDashboardCloud">กำลังตรวจสอบการตั้งค่า Cloud…</p>
               <p id="admDashboardAi" style="margin-top:5px;">สถานะ AI: ยังไม่ได้ตรวจสอบ</p>
               <div class="admin-action-row">
-                <button class="btn btn-primary btn-sm" onclick="switchAdminTab('ai')">ตั้งค่า AI</button>
+                <button class="btn btn-primary btn-sm" onclick="publishCurrentSiteConfig()">เผยแพร่เว็บไซต์</button>
+                <button class="btn btn-soft btn-sm" onclick="switchAdminTab('ai')">ตั้งค่า AI</button>
                 <button class="btn btn-soft btn-sm" onclick="switchAdminTab('data')">สำรองข้อมูลเว็บไซต์</button>
                 <button class="btn btn-soft btn-sm" onclick="switchAdminTab('content')">จัดการบทความ</button>
               </div>
@@ -10249,6 +10250,17 @@ function toggleAdminSidebar() {
   document.getElementById('adminShell')?.classList.toggle('sidebar-open');
 }
 
+async function publishCurrentSiteConfig() {
+  const button = document.querySelector('#admin-tab-dashboard button[onclick="publishCurrentSiteConfig()"]');
+  if (button) { button.disabled = true; button.textContent = 'กำลังเผยแพร่…'; }
+  try {
+    const published = await saveConfig();
+    if (published) showToast('เผยแพร่การตั้งค่าและเนื้อหาส่วนกลางแล้ว');
+  } finally {
+    if (button) { button.disabled = false; button.textContent = 'เผยแพร่เว็บไซต์'; }
+  }
+}
+
 function renderAdminDashboard() {
   const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
   set('admStatArticles', (siteConfig.customArticles || []).length);
@@ -10263,7 +10275,7 @@ function renderAdminDashboard() {
   const connected = /^https:\/\//i.test(String(siteConfig.aiProxyUrl || '').trim());
   const aiText = connected ? 'AI Backend URL ถูกกำหนดแล้ว (ควรกดทดสอบการเชื่อมต่อก่อนใช้งาน)' : 'ยังไม่ได้เชื่อมต่อ AI Backend';
   set('admDashboardAi', `สถานะ AI: ${aiText}`);
-  set('adminCloudChipText', CLOUD_CONFIGURED ? 'ตั้งค่า Firebase แล้ว' : 'Local mode');
+  set('adminCloudChipText', siteConfigCloudReady ? 'เนื้อหาส่วนกลางพร้อม' : (CLOUD_CONFIGURED ? 'รอการเชื่อมต่อ Cloud' : 'Local mode'));
   const chip = document.getElementById('adminCloudChip');
   if (chip) chip.classList.toggle('ok', CLOUD_CONFIGURED);
 }

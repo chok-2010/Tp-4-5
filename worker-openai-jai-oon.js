@@ -277,6 +277,9 @@ export default {
     if (body.action === "health" && claims.admin !== true) {
       return json({ ok: false, error: "admin_required" }, 403, origin);
     }
+    if (body.action === "chat" && env.AI_ENABLED !== "true") {
+      return json({ ok: false, error: "ai_temporarily_disabled" }, 503, origin);
+    }
     if (body.action !== "chat" && body.action !== "health") {
       return json({ ok: false, error: "unsupported_action" }, 400, origin);
     }
@@ -293,10 +296,6 @@ export default {
       }
     } catch (_) {
       return json({ ok: false, error: "rate_limit_unavailable" }, 503, origin);
-    }
-
-    if (body.action === "health" && claims.admin !== true) {
-      return json({ ok: false, error: "admin_only" }, 403, origin);
     }
 
     const model = String(env.OPENAI_MODEL || DEFAULT_MODEL).trim();

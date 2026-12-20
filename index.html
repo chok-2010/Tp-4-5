@@ -6981,6 +6981,7 @@ async function wipeAllSessionData() {
     try {
       await cloudWriteQueue.catch(() => {});
       await firestore.collection('users').doc(user.uid).collection('private').doc('diary').delete();
+      cloudUserDataReady = true;
     } catch (error) {
       console.error('Delete cloud diary:', error?.code || 'delete_failed');
       cloudUserDataReady = true;

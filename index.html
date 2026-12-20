@@ -6021,9 +6021,17 @@ function loadConfig() {
 }
 
 function buildPublicSiteConfig() {
-  const publicConfig = { ...siteConfig };
-  delete publicConfig.staffHash;
-  delete publicConfig.geminiApiKey;
+  const allowed = [
+    'siteTitle','siteSubtitle','brandLogo','heroHeading','announcement',
+    'primaryColor','secondaryColor','radius','cardStyle','cloudStyle',
+    'cloudOpacity','cloudImgUrl','mascotImgUrl','sections','aiName',
+    'aiPersona','aiSafetyEmail','aiProxyUrl','customQuotes','customArticles',
+    'customGames','customMemoryCards'
+  ];
+  const publicConfig = {};
+  allowed.forEach(key => {
+    if (Object.prototype.hasOwnProperty.call(siteConfig, key)) publicConfig[key] = siteConfig[key];
+  });
   return publicConfig;
 }
 
@@ -6969,10 +6977,13 @@ async function wipeAllSessionData() {
     : 'ลบประวัติอารมณ์ ผลแบบสำรวจ และข้อความในขวดที่เก็บในอุปกรณ์นี้ใช่ไหม?';
   if (!confirm(question)) return;
   if (user && firestore) {
+    cloudUserDataReady = false;
     try {
+      await cloudWriteQueue.catch(() => {});
       await firestore.collection('users').doc(user.uid).collection('private').doc('diary').delete();
     } catch (error) {
       console.error('Delete cloud diary:', error?.code || 'delete_failed');
+      cloudUserDataReady = true;
       showToast('ลบข้อมูลบน Cloud ไม่สำเร็จ จึงยังไม่ได้ลบข้อมูลในอุปกรณ์นี้');
       return;
     }

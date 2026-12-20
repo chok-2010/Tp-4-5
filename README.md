@@ -14,14 +14,16 @@
 5. เปิด https://chok-2010.github.io/Tp-4-5/
 
 ## ไฟล์สำคัญ
-- index.html — เว็บไซต์ใจอุ่น V14 พร้อม Member Care
-- firebase-config.js — Firebase Web App configuration (มี placeholder)
-- firestore.rules — กฎความปลอดภัย Firestore
-- firestore.indexes.json — ดัชนีสำหรับคำขอช่วยเหลือ
+- index.html — หน้าเว็บและส่วนติดต่อหลัก
+- support-chat.js — ระบบสนทนาต่อเนื่องในเคสช่วยเหลือ
+- firebase-config.js — Firebase Web App configuration
+- firestore.rules — กฎความปลอดภัย Firestore สำหรับข้อมูลส่วนตัว การตั้งค่าส่วนกลาง และข้อความในเคส
+- firestore.indexes.json — ดัชนี Firestore
 - firebase.json — ค่าตั้งต้น Firebase CLI
-- functions/ — Cloud Function สำหรับบันทึกการกระทำของผู้ดูแล
+- functions/ — ตัวอย่าง Cloud Function (ไม่จำเป็นสำหรับโหมด Spark)
 - privacy-notice.html — ประกาศความเป็นส่วนตัวฉบับร่าง
-- worker-openai-jai-oon.js — Worker สำหรับเรียก OpenAI API (ต้องตั้ง Secret ใน Cloudflare)
+- worker-openai-jai-oon.js — Worker สำหรับเรียก OpenAI API โดยตรวจ Firebase ID Token และ Rate Limit
+- scripts/validate-source.js — ตรวจ syntax และโครงสร้างก่อนเผยแพร่
 
 ## ตั้งค่า Firebase ก่อนเปิดรับข้อมูลจริง
 1. สร้าง Firebase Web App ใน Firebase Console
@@ -30,14 +32,18 @@
 4. สร้าง Firestore Database
 5. ตรวจ privacy-notice.html เติมชื่อผู้ควบคุมข้อมูล ช่องทางติดต่อ และระยะเวลาเก็บรักษาให้ครบ
 6. คง JAIOON_PRIVACY_NOTICE_PUBLISHED เป็น false จนกว่าประกาศจะได้รับการตรวจสอบและเผยแพร่จริง
-7. Deploy Rules, indexes และ Functions ตาม README-SETUP.md
+7. Deploy Firestore Rules และ indexes ตาม README-SETUP.md
 8. กำหนด Custom Claim admin=true ให้บัญชีผู้ดูแลผ่านเครื่องมือฝั่งเซิร์ฟเวอร์ที่ปลอดภัยเท่านั้น
+9. เข้าหลังบ้านด้วยบัญชีผู้ดูแล แล้วกด “เผยแพร่เว็บไซต์” เพื่อสร้าง/อัปเดต `siteConfig/public` ให้ผู้ใช้อุปกรณ์อื่นเห็นเนื้อหาเดียวกัน
 
 ## ตั้งค่า Cloudflare Worker
-- Secret: OPENAI_API_KEY = API Key ของ OpenAI Project ที่ได้รับอนุญาต
-- Variable: ALLOWED_ORIGIN = https://chok-2010.github.io
-- Variable: OPENAI_MODEL = gpt-6-luna (เลือก Model ID ที่ API Project ใช้งานได้)
-- Deploy Worker แล้วนำ URL ของ Worker ไปตั้งในเมนูผู้ช่วย AI ของเว็บไซต์
+- Secret: `OPENAI_API_KEY` = API Key ของ OpenAI Project ที่ได้รับอนุญาต
+- Variable: `FIREBASE_PROJECT_ID` = `tp-4-5`
+- Variable: `ALLOWED_ORIGIN` = `https://chok-2010.github.io`
+- Variable: `OPENAI_MODEL` = `gpt-6-luna` (หรือ Model ID ที่ API Project ใช้งานได้)
+- Binding: `AI_USER_RATE_LIMITER` = Rate Limiting binding จำกัด 5 คำขอต่อ UID ต่อ 60 วินาที
+- Deploy Worker แล้วนำ URL ไปตั้งในเมนูผู้ช่วย AI ของเว็บไซต์
+- ต้องส่ง Firebase ID Token ใน Authorization header; Worker จะปฏิเสธคำขอที่ไม่ผ่านการยืนยันตัวตน
 
 ## ข้อควรระวัง
 - ห้าม commit OpenAI API Key, service-account JSON หรือรหัสผ่านใด ๆ ลง GitHub
@@ -45,4 +51,7 @@
 - ไดอารี่ส่วนตัวของสมาชิกให้อ่านได้เฉพาะเจ้าของบัญชี
 - ผู้ดูแลเห็นเฉพาะเคสที่สมาชิกส่งให้ทีมดูแลโดยสมัครใจ
 - การแชร์กับผู้ปกครองต้องใช้ความยินยอมแยกต่างหาก
+- Rate Limit ของ Cloudflare เป็นขีดจำกัดโดยประมาณแยกตาม Edge Location ไม่ใช่เพดานค่าใช้จ่ายรายเดือนที่รับประกันได้ ต้องติดตามค่าใช้จ่าย OpenAI แยกต่างหาก
+- ระบบแชตช่วยเหลือทำงานภายในเว็บไซต์ ยังไม่มีการส่งอีเมลแจ้งสมาชิก
+- ระบบบัญชีรองรับการเปลี่ยนรหัสผ่านเมื่อรู้รหัสผ่านเดิม แต่ยังไม่มีระบบกู้คืนรหัสผ่านอัตโนมัติ
 - อย่าเปิดรับสมาชิกจริงจนกว่าประกาศความเป็นส่วนตัว กระบวนการยินยอม และแผนรับมือเหตุเร่งด่วนจะได้รับการตรวจสอบโดยผู้รับผิดชอบ

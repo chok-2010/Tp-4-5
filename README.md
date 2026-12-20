@@ -23,6 +23,7 @@
 - functions/ — ตัวอย่าง Cloud Function (ไม่จำเป็นสำหรับโหมด Spark)
 - privacy-notice.html — ประกาศความเป็นส่วนตัวฉบับร่าง
 - worker-openai-jai-oon.js — Worker สำหรับเรียก OpenAI API โดยตรวจ Firebase ID Token และ Rate Limit
+- wrangler.jsonc — ค่าตั้งต้นสำหรับ Deploy Worker ผ่าน Wrangler (ต้องตรวจ namespace_id ก่อนใช้)
 - scripts/validate-source.js — ตรวจ syntax และโครงสร้างก่อนเผยแพร่
 
 ## ตั้งค่า Firebase ก่อนเปิดรับข้อมูลจริง

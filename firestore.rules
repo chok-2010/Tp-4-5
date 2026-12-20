@@ -109,9 +109,12 @@ service cloud.firestore {
 
     match /supportCases/{caseId} {
       allow create: if signedIn() && validSupportCase();
-      allow get, list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
-      allow update: if isAdmin() && validCaseStatus();
-      allow delete: if isAdmin();
+      // Admins may access only cases explicitly shared with the care team.
+      // The case owner can always read their own case and its conversation.
+      allow get, list: if (isAdmin() && resource.data.shareWithCareTeam == true)
+        || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update: if isAdmin() && resource.data.shareWithCareTeam == true && validCaseStatus();
+      allow delete: if isAdmin() && resource.data.shareWithCareTeam == true;
 
       match /messages/{messageId} {
         function parentExists() {

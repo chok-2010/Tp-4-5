@@ -312,7 +312,7 @@ export default {
           moderate("ทดสอบการเชื่อมต่อ", env.OPENAI_API_KEY)
         ]);
         if (!checks[0] || !checks[1]) throw new Error("health_failed");
-        return json({ ok: true, configured: true, provider: "OpenAI", model }, 200, origin);
+        return json({ ok: true, configured: true, enabled: env.AI_ENABLED === "true", provider: "OpenAI", model }, 200, origin);
       } catch (error) {
         return json({ ok: false, configured: true, error: errorCode(error) }, 503, origin);
       }

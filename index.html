@@ -9479,6 +9479,10 @@ async function sendAiMessage(presetText = null) {
   const sendBtn = document.getElementById('aiSendBtn');
   const message = String(presetText !== null ? presetText : input.value).trim();
   if (!message || window.aiSending) return;
+  if (!PRIVACY_NOTICE_PUBLISHED) {
+    showToast('AI ปิดชั่วคราวจนกว่าประกาศความเป็นส่วนตัวและขั้นตอนความยินยอมจะได้รับการตรวจสอบ');
+    return;
+  }
 
   const consent = document.getElementById('aiPrivacyConsent');
   if (!consent?.checked) {

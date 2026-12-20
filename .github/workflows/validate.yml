@@ -15,4 +15,6 @@ jobs:
         with:
           node-version: 22
       - name: Validate source
-        run: node scripts/validate-source.js
+        run: |
+          node scripts/validate-source.js
+          node scripts/test-worker.js

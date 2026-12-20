@@ -47,8 +47,8 @@ firebase deploy --project tp-4-5 --only firestore:rules,firestore:indexes
 
 ## 6. ตั้งค่า Cloudflare Worker สำหรับ AI
 1. Deploy ไฟล์ `worker-openai-jai-oon.js` เป็น Cloudflare Worker
-2. ตั้ง Secret `OPENAI_API_KEY` ใน Worker Settings → Variables and Secrets
-3. ตั้ง Variables `FIREBASE_PROJECT_ID=tp-4-5`, `ALLOWED_ORIGIN=https://chok-2010.github.io`, `OPENAI_MODEL=gpt-6-luna`
+2. คง `AI_ENABLED=false` ใน `wrangler.jsonc` ไว้ก่อน ยังไม่ต้องตั้ง `OPENAI_API_KEY`; เมื่อผู้รับผิดชอบอนุมัติให้เปิด AI แล้วจึงตั้ง Secret นี้ใน Worker Settings → Variables and Secrets
+3. ตั้ง Variables `FIREBASE_PROJECT_ID=tp-4-5`, `ALLOWED_ORIGIN=https://chok-2010.github.io`, `OPENAI_MODEL=gpt-6-luna`, `AI_ENABLED=false`
 4. ใน Cloudflare Dashboard เปิด Worker → Settings → Bindings → Add binding → Rate limiting
 5. ตั้งชื่อ binding เป็น `AI_USER_RATE_LIMITER`, เลือก Namespace ID เป็นเลขจำนวนเต็มที่ยังไม่ใช้ในบัญชีของคุณ และกำหนด 5 requests ต่อ 60 วินาที
 6. Worker จะใช้ Firebase UID ที่ตรวจสอบแล้วเป็น key; ไม่ใช้ IP ร่วมของโรงเรียน/เครือข่ายเป็นตัวจำกัดบัญชี
@@ -74,7 +74,7 @@ Rate Limit ต้องใช้ Namespace ID ที่เป็นเลขจ�
 
 **ตัวเลือก Deploy ด้วย Wrangler (ใช้ไฟล์ที่เตรียมไว้ใน Repository)**
 1. เปิดไฟล์ `wrangler.jsonc` แล้วเปลี่ยนค่า `namespace_id` ให้เป็นเลขจำนวนเต็มที่ไม่ซ้ำกับ Rate Limit namespace อื่นในบัญชี Cloudflare ของคุณ
-2. เปิด PowerShell ในโฟลเดอร์ Repository แล้วติดตั้ง Wrangler: `npm install --save-dev wrangler`
+2. เปิด PowerShell ในโฟลเดอร์ Repository แล้วติดตั้ง Wrangler 4.36.0 หรือใหม่กว่า: `npm install --save-dev wrangler@latest`
 3. ล็อกอินและ Deploy: `npx wrangler login` แล้ว `npx wrangler deploy`
 4. ตั้ง API Key แบบ Secret: `npx wrangler secret put OPENAI_API_KEY` แล้วกรอกค่าใน prompt ที่ Wrangler เปิดให้ ห้ามวาง API Key ในไฟล์หรือ GitHub
 5. หลัง Deploy ตรวจให้แน่ใจว่า URL Worker ที่ได้ถูกบันทึกในหน้า Admin → AI

@@ -4607,6 +4607,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <button class="btn btn-soft btn-sm" type="button" onclick="changeOwnPassword()">เปลี่ยนรหัสผ่าน</button>
           <p class="section-desc">หากลืมรหัสผ่าน ระบบชื่อผู้ใช้ปัจจุบันยังไม่สามารถกู้คืนอัตโนมัติได้ โปรดอย่าส่งรหัสผ่านให้ผู้อื่น</p>
         </div>
+        <button class="btn btn-soft btn-sm" type="button" onclick="exportMyData()">ดาวน์โหลดข้อมูลของฉัน</button>
         <button class="btn btn-danger btn-sm" onclick="logoutUser()">ออกจากระบบ</button>
       </div>
 
@@ -9808,6 +9809,47 @@ async function handleLogin() {
 
   return showToast('ระบบบัญชีถาวรยังไม่พร้อมใช้งาน กรุณาให้ผู้ดูแลตั้งค่า Firebase ก่อน');
 }
+async function exportMyData() {
+  try {
+    if (firebaseAuth?.currentUser && firestore) {
+      await loadCloudUserData();
+    }
+    const data = {
+      app: 'Jai-Oon',
+      exportVersion: 1,
+      exportedAt: new Date().toISOString(),
+      account: currentUser ? { name: currentUser.name, username: currentUser.username } : null,
+      diary: loadUserData(),
+      drawings: readDrawingGallery(),
+      supportCases: []
+    };
+    if (firebaseAuth?.currentUser && firestore) {
+      const cases = await firestore.collection('supportCases')
+        .where('ownerUid', '==', firebaseAuth.currentUser.uid).orderBy('createdAt', 'desc').limit(100).get();
+      for (const caseDoc of cases.docs) {
+        const item = { id: caseDoc.id, ...caseDoc.data(), messages: [] };
+        const messages = await firestore.collection('supportCases').doc(caseDoc.id)
+          .collection('messages').orderBy('createdAt', 'asc').limit(100).get();
+        item.messages = messages.docs.map(messageDoc => ({ id: messageDoc.id, ...messageDoc.data() }));
+        data.supportCases.push(item);
+      }
+    }
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'jai-oon-my-data-' + getBangkokDateKey() + '.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast('เตรียมไฟล์ข้อมูลส่วนตัวของคุณแล้ว');
+  } catch (error) {
+    console.error('Export personal data:', error?.code || 'export_failed');
+    showToast('ส่งออกข้อมูลไม่สำเร็จ กรุณาลองใหม่');
+  }
+}
+
 async function changeOwnPassword() {
   const user = firebaseAuth?.currentUser;
   const currentPassword = String(document.getElementById('currentPasswordForChange')?.value || '');

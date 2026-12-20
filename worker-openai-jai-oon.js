@@ -253,7 +253,7 @@ export default {
       return json({ ok: false, error: "method_not_allowed" }, 405, origin);
     }
 
-    if (!env.FIREBASE_PROJECT_ID || !env.OPENAI_API_KEY) {
+    if (!env.FIREBASE_PROJECT_ID || (env.AI_ENABLED === "true" && !env.OPENAI_API_KEY)) {
       return json({ ok: false, error: "backend_not_configured" }, 503, origin);
     }
 
@@ -306,7 +306,13 @@ export default {
 
     const model = String(env.OPENAI_MODEL || DEFAULT_MODEL).trim();
     if (body.action === "health" && env.AI_ENABLED !== "true") {
-      return json({ ok: true, configured: true, enabled: false, provider: "OpenAI", model }, 200, origin);
+      return json({
+        ok: true,
+        configured: !!env.OPENAI_API_KEY,
+        enabled: false,
+        provider: env.OPENAI_API_KEY ? "OpenAI" : "not_configured",
+        model
+      }, 200, origin);
     }
     if (body.action === "health") {
       try {

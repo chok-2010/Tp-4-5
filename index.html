@@ -6101,7 +6101,6 @@ function saveConfig() {
     await requireAdminClaim();
     await firestore.collection('siteConfig').doc('public').set({
       ...payload,
-      updatedBy: user.uid,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     siteConfigCloudReady = true;

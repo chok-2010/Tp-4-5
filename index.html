@@ -5206,6 +5206,7 @@ function initFirebaseV4() {
       const nextUid = user?.uid || null;
       if (previousUid !== nextUid) clearTransientPrivateViews();
       cloudUserDataReady = false;
+      await loadPublicSiteConfig(user);
       if (user) {
         safeSetStorage(TOUR_SEEN_KEY, '1');
         try {
@@ -5924,6 +5925,8 @@ const AI_TOPICS = [
 // GLOBAL STATE
 // =========================================================
 let siteConfig = loadConfig();
+let siteConfigCloudReady = false;
+let siteConfigWriteQueue = Promise.resolve();
 let currentUser = null;
 let sfxEnabled = safeGetStorage(STORAGE_KEYS.SFX) !== 'false';
 let currentTheme = safeGetStorage(STORAGE_KEYS.THEME) || 'warm';
@@ -5986,8 +5989,91 @@ function loadConfig() {
   return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
 }
 
+function buildPublicSiteConfig() {
+  const publicConfig = { ...siteConfig };
+  delete publicConfig.staffHash;
+  delete publicConfig.geminiApiKey;
+  return publicConfig;
+}
+
+async function loadPublicSiteConfig(authUser = null) {
+  if (!firestore) return false;
+  try {
+    const snap = await firestore.collection('siteConfig').doc('public').get();
+    if (snap.exists) {
+      const remote = snap.data() || {};
+      const allowed = [
+        'siteTitle','siteSubtitle','brandLogo','heroHeading','announcement',
+        'primaryColor','secondaryColor','radius','cardStyle','cloudStyle',
+        'cloudOpacity','cloudImgUrl','mascotImgUrl','sections','aiName',
+        'aiPersona','aiSafetyEmail','aiProxyUrl','customQuotes','customArticles',
+        'customGames','customMemoryCards'
+      ];
+      const clean = {};
+      allowed.forEach(key => { if (Object.prototype.hasOwnProperty.call(remote, key)) clean[key] = remote[key]; });
+      siteConfig = {
+        ...DEFAULT_CONFIG, ...clean,
+        sections: { ...DEFAULT_CONFIG.sections, ...(clean.sections || {}) },
+        customQuotes: Array.isArray(clean.customQuotes) ? clean.customQuotes : DEFAULT_CONFIG.customQuotes,
+        customArticles: Array.isArray(clean.customArticles) ? clean.customArticles : DEFAULT_CONFIG.customArticles,
+        customGames: Array.isArray(clean.customGames) ? clean.customGames : [],
+        customMemoryCards: Array.isArray(clean.customMemoryCards) ? clean.customMemoryCards : []
+      };
+      safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(siteConfig));
+    } else {
+      let isAdmin = false;
+      try {
+        if (authUser) isAdmin = (await authUser.getIdTokenResult(true))?.claims?.admin === true;
+      } catch (_) {}
+      if (!isAdmin) siteConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+    }
+    siteConfigCloudReady = true;
+    applySiteConfig();
+    renderArticles();
+    renderCustomGames();
+    initMemoryGame();
+    renderAdminContentLists();
+    renderAdminDashboard();
+    setCloudStatus('โหลดการตั้งค่าเว็บไซต์ส่วนกลางแล้ว');
+    return true;
+  } catch (error) {
+    siteConfigCloudReady = false;
+    console.error('Public site config load:', error?.code || 'read_failed');
+    setCloudStatus('โหลดการตั้งค่าเว็บไซต์ส่วนกลางไม่สำเร็จ — ใช้ค่าที่บันทึกในอุปกรณ์นี้ชั่วคราว', true);
+    return false;
+  }
+}
+
 function saveConfig() {
-  safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(siteConfig));
+  const localConfig = { ...siteConfig };
+  delete localConfig.geminiApiKey;
+  safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(localConfig));
+  const user = firebaseAuth?.currentUser;
+  if (!user || !firestore) {
+    showToast('บันทึกไว้ในอุปกรณ์นี้แล้ว แต่ยังไม่ได้เผยแพร่ส่วนกลาง');
+    return Promise.resolve(false);
+  }
+  const payload = buildPublicSiteConfig();
+  if (JSON.stringify(payload).length > 850000) {
+    showToast('การตั้งค่ามีขนาดใหญ่เกินไปสำหรับ Firestore กรุณาลดขนาดรูปภาพหรือใช้ URL รูปแทน');
+    return Promise.resolve(false);
+  }
+  siteConfigWriteQueue = siteConfigWriteQueue.then(async () => {
+    await requireAdminClaim();
+    await firestore.collection('siteConfig').doc('public').set({
+      ...payload,
+      updatedBy: user.uid,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    siteConfigCloudReady = true;
+    setCloudStatus('เผยแพร่การตั้งค่าส่วนกลางแล้ว');
+    return true;
+  }).catch(error => {
+    console.error('Publish site config:', error?.code || 'write_failed');
+    showToast('บันทึกในเครื่องแล้ว แต่เผยแพร่ส่วนกลางไม่สำเร็จ กรุณาตรวจสิทธิ์ผู้ดูแลและ Firestore Rules');
+    return false;
+  });
+  return siteConfigWriteQueue;
 }
 
 function loadUsers() {

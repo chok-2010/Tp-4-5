@@ -5039,6 +5039,20 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
   </div>
 
 
+  <div class="modal-backdrop" id="memberSupportCaseModal" onclick="backdropClose(event, 'memberSupportCaseModal')" style="z-index:215;">
+    <div class="modal-card wide">
+      <button class="modal-close" type="button" onclick="closeModal('memberSupportCaseModal')" aria-label="ปิด">✕</button>
+      <h2 id="memberSupportCaseTitle">รายละเอียดคำขอ</h2>
+      <p class="section-desc" id="memberSupportCaseStatus"></p>
+      <div class="support-thread" id="memberSupportThread" aria-live="polite"></div>
+      <div class="form-group" style="margin-top:14px;">
+        <label class="form-label" for="memberSupportReply">ข้อความเพิ่มเติมถึงทีมดูแล</label>
+        <textarea class="input-field" id="memberSupportReply" rows="3" maxlength="1500" placeholder="พิมพ์ข้อความที่ต้องการแจ้งทีมดูแล"></textarea>
+      </div>
+      <button class="btn btn-primary" type="button" onclick="sendMemberSupportReply()">ส่งข้อความ</button>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="adminCaseModal" onclick="backdropClose(event, 'adminCaseModal')" style="z-index:220;">
     <div class="modal-card wide">
       <button class="modal-close" onclick="closeModal('adminCaseModal')">✕</button>
@@ -5046,6 +5060,13 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
       <div class="admin-case-detail-grid" id="adminCaseMeta"></div>
       <div class="admin-private-boundary">ข้อมูลนี้ถูกส่งให้ทีมดูแลโดยผู้ใช้ยินยอมแล้ว ใช้เพื่อช่วยเหลือเท่าที่จำเป็น และไม่ควรคัดลอกไปเผยแพร่</div>
       <div class="admin-case-message" id="adminCaseMessage"></div>
+      <h3 style="margin-top:18px;">ประวัติการพูดคุย</h3>
+      <div class="support-thread" id="adminCaseThread" aria-live="polite"></div>
+      <div class="form-group" style="margin-top:14px;">
+        <label class="form-label" for="adminCaseReply">ตอบกลับสมาชิก</label>
+        <textarea class="input-field" id="adminCaseReply" rows="3" maxlength="1500" placeholder="พิมพ์ข้อความตอบกลับที่เหมาะสม"></textarea>
+      </div>
+      <button class="btn btn-primary" type="button" onclick="sendAdminCaseReply()">ส่งคำตอบถึงสมาชิก</button>
       <div class="form-group" style="margin-top:14px;">
         <label class="form-label" for="adminCaseStatusSelect">สถานะเคส</label>
         <select class="input-field" id="adminCaseStatusSelect"><option value="new">รับเรื่องแล้ว</option><option value="reviewing">กำลังตรวจสอบ</option><option value="referred">ประสานต่อ</option><option value="closed">ปิดเคส</option></select>
@@ -11815,8 +11836,17 @@ button, input, textarea, select { font-family: var(--font-main); }
   }
 }
 
+ .support-thread { display:grid; gap:10px; max-height:320px; overflow:auto; margin-top:12px; padding:12px; border:1px solid var(--border); border-radius:14px; background:var(--surface-2); }
+.support-thread-message { max-width:92%; padding:10px 12px; border-radius:13px; background:var(--surface-solid); border:1px solid var(--border); }
+.support-thread-message.team { justify-self:start; border-color:color-mix(in srgb,var(--primary) 35%,var(--border)); }
+.support-thread-message.member { justify-self:end; background:var(--primary-soft); }
+.support-thread-message p { white-space:pre-wrap; overflow-wrap:anywhere; margin:4px 0 0; line-height:1.65; }
+.support-thread-meta { display:flex; gap:12px; align-items:center; justify-content:space-between; font-size:.76rem; color:var(--text-muted); }
+.support-thread-meta time { font-variant-numeric:tabular-nums; }
+@media (max-width:600px) { .support-thread { max-height:42vh; padding:8px; } .support-thread-message { max-width:100%; } }
 </style>
 
+<script src="./support-chat.js"></script>
 </body>
 </html>
 

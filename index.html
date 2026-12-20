@@ -10480,9 +10480,15 @@ async function testAiConnection() {
     if (!response.ok || data.ok !== true) throw new Error(data.error || `HTTP ${response.status}`);
     const enabledText = data.enabled === true
       ? 'ระบบแชตเปิดใช้งานแล้ว'
-      : 'ตรวจ Backend ผ่านแล้ว แต่ระบบแชตยังปิดอยู่ (AI_ENABLED=false)';
+      : data.configured === true
+        ? 'Backend พร้อม แต่ระบบแชตยังปิดอยู่ (AI_ENABLED=false)'
+        : 'Worker พร้อมตรวจสอบ แต่ยังไม่ตั้ง OpenAI API Key และระบบแชตยังปิดอยู่';
     setStatus(`เชื่อมต่อ Backend สำเร็จ · ${enabledText}${data.model ? ` · โมเดล ${data.model}` : ''}`);
-    showToast(data.enabled === true ? 'ทดสอบ AI Backend สำเร็จ' : 'Backend พร้อมตรวจสอบ แต่ยังปิด AI ไว้ตามการตั้งค่าความเป็นส่วนตัว');
+    showToast(data.enabled === true
+      ? 'ทดสอบ AI Backend สำเร็จ'
+      : data.configured === true
+        ? 'Backend พร้อมตรวจสอบ แต่ยังปิด AI ไว้ตามการตั้งค่าความเป็นส่วนตัว'
+        : 'Worker พร้อมตรวจสอบ โดยยังไม่ต้องตั้ง API Key หรือเรียก OpenAI');
   } catch (error) {
     setStatus(`เชื่อมต่อไม่สำเร็จ: ${error.message || 'ตรวจ URL, CORS และการตั้งค่าฝั่งเซิร์ฟเวอร์'}`, true);
   }

@@ -5071,7 +5071,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
       <button class="btn btn-primary" type="button" onclick="sendAdminCaseReply()">ส่งคำตอบถึงสมาชิก</button>
       <div class="form-group" style="margin-top:14px;">
         <label class="form-label" for="adminCaseStatusSelect">สถานะเคส</label>
-        <select class="input-field" id="adminCaseStatusSelect"><option value="new">รับเรื่องแล้ว</option><option value="reviewing">กำลังตรวจสอบ</option><option value="referred">ประสานต่อ</option><option value="closed">ปิดเคส</option></select>
+        <select class="input-field" id="adminCaseStatusSelect" onchange="syncAdminReplyAvailability()"><option value="new">รับเรื่องแล้ว</option><option value="reviewing">กำลังตรวจสอบ</option><option value="referred">ประสานต่อ</option><option value="closed">ปิดเคส</option></select>
       </div>
       <button class="btn btn-primary" onclick="saveAdminCaseStatus()">บันทึกสถานะ</button>
     </div>

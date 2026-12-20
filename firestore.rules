@@ -11,12 +11,12 @@ service cloud.firestore {
         'primaryColor','secondaryColor','radius','cardStyle','cloudStyle',
         'cloudOpacity','cloudImgUrl','mascotImgUrl','sections','aiName',
         'aiPersona','aiSafetyEmail','aiProxyUrl','customQuotes','customArticles',
-        'customGames','customMemoryCards','updatedBy','updatedAt'
+        'customGames','customMemoryCards','updatedAt'
       ])
       && request.resource.data.keys().hasAll([
         'siteTitle','siteSubtitle','brandLogo','heroHeading','announcement',
         'primaryColor','secondaryColor','radius','sections','customQuotes',
-        'customArticles','customGames','customMemoryCards','updatedBy','updatedAt'
+        'customArticles','customGames','customMemoryCards','updatedAt'
       ])
       && request.resource.data.siteTitle is string
       && request.resource.data.siteTitle.size() <= 80
@@ -35,7 +35,6 @@ service cloud.firestore {
       && request.resource.data.customGames.size() <= 100
       && request.resource.data.customMemoryCards is list
       && request.resource.data.customMemoryCards.size() <= 200
-      && request.resource.data.updatedBy == request.auth.uid
       && request.resource.data.updatedAt == request.time;
     }
 

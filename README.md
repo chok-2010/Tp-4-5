@@ -41,10 +41,13 @@
 - Secret: `OPENAI_API_KEY` = API Key ของ OpenAI Project ที่ได้รับอนุญาต
 - Variable: `FIREBASE_PROJECT_ID` = `tp-4-5`
 - Variable: `ALLOWED_ORIGIN` = `https://chok-2010.github.io`
-- Variable: `OPENAI_MODEL` = `gpt-6-luna` (หรือ Model ID ที่ API Project ใช้งานได้)
+- Variable: `OPENAI_MODEL` = `gpt-6-luna`
+- Variable: `AI_ENABLED` = `false` เป็นค่าเริ่มต้น ระบบแชตจะไม่เรียก OpenAI จนกว่าผู้รับผิดชอบอนุมัติและเปิดใช้เอง
 - Binding: `AI_USER_RATE_LIMITER` = Rate Limiting binding จำกัด 5 คำขอต่อ UID ต่อ 60 วินาที
 - Deploy Worker แล้วนำ URL ไปตั้งในเมนูผู้ช่วย AI ของเว็บไซต์
 - ต้องส่ง Firebase ID Token ใน Authorization header; Worker จะปฏิเสธคำขอที่ไม่ผ่านการยืนยันตัวตน
+- ก่อนเปิดแชตจริง บัญชีสมาชิกต้องได้รับ Custom Claim `aiConsentVerified=true` หลังผู้รับผิดชอบตรวจหลักฐานความยินยอมผ่านเครื่องมือฝั่งเซิร์ฟเวอร์เท่านั้น
+- Worker จะไม่เรียก OpenAI ระหว่างทดสอบ Backend เมื่อ `AI_ENABLED=false`
 
 ## ข้อควรระวัง
 - ห้าม commit OpenAI API Key, service-account JSON หรือรหัสผ่านใด ๆ ลง GitHub

@@ -5,6 +5,40 @@ service cloud.firestore {
     function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
     function isAdmin() { return signedIn() && request.auth.token.admin == true; }
 
+    function validPublicSiteConfig() {
+      return request.resource.data.keys().hasOnly([
+        'siteTitle','siteSubtitle','brandLogo','heroHeading','announcement',
+        'primaryColor','secondaryColor','radius','cardStyle','cloudStyle',
+        'cloudOpacity','cloudImgUrl','mascotImgUrl','sections','aiName',
+        'aiPersona','aiSafetyEmail','aiProxyUrl','customQuotes','customArticles',
+        'customGames','customMemoryCards','updatedBy','updatedAt'
+      ])
+      && request.resource.data.keys().hasAll([
+        'siteTitle','siteSubtitle','brandLogo','heroHeading','announcement',
+        'primaryColor','secondaryColor','radius','sections','customQuotes',
+        'customArticles','customGames','customMemoryCards','updatedBy','updatedAt'
+      ])
+      && request.resource.data.siteTitle is string
+      && request.resource.data.siteTitle.size() <= 80
+      && request.resource.data.siteSubtitle is string
+      && request.resource.data.siteSubtitle.size() <= 160
+      && request.resource.data.heroHeading is string
+      && request.resource.data.heroHeading.size() <= 160
+      && request.resource.data.announcement is string
+      && request.resource.data.announcement.size() <= 500
+      && request.resource.data.sections is map
+      && request.resource.data.customQuotes is list
+      && request.resource.data.customQuotes.size() <= 200
+      && request.resource.data.customArticles is list
+      && request.resource.data.customArticles.size() <= 100
+      && request.resource.data.customGames is list
+      && request.resource.data.customGames.size() <= 100
+      && request.resource.data.customMemoryCards is list
+      && request.resource.data.customMemoryCards.size() <= 200
+      && request.resource.data.updatedBy == request.auth.uid
+      && request.resource.data.updatedAt == request.time;
+    }
+
     function validProfile() {
       return request.resource.data.keys().hasOnly([
         'name','username','privacyNoticeVersion','dataStorageAcknowledged',
@@ -49,6 +83,15 @@ service cloud.firestore {
         && request.resource.data.status in ['new','reviewing','referred','closed'];
     }
 
+
+    match /siteConfig/{configId} {
+      // Public clients can read only the published configuration document.
+      allow get: if configId == 'public';
+      allow list: if false;
+      allow create, update: if configId == 'public' && isAdmin() && validPublicSiteConfig();
+      allow delete: if false;
+    }
+
     match /users/{uid} {
       allow create: if isOwner(uid) && validProfile()
         && request.resource.data.createdAt == request.time;
@@ -70,6 +113,39 @@ service cloud.firestore {
       allow get, list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
       allow update: if isAdmin() && validCaseStatus();
       allow delete: if isAdmin();
+
+      match /messages/{messageId} {
+        function parentExists() {
+          return exists(/databases/$(database)/documents/supportCases/$(caseId));
+        }
+        function parentCase() {
+          return get(/databases/$(database)/documents/supportCases/$(caseId)).data;
+        }
+        function canReadConversation() {
+          return signedIn() && parentExists()
+            && (parentCase().ownerUid == request.auth.uid
+              || (isAdmin() && parentCase().shareWithCareTeam == true));
+        }
+
+        allow get, list: if canReadConversation();
+        allow create: if canReadConversation()
+          && request.resource.data.keys().hasOnly(['senderUid','senderRole','message','createdAt'])
+          && request.resource.data.senderUid == request.auth.uid
+          && request.resource.data.message is string
+          && request.resource.data.message.size() >= 1
+          && request.resource.data.message.size() <= 1500
+          && request.resource.data.createdAt == request.time
+          && (
+            (isAdmin()
+              && parentCase().shareWithCareTeam == true
+              && request.resource.data.senderRole == 'team')
+            ||
+            (!isAdmin()
+              && parentCase().ownerUid == request.auth.uid
+              && request.resource.data.senderRole == 'member')
+          );
+        allow update, delete: if false;
+      }
     }
 
     match /adminAuditLogs/{logId} {

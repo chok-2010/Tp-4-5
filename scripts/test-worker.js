@@ -56,7 +56,6 @@ const context = {
 };
 const worker = vm.runInNewContext(moduleSource, context, { filename: 'worker-openai-jai-oon.js' });
 const env = {
-  OPENAI_API_KEY: 'unit-test-not-a-real-key',
   FIREBASE_PROJECT_ID: 'tp-4-5',
   ALLOWED_ORIGIN: 'https://chok-2010.github.io',
   OPENAI_MODEL: 'gpt-6-luna',
@@ -112,6 +111,7 @@ async function parse(response) {
   result = await parse(await call({ action: 'health' }, { token: adminToken }));
   assert.equal(result.status, 200, 'Admin health check should work while chat is disabled.');
   assert.equal(result.body.enabled, false, 'Health check must report disabled AI state.');
+  assert.equal(result.body.configured, false, 'Disabled health check must not require an OpenAI API key.');
 
   result = await parse(await call({
     action: 'chat',
@@ -123,7 +123,7 @@ async function parse(response) {
   result = await parse(await call({
     action: 'chat',
     messages: [{ role: 'user', text: 'hello' }]
-  }, { token: makeToken({ aiConsentVerified: false }), env: { AI_ENABLED: 'true' } }));
+  }, { token: makeToken({ aiConsentVerified: false }), env: { AI_ENABLED: 'true', OPENAI_API_KEY: 'unit-test-not-a-real-key' } }));
   assert.equal(result.status, 403, 'AI chat requires a server-verified consent claim.');
   assert.equal(result.body.error, 'ai_consent_required');
 
@@ -132,7 +132,7 @@ async function parse(response) {
     messages: [{ role: 'user', text: 'hello' }]
   }, {
     token: makeToken({ aiConsentVerified: true }),
-    env: { AI_ENABLED: 'true', AI_USER_RATE_LIMITER: { limit: async () => ({ success: false }) } }
+    env: { AI_ENABLED: 'true', OPENAI_API_KEY: 'unit-test-not-a-real-key', AI_USER_RATE_LIMITER: { limit: async () => ({ success: false }) } }
   }));
   assert.equal(result.status, 429, 'AI chat must stop when the user rate limit is exceeded.');
 

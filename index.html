@@ -8692,7 +8692,7 @@ function syncDrawingToCloud(item) {
 
 async function loadCloudDrawingGallery() {
   const uid = firebaseAuth?.currentUser?.uid;
-  if (!uid || !firestore) { renderDrawingGallery(); return; }
+  if (!uid || !firestore) { renderDrawingGallery(); return false; }
   try {
     const snap = await firestore.collection('users').doc(uid).collection('private').get();
     const remote = [];
@@ -8715,9 +8715,11 @@ async function loadCloudDrawingGallery() {
       }
     }
     renderDrawingGallery();
+    return true;
   } catch (error) {
     console.warn('Drawing gallery load failed:', error?.code || 'read_failed');
     renderDrawingGallery();
+    return false;
   }
 }
 
@@ -9586,7 +9588,8 @@ async function sendAiMessage(presetText = null) {
         ai_rate_limited: 'ส่งข้อความถี่เกินไป กรุณาพักสักครู่แล้วลองใหม่',
         authentication_required: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่',
         rate_limit_not_configured: 'ระบบจำกัดการใช้งานยังตั้งค่าไม่ครบ กรุณาแจ้งผู้ดูแล',
-        safety_check_unavailable: 'ระบบตรวจสอบความปลอดภัยยังไม่พร้อม กรุณาลองใหม่ภายหลัง'
+        ai_consent_required: 'บัญชีนี้ยังไม่มีการยืนยันขั้นตอนความยินยอมสำหรับ AI โดยผู้รับผิดชอบ',
+      safety_check_unavailable: 'ระบบตรวจสอบความปลอดภัยยังไม่พร้อม กรุณาลองใหม่ภายหลัง'
       };
       throw new Error(friendlyErrors[json.error] || `บริการ AI ตอบกลับด้วยสถานะ ${response.status}`);
     }
@@ -9898,8 +9901,9 @@ async function handleLogin() {
 async function exportMyData() {
   try {
     if (firebaseAuth?.currentUser && firestore) {
-      await loadCloudUserData();
-      await loadCloudDrawingGallery();
+      const diaryReady = await loadCloudUserData();
+      const drawingsReady = await loadCloudDrawingGallery();
+      if (!diaryReady || !drawingsReady) throw new Error('cloud_data_unavailable');
     }
     const data = {
       app: 'Jai-Oon',
@@ -9912,11 +9916,11 @@ async function exportMyData() {
     };
     if (firebaseAuth?.currentUser && firestore) {
       const cases = await firestore.collection('supportCases')
-        .where('ownerUid', '==', firebaseAuth.currentUser.uid).orderBy('createdAt', 'desc').limit(100).get();
+        .where('ownerUid', '==', firebaseAuth.currentUser.uid).orderBy('createdAt', 'desc').get();
       for (const caseDoc of cases.docs) {
         const item = { id: caseDoc.id, ...caseDoc.data(), messages: [] };
         const messages = await firestore.collection('supportCases').doc(caseDoc.id)
-          .collection('messages').orderBy('createdAt', 'asc').limit(100).get();
+          .collection('messages').orderBy('createdAt', 'asc').get();
         item.messages = messages.docs.map(messageDoc => ({ id: messageDoc.id, ...messageDoc.data() }));
         data.supportCases.push(item);
       }

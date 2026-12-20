@@ -295,6 +295,10 @@ export default {
       return json({ ok: false, error: "rate_limit_unavailable" }, 503, origin);
     }
 
+    if (body.action === "health" && claims.admin !== true) {
+      return json({ ok: false, error: "admin_only" }, 403, origin);
+    }
+
     const model = String(env.OPENAI_MODEL || DEFAULT_MODEL).trim();
     if (body.action === "health") {
       try {
@@ -323,21 +327,19 @@ export default {
     try { messages = messagesFrom(body); }
     catch (error) { return json({ ok: false, error: error.message || "invalid_messages" }, 400, origin); }
 
-    const userInputs = messages.filter(message => message.role === "user");
+    const userInputs = messages.filter(message => message.role === "user").slice(-4);
     try {
-      // Re-check the recent user turns, not just the latest one, so a previously
-      // blocked message cannot be smuggled back into context on the next request.
-      for (const userMessage of userInputs) {
-        const inputModeration = await moderate(userMessage.content, env.OPENAI_API_KEY);
-        if (!inputModeration) {
-          return json({ ok: false, error: "safety_check_unavailable" }, 503, origin);
-        }
-        if (isUrgent(inputModeration)) {
-          return json({ ok: true, reply: SAFE_URGENT_REPLY, crisis: true, moderated: true }, 200, origin);
-        }
-        if (isUnsafe(inputModeration)) {
-          return json({ ok: true, reply: SAFE_BLOCK_REPLY, crisis: false, moderated: true }, 200, origin);
-        }
+      // Moderate the latest user context in one request to reduce latency and API use.
+      const moderationText = userInputs.map(message => message.content).join("\\n").slice(-8000);
+      const inputModeration = await moderate(moderationText, env.OPENAI_API_KEY);
+      if (!inputModeration) {
+        return json({ ok: false, error: "safety_check_unavailable" }, 503, origin);
+      }
+      if (isUrgent(inputModeration)) {
+        return json({ ok: true, reply: SAFE_URGENT_REPLY, crisis: true, moderated: true }, 200, origin);
+      }
+      if (isUnsafe(inputModeration)) {
+        return json({ ok: true, reply: SAFE_BLOCK_REPLY, crisis: false, moderated: true }, 200, origin);
       }
 
       const topic = TOPICS[body.topicId] || TOPICS.general;

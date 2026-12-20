@@ -9507,6 +9507,7 @@ async function sendAiMessage(presetText = null) {
     if (!response.ok) throw new Error(json.error || `บริการ AI ตอบกลับด้วยสถานะ ${response.status}`);
     const reply = extractAiReply(json);
     if (!reply) throw new Error('Backend เชื่อมต่อได้ แต่ไม่พบข้อความตอบกลับจาก AI');
+    if (json.moderated === true) aiChatHistory = [];
     if (json.crisis === true) document.getElementById('crisisBanner').style.display = 'block';
     document.getElementById('aiTypingRow')?.remove();
     appendChatMsg('bot', reply);

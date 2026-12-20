@@ -79,7 +79,8 @@ service cloud.firestore {
 
     function validCaseStatus() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','updatedAt'])
-        && request.resource.data.status in ['new','reviewing','referred','closed'];
+        && request.resource.data.status in ['new','reviewing','referred','closed']
+        && request.resource.data.updatedAt == request.time;
     }
 
 
@@ -114,7 +115,8 @@ service cloud.firestore {
       allow get, list: if (isAdmin() && resource.data.shareWithCareTeam == true)
         || (signedIn() && resource.data.ownerUid == request.auth.uid);
       allow update: if isAdmin() && resource.data.shareWithCareTeam == true && validCaseStatus();
-      allow delete: if isAdmin() && resource.data.shareWithCareTeam == true;
+      // Retain the case and its subcollection history; use the closed status instead.
+      allow delete: if false;
 
       match /messages/{messageId} {
         function parentExists() {

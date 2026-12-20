@@ -6077,8 +6077,22 @@ async function loadPublicSiteConfig(authUser = null) {
     return true;
   } catch (error) {
     siteConfigCloudReady = false;
+    let isAdmin = false;
+    try {
+      if (authUser) isAdmin = (await authUser.getIdTokenResult(true))?.claims?.admin === true;
+    } catch (_) {}
+    // Never show stale, device-local admin content to a regular visitor when Cloud cannot be read.
+    if (!isAdmin) {
+      siteConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+      applySiteConfig();
+      renderArticles();
+      renderCustomGames();
+      initMemoryGame();
+    }
     console.error('Public site config load:', error?.code || 'read_failed');
-    setCloudStatus('โหลดการตั้งค่าเว็บไซต์ส่วนกลางไม่สำเร็จ — ใช้ค่าที่บันทึกในอุปกรณ์นี้ชั่วคราว', true);
+    setCloudStatus(isAdmin
+      ? 'โหลดการตั้งค่าส่วนกลางไม่สำเร็จ — เก็บฉบับในอุปกรณ์ไว้ แต่ยังเผยแพร่ไม่ได้'
+      : 'โหลดการตั้งค่าส่วนกลางไม่สำเร็จ — แสดงเนื้อหาเริ่มต้นชั่วคราว', true);
     return false;
   }
 }

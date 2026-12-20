@@ -9539,7 +9539,16 @@ async function sendAiMessage(presetText = null) {
     } finally { clearTimeout(timeoutId); }
 
     const json = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(json.error || `บริการ AI ตอบกลับด้วยสถานะ ${response.status}`);
+    if (!response.ok) {
+      const friendlyErrors = {
+        ai_temporarily_disabled: 'ระบบ AI ยังปิดอยู่จนกว่าผู้ดูแลจะอนุมัติประกาศและขั้นตอนความยินยอม',
+        ai_rate_limited: 'ส่งข้อความถี่เกินไป กรุณาพักสักครู่แล้วลองใหม่',
+        authentication_required: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่',
+        rate_limit_not_configured: 'ระบบจำกัดการใช้งานยังตั้งค่าไม่ครบ กรุณาแจ้งผู้ดูแล',
+        safety_check_unavailable: 'ระบบตรวจสอบความปลอดภัยยังไม่พร้อม กรุณาลองใหม่ภายหลัง'
+      };
+      throw new Error(friendlyErrors[json.error] || `บริการ AI ตอบกลับด้วยสถานะ ${response.status}`);
+    }
     const reply = extractAiReply(json);
     if (!reply) throw new Error('Backend เชื่อมต่อได้ แต่ไม่พบข้อความตอบกลับจาก AI');
     if (json.moderated === true) aiChatHistory = [];
@@ -10424,8 +10433,11 @@ async function testAiConnection() {
     const response = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json','Authorization':`Bearer ${idToken}`}, credentials:'omit', body:JSON.stringify({action:'health'}) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error(data.error || `HTTP ${response.status}`);
-    setStatus(`เชื่อมต่อ Backend สำเร็จ${data.model ? ` · โมเดล ${data.model}` : ''}`);
-    showToast('ทดสอบ AI Backend สำเร็จ');
+    const enabledText = data.enabled === true
+      ? 'ระบบแชตเปิดใช้งานแล้ว'
+      : 'ตรวจ Backend ผ่านแล้ว แต่ระบบแชตยังปิดอยู่ (AI_ENABLED=false)';
+    setStatus(`เชื่อมต่อ Backend สำเร็จ · ${enabledText}${data.model ? ` · โมเดล ${data.model}` : ''}`);
+    showToast(data.enabled === true ? 'ทดสอบ AI Backend สำเร็จ' : 'Backend พร้อมตรวจสอบ แต่ยังปิด AI ไว้ตามการตั้งค่าความเป็นส่วนตัว');
   } catch (error) {
     setStatus(`เชื่อมต่อไม่สำเร็จ: ${error.message || 'ตรวจ URL, CORS และการตั้งค่าฝั่งเซิร์ฟเวอร์'}`, true);
   }

@@ -6066,14 +6066,14 @@ async function loadPublicSiteConfig(authUser = null) {
       } catch (_) {}
       if (!isAdmin) siteConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
     }
-    siteConfigCloudReady = true;
+    siteConfigCloudReady = snap.exists;
     applySiteConfig();
     renderArticles();
     renderCustomGames();
     initMemoryGame();
     renderAdminContentLists();
     renderAdminDashboard();
-    setCloudStatus('โหลดการตั้งค่าเว็บไซต์ส่วนกลางแล้ว');
+    setCloudStatus(snap.exists ? 'โหลดการตั้งค่าเว็บไซต์ส่วนกลางแล้ว' : 'ยังไม่มีการเผยแพร่การตั้งค่าส่วนกลาง');
     return true;
   } catch (error) {
     siteConfigCloudReady = false;
@@ -7210,7 +7210,7 @@ const JAR_SPECS = {
     shineLeft: '<path d="M 80,152 C 58,184 54,244 64,296" fill="none" stroke="rgba(255,255,255,0.88)" stroke-width="11" stroke-linecap="round"/><path d="M 52,226 L 72,228 M 50,242 L 72,240" stroke="rgba(255,255,255,0.68)" stroke-width="2.2" stroke-linecap="round"/>',
     shineRight: '<path d="M 246,164 C 264,198 266,254 252,298" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="5.5" stroke-linecap="round"/><path d="M 268,226 L 248,228 M 270,242 L 248,240" stroke="rgba(255,255,255,0.62)" stroke-width="2.2" stroke-linecap="round"/>',
     baseGlint: '<path d="M 96,342 Q 160,355 224,342" fill="none" stroke="rgba(255,255,255,0.84)" stroke-width="5.5" stroke-linecap="round"/>',
-    accent: '<path d="M 118,95 Q 160,106 202,95" fill="none" stroke="#F49EBC" stroke-width="6" stroke-linecap="round"/><g class="jar-charm-sway"><circle cx="160" cy="109" r="8.5" fill="url(#jarGoldCharm)" stroke="#C88D2E" stroke-width="1.5"/><path d="M 153,110 Q 160,113 167,110" fill="none" stroke="#B67B20" stroke-width="1.4"/><circle cx="160" cy="112" r="1.8" fill="#A06818"/></g>'
+    accent: '<path d="M 118,95 Q 160,106 202,95" fill="none" stroke="#F49EBC" stroke-width="6" stroke-linecap="round"/><g class="jar-charm-sway"><circle cx="160" cy="109" r="8.5" fill="url(#jarGoldCharmFront)" stroke="#C88D2E" stroke-width="1.5"/><path d="M 153,110 Q 160,113 167,110" fill="none" stroke="#B67B20" stroke-width="1.4"/><circle cx="160" cy="112" r="1.8" fill="#A06818"/></g>'
   },
   moon: {
     name: 'ขวดเสี้ยวจันทร์', shortName: 'เสี้ยวจันทร์', stopper: 'pearl',
@@ -7222,7 +7222,7 @@ const JAR_SPECS = {
       [[268, 228], [266, 284], [222, 328], [160, 328]]
     ]),
     // Gleaming golden celestial crescent cradle behind & beneath the glass globe!
-    backDecor: '<path d="M 46,238 C 46,308 100,356 160,356 C 220,356 274,308 274,238 C 258,288 214,326 160,326 C 106,326 62,288 46,238 Z" fill="url(#jarGoldCharm)" stroke="#C68E32" stroke-width="2" stroke-linejoin="round"/><path d="M 118,354 L 202,354 Q 190,342 160,342 Q 130,342 118,354 Z" fill="url(#jarGoldCharm)" stroke="#C68E32" stroke-width="1.6"/>',
+    backDecor: '<path d="M 46,238 C 46,308 100,356 160,356 C 220,356 274,308 274,238 C 258,288 214,326 160,326 C 106,326 62,288 46,238 Z" fill="url(#jarGoldCharmFront)" stroke="#C68E32" stroke-width="2" stroke-linejoin="round"/><path d="M 118,354 L 202,354 Q 190,342 160,342 Q 130,342 118,354 Z" fill="url(#jarGoldCharmFront)" stroke="#C68E32" stroke-width="1.6"/>',
     shineLeft: '<path d="M 96,142 C 66,168 58,214 68,258" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="11" stroke-linecap="round"/>',
     shineRight: '<path d="M 240,156 C 260,188 262,234 248,272" fill="none" stroke="rgba(255,255,255,0.52)" stroke-width="5" stroke-linecap="round"/>',
     baseGlint: '<path d="M 52,254 C 66,306 108,342 160,342 C 212,342 254,306 268,254" fill="none" stroke="rgba(255,246,205,0.72)" stroke-width="3" stroke-linecap="round"/>',
@@ -7291,7 +7291,7 @@ function buildStopperMarkup(sp, rimStroke) {
   if (sp.stopper === 'pearl') {
     const cy = sp.neckTop - 22;
     return `
-      <rect x="${160 - corkBotW/2}" y="${sp.neckTop - 4}" width="${corkBotW}" height="17" rx="5" fill="url(#jarGoldCharm)" stroke="#C68E32" stroke-width="1.3"/>
+      <rect x="${160 - corkBotW/2}" y="${sp.neckTop - 4}" width="${corkBotW}" height="17" rx="5" fill="url(#jarGoldCharmFront)" stroke="#C68E32" stroke-width="1.3"/>
       <circle cx="160" cy="${cy}" r="19" fill="url(#jarPearlStopper)" stroke="rgba(220,175,196,0.8)" stroke-width="1.6"/>
       <ellipse cx="153" cy="${cy - 7}" rx="6.5" ry="4" transform="rotate(-28 153 ${cy - 7})" fill="rgba(255,255,255,0.92)"/>`;
   }
@@ -7299,7 +7299,7 @@ function buildStopperMarkup(sp, rimStroke) {
     const cy = sp.neckTop - 24;
     return `
       <rect x="${160 - corkBotW/2}" y="${sp.neckTop - 4}" width="${corkBotW}" height="17" rx="5" fill="url(#jarCorkGrad)" stroke="rgba(116,74,40,0.55)" stroke-width="1.4"/>
-      <path d="M 160,${cy - 21} L 166.5,${cy - 6} L 182,${cy - 4} L 170.5,${cy + 6.5} L 173.5,${cy + 22} L 160,${cy + 14} L 146.5,${cy + 22} L 149.5,${cy + 6.5} L 138,${cy - 4} L 153.5,${cy - 6} Z" fill="url(#jarGoldCharm)" stroke="#C68E32" stroke-width="1.5" stroke-linejoin="round"/>
+      <path d="M 160,${cy - 21} L 166.5,${cy - 6} L 182,${cy - 4} L 170.5,${cy + 6.5} L 173.5,${cy + 22} L 160,${cy + 14} L 146.5,${cy + 22} L 149.5,${cy + 6.5} L 138,${cy - 4} L 153.5,${cy - 6} Z" fill="url(#jarGoldCharmFront)" stroke="#C68E32" stroke-width="1.5" stroke-linejoin="round"/>
       <circle cx="156" cy="${cy - 4}" r="3.5" fill="rgba(255,255,245,0.75)"/>`;
   }
   if (sp.stopper === 'woodcap') {
@@ -7419,7 +7419,7 @@ function buildJarGlassSVGs(shapeKey) {
         <stop offset="85%" stop-color="#F4C7DA"/>
         <stop offset="100%" stop-color="#D99DB8"/>
       </radialGradient>
-      <linearGradient id="jarGoldCharm" x1="0%" y1="0%" x2="100%" y2="100%">
+      <linearGradient id="jarGoldCharmFront" x1="0%" y1="0%" x2="100%" y2="100%">
         <stop offset="0%" stop-color="#FFF5C4"/>
         <stop offset="45%" stop-color="#F6CE6E"/>
         <stop offset="100%" stop-color="#D49838"/>

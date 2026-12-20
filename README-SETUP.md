@@ -53,9 +53,17 @@ firebase deploy --project tp-4-5 --only firestore:rules,firestore:indexes
 5. ตั้งชื่อ binding เป็น `AI_USER_RATE_LIMITER`, เลือก Namespace ID เป็นเลขจำนวนเต็มที่ยังไม่ใช้ในบัญชีของคุณ และกำหนด 5 requests ต่อ 60 วินาที
 6. Worker จะใช้ Firebase UID ที่ตรวจสอบแล้วเป็น key; ไม่ใช้ IP ร่วมของโรงเรียน/เครือข่ายเป็นตัวจำกัดบัญชี
 7. บันทึก URL Worker ในหลังบ้าน → AI แล้วกดทดสอบขณะล็อกอินเป็นผู้ดูแล
-6. ผู้ใช้ต้องล็อกอินก่อนใช้ AI; Worker ตรวจ Firebase ID Token และปฏิเสธคำขอที่ไม่มี Token หรือไม่ผ่าน Rate Limit
+8. ผู้ใช้ต้องล็อกอินก่อนใช้ AI; Worker ตรวจ Firebase ID Token และปฏิเสธคำขอที่ไม่มี Token หรือไม่ผ่าน Rate Limit
 
 **ข้อจำกัด:** Cloudflare Rate Limiting เป็นการจำกัดโดยประมาณแยกตาม Edge Location ไม่ใช่ระบบคิดค่าใช้จ่ายแบบยอดรวมรายเดือน และไม่รับประกันว่าจะหยุดค่าใช้จ่าย OpenAI ได้ที่ 50 บาทพอดี ต้องเฝ้าดู Usage/Billing ของ OpenAI และปิด AI Backend เมื่อไม่ต้องการให้เกิดค่าใช้จ่ายเพิ่ม
+
+**ตัวเลือก Deploy ด้วย Wrangler (ใช้ไฟล์ที่เตรียมไว้ใน Repository)**
+1. เปิดไฟล์ `wrangler.jsonc` แล้วเปลี่ยนค่า `namespace_id` ให้เป็นเลขจำนวนเต็มที่ไม่ซ้ำกับ Rate Limit namespace อื่นในบัญชี Cloudflare ของคุณ
+2. เปิด PowerShell ในโฟลเดอร์ Repository แล้วติดตั้ง Wrangler: `npm install --save-dev wrangler`
+3. ล็อกอินและ Deploy: `npx wrangler login` แล้ว `npx wrangler deploy`
+4. ตั้ง API Key แบบ Secret: `npx wrangler secret put OPENAI_API_KEY` แล้วกรอกค่าใน prompt ที่ Wrangler เปิดให้ ห้ามวาง API Key ในไฟล์หรือ GitHub
+5. หลัง Deploy ตรวจให้แน่ใจว่า URL Worker ที่ได้ถูกบันทึกในหน้า Admin → AI
+
 
 ## 7. สิ่งที่ตัดออกเพื่อไม่ให้ต้องใช้ Blaze
 - ไม่ต้อง Deploy โฟลเดอร์ `functions/`

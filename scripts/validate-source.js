@@ -38,12 +38,19 @@ assert(worker.includes('verifyFirebaseIdToken'), 'Worker must verify Firebase ID
 assert(worker.includes('AI_USER_RATE_LIMITER'), 'Worker must enforce the configured rate-limit binding.');
 assert(!worker.includes('body.systemInstruction'), 'Worker must not accept client-supplied system instructions.');
 assert(worker.includes('store: false'), 'OpenAI Responses must use store:false.');
+assert(worker.includes('claims.aiConsentVerified !== true'), 'AI chat must require a server-verified consent claim.');
+assert(worker.includes('env.AI_ENABLED !== "true"'), 'AI chat must be disabled by default.');
+const wrangler = JSON.parse(read('wrangler.jsonc'));
+assert(wrangler.vars && wrangler.vars.AI_ENABLED === 'false', 'Wrangler config must keep AI disabled by default.');
+assert(wrangler.ratelimits && wrangler.ratelimits.some(binding => binding.name === 'AI_USER_RATE_LIMITER'), 'Missing per-user rate-limit binding.');
 console.log('✓ AI Worker syntax and security guards');
 
 const rules = read('firestore.rules');
 assert(rules.includes('match /siteConfig/{configId}'), 'Missing public config rules.');
 assert(rules.includes('match /messages/{messageId}'), 'Missing support conversation rules.');
 assert(rules.includes('allow update, delete: if false;'), 'Support messages must be append-only.');
+assert(rules.includes('resource.data.shareWithCareTeam == true'), 'Admin access must be limited to cases explicitly shared with the care team.');
+assert(rules.includes('request.resource.data.updatedAt == request.time'), 'Case updates must use server timestamps.');
 assert(rules.includes('function isAdmin()'), 'Missing admin claim check.');
 console.log('✓ Firestore rules contain required access boundaries');
 

@@ -13,7 +13,7 @@
 const OPENAI_BASE = "https://api.openai.com/v1";
 const DEFAULT_MODEL = "gpt-6-luna";
 const FIREBASE_JWKS_URL = "https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com";
-const MAX_BODY_BYTES = 24000;
+const MAX_BODY_BYTES = 32000;
 const MAX_MESSAGE_CHARS = 2000;
 const MAX_TOTAL_CHARS = 12000;
 const MAX_OUTPUT_TOKENS = 350;
@@ -317,17 +317,21 @@ export default {
     try { messages = messagesFrom(body); }
     catch (error) { return json({ ok: false, error: error.message || "invalid_messages" }, 400, origin); }
 
-    const latestUserMessage = messages.slice().reverse().find(message => message.role === "user").content;
+    const userInputs = messages.filter(message => message.role === "user");
     try {
-      const inputModeration = await moderate(latestUserMessage, env.OPENAI_API_KEY);
-      if (!inputModeration) {
-        return json({ ok: false, error: "safety_check_unavailable" }, 503, origin);
-      }
-      if (isUrgent(inputModeration)) {
-        return json({ ok: true, reply: SAFE_URGENT_REPLY, crisis: true, moderated: true }, 200, origin);
-      }
-      if (isUnsafe(inputModeration)) {
-        return json({ ok: true, reply: SAFE_BLOCK_REPLY, crisis: false, moderated: true }, 200, origin);
+      // Re-check the recent user turns, not just the latest one, so a previously
+      // blocked message cannot be smuggled back into context on the next request.
+      for (const userMessage of userInputs) {
+        const inputModeration = await moderate(userMessage.content, env.OPENAI_API_KEY);
+        if (!inputModeration) {
+          return json({ ok: false, error: "safety_check_unavailable" }, 503, origin);
+        }
+        if (isUrgent(inputModeration)) {
+          return json({ ok: true, reply: SAFE_URGENT_REPLY, crisis: true, moderated: true }, 200, origin);
+        }
+        if (isUnsafe(inputModeration)) {
+          return json({ ok: true, reply: SAFE_BLOCK_REPLY, crisis: false, moderated: true }, 200, origin);
+        }
       }
 
       const topic = TOPICS[body.topicId] || TOPICS.general;

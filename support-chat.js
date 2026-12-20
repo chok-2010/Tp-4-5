@@ -125,7 +125,16 @@
       el('memberSupportCaseStatus').textContent = 'สถานะ: ' +
         (typeof statusLabel === 'function' ? statusLabel(data.status) : 'รับเรื่องแล้ว') +
         ' · ' + safeText(data.summary || data.category || '');
-      el('memberSupportReply').value = '';
+      const replyInput = el('memberSupportReply');
+      const replyButton = document.querySelector('#memberSupportCaseModal button[onclick="sendMemberSupportReply()"]');
+      const isClosed = data.status === 'closed';
+      replyInput.value = '';
+      replyInput.disabled = isClosed;
+      replyInput.placeholder = isClosed ? 'เคสนี้ปิดแล้ว หากต้องการความช่วยเหลือเพิ่มเติมให้ส่งคำขอใหม่' : 'พิมพ์ข้อความที่ต้องการแจ้งทีมดูแล';
+      if (replyButton) {
+        replyButton.disabled = isClosed;
+        replyButton.textContent = isClosed ? 'เคสนี้ปิดแล้ว' : 'ส่งข้อความ';
+      }
       openModal('memberSupportCaseModal');
       await loadSupportThread(caseId, 'memberSupportThread');
     } catch (error) {
@@ -137,6 +146,7 @@
   window.sendMemberSupportReply = async function () {
     const caseId = window.activeMemberSupportCaseId;
     const input = el('memberSupportReply');
+    if (input && input.disabled) return showToast('เคสนี้ปิดแล้ว ไม่สามารถส่งข้อความเพิ่มเติมได้');
     const message = safeText(input && input.value).trim();
     if (!caseId || !firebaseAuth || !firebaseAuth.currentUser || !message) {
       showToast('กรุณาพิมพ์ข้อความก่อนส่ง');
@@ -166,9 +176,24 @@
     }
   };
 
+  window.syncAdminReplyAvailability = function () {
+    const closed = el('adminCaseStatusSelect')?.value === 'closed';
+    const input = el('adminCaseReply');
+    const button = document.querySelector('#adminCaseModal button[onclick="sendAdminCaseReply()"]');
+    if (input) {
+      input.disabled = closed;
+      input.placeholder = closed ? 'เคสนี้ปิดแล้ว เปลี่ยนสถานะก่อนจึงจะตอบกลับได้' : 'พิมพ์ข้อความตอบกลับที่เหมาะสม';
+    }
+    if (button) {
+      button.disabled = closed;
+      button.textContent = closed ? 'เคสนี้ปิดแล้ว' : 'ส่งคำตอบถึงสมาชิก';
+    }
+  };
+
   window.sendAdminCaseReply = async function () {
     const caseId = window.activeAdminCaseId;
     const input = el('adminCaseReply');
+    if (el('adminCaseStatusSelect')?.value === 'closed') return showToast('เปลี่ยนสถานะเคสก่อนจึงจะตอบกลับได้');
     const message = safeText(input && input.value).trim();
     if (!caseId || !message) {
       showToast('กรุณาพิมพ์ข้อความตอบกลับก่อน');
@@ -206,10 +231,12 @@
   const originalOpenAdminCase = window.openAdminCase;
   if (typeof originalOpenAdminCase === 'function') {
     window.openAdminCase = async function (caseId) {
+      window.activeAdminCaseId = null;
       await originalOpenAdminCase.call(window, caseId);
-      if (window.activeAdminCaseId) {
+      if (window.activeAdminCaseId === caseId) {
         const reply = el('adminCaseReply');
         if (reply) reply.value = '';
+        window.syncAdminReplyAvailability();
         await loadSupportThread(window.activeAdminCaseId, 'adminCaseThread');
       }
     };

@@ -280,6 +280,9 @@ export default {
     if (body.action === "chat" && env.AI_ENABLED !== "true") {
       return json({ ok: false, error: "ai_temporarily_disabled" }, 503, origin);
     }
+    if (body.action === "chat" && claims.aiConsentVerified !== true) {
+      return json({ ok: false, error: "ai_consent_required" }, 403, origin);
+    }
     if (body.action !== "chat" && body.action !== "health") {
       return json({ ok: false, error: "unsupported_action" }, 400, origin);
     }

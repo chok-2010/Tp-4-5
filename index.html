@@ -6093,7 +6093,7 @@ function saveConfig() {
     return Promise.resolve(false);
   }
   const payload = buildPublicSiteConfig();
-  if (JSON.stringify(payload).length > 850000) {
+  if (new TextEncoder().encode(JSON.stringify(payload)).byteLength > 750000) {
     showToast('การตั้งค่ามีขนาดใหญ่เกินไปสำหรับ Firestore กรุณาลดขนาดรูปภาพหรือใช้ URL รูปแทน');
     return Promise.resolve(false);
   }
@@ -6976,6 +6976,10 @@ async function wipeAllSessionData() {
     ? 'ลบประวัติอารมณ์ ผลแบบสำรวจ และข้อความในขวดของบัญชีนี้จากทั้ง Cloud และอุปกรณ์นี้ใช่ไหม? การลบนี้ย้อนกลับไม่ได้'
     : 'ลบประวัติอารมณ์ ผลแบบสำรวจ และข้อความในขวดที่เก็บในอุปกรณ์นี้ใช่ไหม?';
   if (!confirm(question)) return;
+  if (user && !firestore) {
+    showToast('ยังเชื่อม Cloud ไม่ได้ จึงไม่สามารถยืนยันการลบข้อมูลส่วนตัวได้');
+    return;
+  }
   if (user && firestore) {
     cloudUserDataReady = false;
     try {
@@ -9826,6 +9830,7 @@ async function exportMyData() {
   try {
     if (firebaseAuth?.currentUser && firestore) {
       await loadCloudUserData();
+      await loadCloudDrawingGallery();
     }
     const data = {
       app: 'Jai-Oon',

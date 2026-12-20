@@ -38,7 +38,7 @@
 9. เข้าหลังบ้านด้วยบัญชีผู้ดูแล แล้วกด “เผยแพร่เว็บไซต์” เพื่อสร้าง/อัปเดต `siteConfig/public` ให้ผู้ใช้อุปกรณ์อื่นเห็นเนื้อหาเดียวกัน
 
 ## ตั้งค่า Cloudflare Worker
-- Secret: `OPENAI_API_KEY` = API Key ของ OpenAI Project ที่ได้รับอนุญาต
+- Secret: `OPENAI_API_KEY` = API Key ของ OpenAI Project ที่ได้รับอนุญาต (ต้องตั้งเมื่อจะเปิด AI เท่านั้น; ขณะ `AI_ENABLED=false` ยังไม่ต้องมี Key)
 - Variable: `FIREBASE_PROJECT_ID` = `tp-4-5`
 - Variable: `ALLOWED_ORIGIN` = `https://chok-2010.github.io`
 - Variable: `OPENAI_MODEL` = `gpt-6-luna`

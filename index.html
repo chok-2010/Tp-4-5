@@ -4026,7 +4026,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
               </g>
 
               <!-- Live Custom Boat Model Container -->
-              <g id="pierBoatSlot" transform="translate(270, 22)"></g>
+              <g id="pierBoatSlot" transform="translate(270, 48)"></g>
 
               <!-- Subtle Paper Texture -->
               <rect width="760" height="215" filter="url(#softPaperNoise)" pointer-events="none"/>
@@ -6619,7 +6619,11 @@ function updateBoatPreview() {
   const bName = document.getElementById('boatNameInput').value.trim() || 'สายลม';
   const slot = document.getElementById('pierBoatSlot');
   if (slot) {
-    slot.innerHTML = `<g transform="scale(1.18)">${buildBoatSVG(selectedBoatModel, bName, selectedHullColor, { showName: true, uid: 'pier' })}</g>`;
+    // Keep the preview boat at its natural 240x144 size so it stays centered
+    // inside the 760px pier illustration instead of expanding to the full SVG.
+    const boatSvg = buildBoatSVG(selectedBoatModel, bName, selectedHullColor, { showName: true, uid: 'pier' })
+      .replace('width="100%" height="100%"', 'width="240" height="144"');
+    slot.innerHTML = boatSvg;
   }
 }
 

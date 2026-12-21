@@ -3477,6 +3477,66 @@ footer.jai-oon-footer{margin:28px auto 18px;max-width:1160px;padding:22px 24px;b
     font-size: 0.69rem;
   }
 }
+
+/* Enhanced boat boarding showcase: centered, larger and jewel-toned */
+#view-assess .pier-scene-frame {
+  height: clamp(245px, 31vw, 285px);
+  border-radius: 26px;
+  border-width: 5px;
+  background: linear-gradient(155deg, #D9EFF5 0%, #FFF0D9 48%, #9CCAD5 100%);
+  box-shadow: 0 10px 0 var(--shadow-solid), 0 18px 36px rgba(69, 102, 120, .14);
+}
+#view-assess .pier-scene-frame::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgba(255,255,255,.48);
+  border-radius: 17px;
+  pointer-events: none;
+}
+#view-assess .boat-style-grid {
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 12px;
+}
+#view-assess .boat-style-btn {
+  min-height: 112px;
+  background: linear-gradient(155deg, var(--surface-solid), color-mix(in srgb, var(--primary-soft) 28%, var(--surface-solid)));
+  border-radius: 20px;
+  border-width: 1.5px;
+  box-shadow: 0 5px 0 var(--shadow-solid), 0 9px 18px rgba(70, 55, 45, .07);
+}
+#view-assess .boat-style-btn .boat-thumb {
+  width: 100px;
+  height: 62px;
+  filter: drop-shadow(0 5px 4px rgba(49, 56, 62, .16));
+}
+#view-assess .boat-style-btn.active {
+  border-color: var(--primary);
+  background: linear-gradient(145deg, var(--primary-soft), var(--surface-solid));
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--primary) 55%, var(--shadow-solid)), 0 12px 22px rgba(200, 105, 145, .16);
+}
+#view-assess .hull-color-row {
+  gap: 13px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-solid) 78%, transparent);
+  border: 1px solid var(--border);
+}
+#view-assess .hull-swatch {
+  width: 38px;
+  height: 38px;
+  box-shadow: inset 0 2px 5px rgba(255,255,255,.42), 0 3px 8px rgba(50,40,35,.12);
+  cursor: pointer;
+}
+#view-assess .hull-swatch.active {
+  outline-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-soft), inset 0 2px 5px rgba(255,255,255,.42);
+}
+@media (max-width: 600px) {
+  #view-assess .pier-scene-frame { height: 230px; }
+  #view-assess .boat-style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-assess .boat-style-btn { min-height: 102px; }
+}
 </style>
 <style id="jaioon-quality-pass">
 html { scroll-behavior: smooth; scroll-padding-top: 84px; }
@@ -3964,7 +4024,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
               </g>
 
               <!-- Live Custom Boat Model Container -->
-              <g id="pierBoatSlot" transform="translate(275, 58)"></g>
+              <g id="pierBoatSlot" transform="translate(238, 30)"></g>
 
               <!-- Subtle Paper Texture -->
               <rect width="760" height="215" filter="url(#softPaperNoise)" pointer-events="none"/>
@@ -5614,7 +5674,12 @@ const BOAT_HULL_COLORS = [
   { name: 'เขียวใบสน',  hex: '#6E9C84', shade: '#4F7762', accent: '#A8CEBA' },
   { name: 'ฟ้าหม่น',    hex: '#6C94B2', shade: '#4D708B', accent: '#A8C6DC' },
   { name: 'ดินเผา',     hex: '#CF7E68', shade: '#A35A46', accent: '#EBB09E' },
-  { name: 'ครีมกระดาษ', hex: '#DFCFAF', shade: '#B8A482', accent: '#F7EFE0' }
+  { name: 'ครีมกระดาษ', hex: '#DFCFAF', shade: '#B8A482', accent: '#F7EFE0' },
+  { name: 'ลาเวนเดอร์', hex: '#9B8BC8', shade: '#6E609B', accent: '#D9D0F4' },
+  { name: 'ชมพูกุหลาบ', hex: '#D982A5', shade: '#A65378', accent: '#F5C5D8' },
+  { name: 'ฟ้าอัญมณี',  hex: '#398DA8', shade: '#236078', accent: '#A8E0EE' },
+  { name: 'เขียวหยก',   hex: '#65A99A', shade: '#3F766C', accent: '#C0E9D9' },
+  { name: 'ม่วงราตรี',  hex: '#665C91', shade: '#40385F', accent: '#C4B9F0' }
 ];
 
 const RANDOM_BOAT_NAMES = [
@@ -6552,7 +6617,7 @@ function updateBoatPreview() {
   const bName = document.getElementById('boatNameInput').value.trim() || 'สายลม';
   const slot = document.getElementById('pierBoatSlot');
   if (slot) {
-    slot.innerHTML = `<g transform="scale(0.95)">${buildBoatSVG(selectedBoatModel, bName, selectedHullColor, { showName: true, uid: 'pier' })}</g>`;
+    slot.innerHTML = `<g transform="scale(1.18)">${buildBoatSVG(selectedBoatModel, bName, selectedHullColor, { showName: true, uid: 'pier' })}</g>`;
   }
 }
 

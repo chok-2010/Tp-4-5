@@ -3432,6 +3432,51 @@ footer.jai-oon-footer{margin:28px auto 18px;max-width:1160px;padding:22px 24px;b
 .admin-private-boundary{padding:12px;border-radius:12px;background:var(--butter);font-size:.8rem;margin:12px 0}
 @media(max-width:760px){.support-layout{grid-template-columns:1fr}.admin-case-detail-grid{grid-template-columns:1fr}}
 
+
+/* Floating bottom navigation for tablets and desktop */
+@media (min-width: 601px) {
+  .nav-links { display: none !important; }
+  .mobile-nav {
+    display: flex !important;
+    position: fixed;
+    left: 50%;
+    right: auto;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: min(900px, calc(100vw - 40px));
+    justify-content: center;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border-radius: 999px;
+    z-index: 1000;
+  }
+  .mobile-nav button {
+    flex: 0 1 auto;
+    min-width: 76px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    gap: 2px;
+  }
+  .mobile-nav button span.m-ico { font-size: 1.08rem; }
+  body { padding-bottom: 104px; }
+}
+@media (min-width: 601px) and (max-width: 760px) {
+  .mobile-nav {
+    width: calc(100vw - 28px);
+    max-width: 700px;
+    gap: 2px;
+    padding: 7px 8px;
+  }
+  .mobile-nav button {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 6px 5px;
+    font-size: 0.69rem;
+  }
+}
 </style>
 <style id="jaioon-quality-pass">
 html { scroll-behavior: smooth; scroll-padding-top: 84px; }

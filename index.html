@@ -3961,13 +3961,19 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
             <svg class="scene-svg" viewBox="0 0 760 215" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <linearGradient id="pierSkyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#9CC6D8"/>
-                  <stop offset="58%" stop-color="#F5DCCB"/>
-                  <stop offset="100%" stop-color="#F8E9D6"/>
+                  <stop offset="0%" stop-color="#789FB9"/>
+                  <stop offset="38%" stop-color="#D4B8B2"/>
+                  <stop offset="72%" stop-color="#F4D7BE"/>
+                  <stop offset="100%" stop-color="#F8E8D5"/>
                 </linearGradient>
                 <linearGradient id="pierWaterGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#78AFC0"/>
-                  <stop offset="100%" stop-color="#356F89"/>
+                  <stop offset="0%" stop-color="#6399AC"/>
+                  <stop offset="48%" stop-color="#39768D"/>
+                  <stop offset="100%" stop-color="#244F69"/>
+                </linearGradient>
+                <linearGradient id="pierHorizonGlow" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#FFE7C5" stop-opacity=".78"/>
+                  <stop offset="100%" stop-color="#FFE7C5" stop-opacity="0"/>
                 </linearGradient>
                 <linearGradient id="pierDockWood" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0%" stop-color="#D9AE83"/>
@@ -3987,11 +3993,13 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
                 </filter>
               </defs>
 
-              <!-- A quiet golden-hour lake -->
+              <!-- Layered sunset sky -->
               <rect width="760" height="215" fill="url(#pierSkyGrad)"/>
-              <circle cx="622" cy="62" r="62" fill="url(#pierSunGlow)"/>
-              <circle cx="622" cy="62" r="25" fill="#FFF0C5"/>
-              <circle cx="622" cy="62" r="19" fill="#FFE6AE"/>
+              <rect y="92" width="760" height="66" fill="url(#pierHorizonGlow)"/>
+              <circle cx="622" cy="66" r="76" fill="url(#pierSunGlow)"/>
+              <circle cx="622" cy="66" r="29" fill="#FFF2D5" opacity=".96"/>
+              <circle cx="622" cy="66" r="22" fill="#FFE4B5"/>
+              <path d="M0 100Q110 77 220 100T440 95T760 91" fill="none" stroke="#FFF4E5" stroke-width="1.5" opacity=".34"/>
 
               <!-- Soft clouds -->
               <g fill="#FFF9F0" opacity=".9">
@@ -4000,16 +4008,18 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
                 <path d="M680 91c4-8 16-9 22-3 7-8 19-5 22 4 7 0 10 5 7 9h-55c-4-4-2-8 4-10Z" opacity=".62"/>
               </g>
 
-              <!-- Layered distant hills -->
-              <path d="M0 128Q90 91 180 113T355 111T535 108T760 118V145H0Z" fill="#9BB9B0" opacity=".82"/>
-              <path d="M0 135Q115 105 226 125T442 119T620 123T760 116V151H0Z" fill="#789F94" opacity=".88"/>
-              <path d="M0 143Q130 122 255 139T500 132T760 137V154H0Z" fill="#648D83"/>
+              <!-- Atmospheric mountain silhouettes -->
+              <path d="M0 132L78 91 133 117 206 78 278 121 350 88 427 123 510 84 585 119 662 87 760 125V153H0Z" fill="#91AEB0" opacity=".8"/>
+              <path d="M0 139Q90 105 180 127T355 119T535 121T760 112V157H0Z" fill="#789B91" opacity=".9"/>
+              <path d="M0 147Q130 119 255 141T500 132T760 137V160H0Z" fill="#557F79"/>
+              <path d="M206 78l-20 23 20-9 20 14Z M510 84l-22 23 22-10 18 14Z" fill="#E6E1D4" opacity=".7"/>
 
-              <!-- Water and delicate reflections -->
+              <!-- Deep lake with sunset reflections -->
               <rect y="139" width="760" height="76" fill="url(#pierWaterGrad)"/>
-              <path d="M570 143h105M588 151h75M600 160h54M611 169h38" stroke="#FFEBC2" stroke-width="3" stroke-linecap="round" opacity=".55"/>
-              <path d="M28 158q50-5 100 0t100 0m80 8q54-5 108 0t108 0m-80 20q44-4 88 0t88 0" fill="none" stroke="#D8F0EE" stroke-width="1.7" opacity=".36"/>
-              <path d="M0 190q75-5 150 0t150 0t150 0t150 0t160 0" fill="none" stroke="#B9E0E2" stroke-width="1.2" opacity=".28"/>
+              <path d="M565 142q55-4 112 0M583 150q42-3 82 0M600 159q34-2 65 0M611 168q25-2 48 0" fill="none" stroke="#FFE8C4" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+              <path d="M25 153q48-5 96 0t96 0m70 9q50-4 100 0t100 0M70 180q34-3 68 0m355-2q38-4 76 0t76 0" fill="none" stroke="#C8E7E8" stroke-width="1.8" opacity=".42"/>
+              <path d="M0 194q75-5 150 0t150 0t150 0t150 0t160 0" fill="none" stroke="#B9E0E2" stroke-width="1.4" opacity=".34"/>
+              <path d="M330 145q52-4 104 0t104 0" fill="none" stroke="#FBE6CA" stroke-width="2" opacity=".28"/>
 
               <!-- Wooden landing and mooring rope -->
               <g stroke="#674936" stroke-linecap="round" stroke-linejoin="round">
@@ -4035,7 +4045,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
               <!-- Boat shadow on the water -->
               <ellipse cx="382" cy="177" rx="126" ry="8" fill="#214F63" opacity=".22" filter="url(#boatDropShadow)"/>
               <!-- Live custom boat, above all background layers -->
-              <g id="pierBoatSlot" transform="translate(248, 30)"></g>
+              <g id="pierBoatSlot" transform="translate(232, 20)"></g>
             </svg>          </div>
 
           <h2 style="margin-bottom:4px;">ก่อนออกเรือ</h2>
@@ -6627,7 +6637,7 @@ function updateBoatPreview() {
     // Keep the preview boat at its natural 240x144 size so it stays centered
     // inside the 760px pier illustration instead of expanding to the full SVG.
     const boatSvg = buildBoatSVG(selectedBoatModel, bName, selectedHullColor, { showName: true, uid: 'pier' })
-      .replace('width="100%" height="100%"', 'width="276" height="166"');
+      .replace('width="100%" height="100%"', 'width="296" height="178"');
     slot.innerHTML = boatSvg;
   }
 }

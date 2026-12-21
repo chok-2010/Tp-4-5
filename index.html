@@ -4262,10 +4262,10 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
             <div id="domainBarsContainer"></div>
           </div>
 
-          <!-- Self-care Checklist -->
           <div style="margin:18px 0;">
-            <h4 style="margin-bottom:10px;">แนวทางดูแลใจเล็กๆ ที่ลองเริ่มทำได้วันนี้</h4>
-            <div id="resultAdviceList" style="display:grid;gap:8px;"></div>
+            <h4 style="margin-bottom:10px;">สิ่งที่แนะนำให้ลองทำตอนนี้</h4>
+            <p style="color:var(--text-muted);font-size:.9rem;margin:0 0 10px;">คำแนะนำอิงจากด้านที่เด่นที่สุดในคำตอบ แสดงเป็นขั้นตอนให้ทำตามได้ ไม่ใช่รายการให้ติ๊ก</p>
+            <div id="resultAdviceList" style="display:grid;gap:10px;"></div>
           </div>
 
           <div class="card" style="margin:18px 0;background:var(--butter);border:2px dashed var(--secondary);">
@@ -4275,23 +4275,11 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
             <button class="btn btn-primary" id="resultNextButton" onclick="goToRecommendedSupport()">ไปทำกิจกรรมที่แนะนำ →</button>
           </div>
 
-          <!-- Help Channels + Copy Starter -->
           <div class="help-box">
-            <h4>ช่องทางขอความช่วยเหลือที่เป็นมิตรและเป็นความลับ</h4>
-            <p style="font-size:0.88rem;color:var(--text-muted);margin:4px 0 10px;">
-              • <strong>สายด่วนสุขภาพจิต 1323</strong> (ฟรี 24 ชม.) &nbsp;|&nbsp;
-              • <strong>สะมาริตันส์แห่งประเทศไทย: 02-113-6789</strong> &nbsp;|&nbsp;
-              • <strong>ห้องแนะแนวประจำโรงเรียน</strong>
-            </p>
-            <div style="font-size:0.85rem;font-weight:600;margin-top:8px;">หากไม่รู้จะเริ่มคุยกับครูแนะแนวหรือที่บ้านยังไง กดคัดลอกประโยคนี้ไปใช้ได้เลย:</div>
-            <div class="starter-chip">
-              <span id="starterMsg1">"ช่วงนี้หนู/ผมรู้สึกเหนื่อยและกังวลใจบ่อยๆ อยากขอเวลานั่งคุยปรึกษาสักหน่อยได้ไหมครับ/คะ"</span>
-              <button class="btn btn-soft btn-sm" onclick="copyText(document.getElementById('starterMsg1').innerText)">คัดลอก</button>
-            </div>
-            <div class="starter-chip">
-              <span id="starterMsg2">"หนู/ผมเพิ่งลองทำแบบประเมินสุขภาพใจ แล้วรู้สึกว่าอยากได้คนช่วยรับฟังเรื่องที่กำลังเจออยู่ตอนนี้ครับ/คะ"</span>
-              <button class="btn btn-soft btn-sm" onclick="copyText(document.getElementById('starterMsg2').innerText)">คัดลอก</button>
-            </div>
+            <h4>อยากคุยกับคนที่พร้อมรับฟัง</h4>
+            <p style="font-size:0.9rem;color:var(--text-muted);margin:4px 0 12px;">หากความรู้สึกหนักเกินรับมือ หรืออยากมีคนช่วยรับฟัง สามารถติดต่อสายด่วนสุขภาพจิต 1323 ได้</p>
+            <a class="btn btn-primary" href="tel:1323" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none;">โทร 1323</a>
+            <p style="font-size:.78rem;color:var(--text-muted);margin:10px 0 0;">เมื่อกด ระบบจะเปิดแอปโทรศัพท์ของอุปกรณ์เพื่อโทรออก</p>
           </div>
 
           <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px;">
@@ -4548,7 +4536,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
         <div class="card chat-box">
           <div class="crisis-banner" id="crisisBanner" style="display:none;">
             <strong>💛 เธอไม่ได้อยู่คนเดียวนะ</strong> หากตอนนี้รู้สึกเจ็บปวดมากจนอยากทำร้ายตัวเอง โปรดติดต่อผู้เชี่ยวชาญที่พร้อมรับฟังทันที:
-            <strong>สายด่วนสุขภาพจิต 1323</strong> (ฟรี 24 ชม.) หรือ <strong>สะมาริตันส์ 02-113-6789</strong> หรือทักหาครูแนะแนว/คนที่ไว้ใจได้เลยนะ
+            <strong>สายด่วนสุขภาพจิต 1323</strong> (ฟรี 24 ชม.) หรือ <strong>สะมาริตันส์ 02-113-6789</strong> หรือบอกคนที่ไว้ใจได้ว่าต้องการคนรับฟัง
           </div>
 
           <div class="chat-messages" id="chatMessages"></div>
@@ -5521,7 +5509,7 @@ const DEFAULT_CONFIG = {
     {
       id: 'art2', cat: 'อารมณ์', emoji: '🌧️', time: '4 นาที',
       title: 'เศร้าแบบไหนคืออารมณ์ชั่วคราว แบบไหนควรปรึกษาผู้เชี่ยวชาญ?',
-      body: 'ความเศร้าเป็นอารมณ์ปกติของมนุษย์เมื่อเจอเรื่องผิดหวัง แต่หากอาการเหล่านี้คงอยู่ต่อเนื่องเกิน 2 สัปดาห์:\n\n• รู้สึกว่างเปล่า เบื่อสิ่งที่เคยชอบทำ\n• นอนไม่หลับหรือหลับมากเกินไปผิดปกติ\n• ไม่มีสมาธิเรียน รู้สึกตัวเองไร้ค่าหรือโทษตัวเองบ่อยๆ\n\nหากตรงหลายข้อ การลองพูดคุยกับครูแนะแนว นักจิตวิทยา หรือโทร 1323 จะช่วยให้ใจเบาขึ้นได้มาก และทุกอย่างจะถูกเก็บเป็นความลับ'
+      body: 'ความเศร้าเป็นอารมณ์ปกติของมนุษย์เมื่อเจอเรื่องผิดหวัง แต่หากอาการเหล่านี้คงอยู่ต่อเนื่องเกิน 2 สัปดาห์:\n\n• รู้สึกว่างเปล่า เบื่อสิ่งที่เคยชอบทำ\n• นอนไม่หลับหรือหลับมากเกินไปผิดปกติ\n• ไม่มีสมาธิเรียน รู้สึกตัวเองไร้ค่าหรือโทษตัวเองบ่อยๆ\n\nหากตรงหลายข้อ การพูดคุยกับนักจิตวิทยาหรือโทร 1323 อาจช่วยให้มีคนรับฟังและช่วยคิดแนวทางต่อไปได้'
     },
     {
       id: 'art3', cat: 'การนอน', emoji: '🌙', time: '3 นาที',
@@ -5802,7 +5790,7 @@ const PERSONALITY_ARCHETYPES = {
     traits: ['อดทนมานาน', 'แบกรับหลายอย่าง', 'กำลังเหนื่อยมาก', 'ไม่ควรสู้ลำพัง'],
     portrait: 'ช่วงที่ผ่านมาคุณต้องฝ่าคลื่นลมแรงและแบกรับความรู้สึกหนักๆ มามากจริงๆ การที่คุณยังพาเรือมาถึงตรงนี้ได้แปลว่าคุณเข้มแข็งมาก แต่ไม่มีใครควรต้องฝ่าพายุลำพังไปตลอด',
     strength: 'ความกล้าหาญที่ยังยืนหยัดและยอมหยุดฟังเสียงใจตัวเองอย่างซื่อสัตย์ในวันนี้',
-    heartNeed: 'ถึงเวลาจอดเรือพักแล้วให้คนที่ไว้ใจได้ เช่น ครูแนะแนว ครอบครัว หรือสายด่วน 1323 ช่วยรับฟังและเดินข้างๆ คุณนะ'
+    heartNeed: 'ถึงเวลาจอดเรือพักแล้วให้คนที่ไว้ใจได้ เช่น ผู้ใหญ่ที่ไว้ใจ ครอบครัว หรือสายด่วน 1323 ช่วยรับฟังและเดินข้างๆ คุณนะ'
   }
 };
 
@@ -6919,7 +6907,7 @@ function finishQuiz() {
     stageColor = '#DF7A57';
     summary = 'คำตอบครั้งนี้สะท้อนว่าคุณอาจกำลังเผชิญหลายเรื่องที่หนักใจ และอาจเริ่มกระทบการเรียนหรือการพักผ่อน ลองหาคนที่ไว้ใจมารับฟังนะ';
     advice = [
-      'ลองเปิดใจคุยกับครูแนะแนว พ่อแม่ หรือผู้ใหญ่ที่ไว้ใจ (ใช้ประโยคเริ่มต้นด้านล่างได้เลย)',
+      'ลองเปิดใจคุยกับผู้ใหญ่ที่ไว้ใจ พ่อแม่ หรือผู้ใหญ่ที่ไว้ใจ (ใช้ประโยคเริ่มต้นด้านล่างได้เลย)',
       'ลดความคาดหวังที่ตึงเกินไปกับตัวเองชั่วคราว โฟกัสแค่สิ่งที่จำเป็นจริงๆ',
       'เข้ามาคุยระบายกับเพื่อน AI หรือโทรปรึกษาสายด่วน 1323 ได้ฟรีและเป็นความลับ'
     ];
@@ -6928,7 +6916,7 @@ function finishQuiz() {
     stageColor = '#D95F69';
     summary = 'คำตอบครั้งนี้สะท้อนว่าคุณอาจกำลังรู้สึกหนักมาก ควรชวนผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญมาช่วยดูแล ไม่จำเป็นต้องรับมือเพียงลำพัง';
     advice = [
-      'แนะนำอย่างยิ่งให้ปรึกษาครูแนะแนว นักจิตวิทยา หรือสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)',
+      'แนะนำอย่างยิ่งให้ปรึกษาผู้ใหญ่ที่ไว้ใจ นักจิตวิทยา หรือสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)',
       'บอกคนที่ไว้ใจสัก 1 คนว่าช่วงนี้เรากำลังไม่ไหว เพื่อไม่ให้ต้องสู้คนเดียว',
       'งดการโทษตัวเอง อาการทางใจรักษาและดูแลให้ดีขึ้นได้เหมือนอาการป่วยทางกาย'
     ];
@@ -6985,21 +6973,21 @@ function finishQuiz() {
     domainChart.style.display = 'none';
   }
 
-  document.getElementById('resultAdviceList').innerHTML = advice.map(item => `
-    <label class="choice-btn" style="cursor:pointer;">
-      <span><input type="checkbox" style="margin-right:10px;">${item}</span>
-    </label>
-  `).join('');
-
   const topDomain = Object.entries(domainMap).sort((a,b) => (b[1].score / b[1].max) - (a[1].score / a[1].max))[0]?.[0] || '';
   const nextSteps = {
-    'ภาวะซึมเศร้า': { title:'ให้พื้นที่ความรู้สึกได้ออกมาบ้าง', text:'ลองเขียนสิ่งที่เกิดขึ้นและความรู้สึกตอนนี้ลงในขวดโหลระบายใจ ไม่ต้องเรียบเรียงให้สวย และถ้าความรู้สึกหนักต่อเนื่องให้คุยกับผู้ใหญ่ที่ไว้ใจ', view:'jar' },
-    'ความวิตกกังวล': { title:'ค่อยๆ วางความคิดที่กำลังวนอยู่', text:'ลองเปิดพื้นที่เขียนระบายใจ แล้วจดแยกว่าสิ่งไหนควบคุมได้ในวันนี้ หากความกังวลรบกวนชีวิตมากให้ขอคนที่ไว้ใจช่วย', view:'jar' },
-    'เครียด/หมดไฟเรียน': { title:'พักจากภาระตรงหน้าสักครู่', text:'ลองเล่นเกมสั้นๆ หรือวาดรูปเพื่อพักจากเรื่องเรียน จากนั้นเลือกงานเพียงหนึ่งอย่างที่จำเป็นต้องทำก่อน', view:'games' },
-    'เพื่อน/ความมั่นใจ': { title:'กลับมาอยู่ข้างตัวเอง', text:'ลองเขียนสิ่งที่อยากพูดแต่ยังไม่กล้าพูดลงในขวดโหล หรือคุยกับคนที่ทำให้รู้สึกปลอดภัย', view:'jar' },
-    'การนอน/พลังชีวิต': { title:'เตรียมพื้นที่พักผ่อนให้ใจและร่างกาย', text:'ลองจดสิ่งที่ค้างในหัวลงขวดโหลก่อนพัก และเลือกกิจกรรมสงบๆ ที่ไม่กดดันตัวเอง', view:'jar' }
+    'ภาวะซึมเศร้า': { title:'เริ่มจากระบายสิ่งที่ค้างอยู่ในใจ', text:'กดเปิดขวดโหลระบายใจ เลือกสีแทนอารมณ์ แล้วเขียนว่าเกิดอะไรขึ้นและตอนนี้อยากให้ใครช่วยอะไร ไม่ต้องเขียนให้สวย หากความรู้สึกหนักต่อเนื่องหรือกระทบชีวิตประจำวัน ให้บอกคนที่ไว้ใจและขอให้ช่วยพาไปพบผู้เชี่ยวชาญ', view:'jar', actions:['เปิดขวดโหลระบายใจ','เลือกสีแทนอารมณ์ที่ตรงกับตอนนี้','เขียนเหตุการณ์และสิ่งที่อยากได้รับความช่วยเหลือ'] },
+    'ความวิตกกังวล': { title:'ค่อยๆ แยกเรื่องที่กังวลออกจากกัน', text:'เปิดขวดโหลระบายใจ เขียนเรื่องที่กำลังกังวลทีละเรื่อง แยกว่าเรื่องไหนทำอะไรได้ในวันนี้ แล้วเลือกทำเพียงหนึ่งอย่างที่ใช้เวลาไม่เกิน 10 นาที หากความกังวลรบกวนชีวิตมาก ให้ติดต่อคนที่ไว้ใจหรือโทร 1323', view:'jar', actions:['เปิดขวดโหลระบายใจ','เขียนเรื่องที่วนอยู่ในหัวทีละเรื่อง','เลือกหนึ่งเรื่องเล็กๆ ที่จัดการได้วันนี้'] },
+    'เครียด/หมดไฟเรียน': { title:'พักสมองก่อน แล้วค่อยจัดการงานทีละชิ้น', text:'กดไปหน้าเกม เลือกเกมสั้นๆ หรือวาดรูปเพื่อพักประมาณ 5–10 นาที จากนั้นกลับมาเขียนงานที่ค้างและเลือกงานที่จำเป็นที่สุดเพียงหนึ่งงาน เริ่มจากทำ 10 นาทีแรก', view:'games', actions:['เปิดหน้าเกมเพื่อพักสมอง','เลือกเกมหรือกิจกรรมวาดรูปสั้นๆ','กลับมาจัดลำดับงานและเริ่มทีละอย่าง'] },
+    'เพื่อน/ความมั่นใจ': { title:'เริ่มจากฟังเสียงตัวเองโดยไม่ตัดสิน', text:'เปิดขวดโหลระบายใจ เขียนเหตุการณ์ที่ทำให้ไม่สบายใจ ต่อด้วยสิ่งที่อยากพูดหรืออยากให้เปลี่ยน หากพร้อม ลองเล่าให้คนที่ไว้ใจฟังและขอให้เขารับฟังก่อน', view:'jar', actions:['เปิดขวดโหลระบายใจ','เขียนสิ่งที่อยากพูดออกมา','เลือกคนที่ไว้ใจได้หนึ่งคนเพื่อเล่าให้ฟัง'] },
+    'การนอน/พลังชีวิต': { title:'ทำช่วงก่อนนอนให้เบาลง', text:'จดสิ่งที่ค้างในหัวลงขวดโหล พักจากหน้าจอก่อนนอน แล้วเลือกกิจกรรมสงบๆ เช่น อ่านหนังสือเบาๆ หรือฟังเสียงธรรมชาติ พยายามเข้านอนและตื่นให้ใกล้เคียงเวลาเดิม', view:'jar', actions:['จดเรื่องค้างใจลงในขวดโหล','พักจากหน้าจอก่อนนอน','จัดเวลานอนและตื่นให้สม่ำเสมอ'] }
   };
-  const next = nextSteps[topDomain] || { title:'เริ่มจากกิจกรรมที่เบาที่สุด', text:'ลองเขียนระบายความรู้สึกลงในขวดโหลใจ หรือเลือกกิจกรรมที่ทำแล้วสบายใจ', view:'jar' };
+  const next = nextSteps[topDomain] || { title:'เริ่มจากสิ่งที่ทำได้ในตอนนี้', text:'เปิดขวดโหลระบายใจ เขียนสิ่งที่กำลังรู้สึก แล้วเลือกหนึ่งเรื่องเล็กๆ ที่อยากดูแลตัวเองในวันนี้', view:'jar', actions:['เปิดขวดโหลระบายใจ','เขียนความรู้สึกในตอนนี้','เลือกหนึ่งสิ่งเล็กๆ ที่จะทำเพื่อตัวเอง'] };
+  document.getElementById('resultAdviceList').innerHTML = next.actions.map((item, index) => `
+    <div class="choice-btn" style="display:flex;align-items:flex-start;gap:12px;cursor:default;">
+      <span aria-hidden="true" style="flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--butter);font-weight:700;">${index + 1}</span>
+      <span>${item}</span>
+    </div>
+  `).join('');
   const nextTitle = document.getElementById('resultNextTitle');
   const nextText = document.getElementById('resultNextText');
   const nextButton = document.getElementById('resultNextButton');
@@ -11555,12 +11543,12 @@ function initJaiOonApp() {
       safeSetStorage(TOUR_SEEN_KEY, '1');
       openAdminGate();
     } else {
-      // First visit: invite the visitor straight into the 35-question self-reflection journey.
-      // The assessment is optional; the boarding screen still has a back button.
+      // First visit starts directly at question 1 of the 35-question reflection.
       setTimeout(() => {
         if (safeGetStorage('jaioon_first_reflection_started_v1') !== '1') {
           safeSetStorage('jaioon_first_reflection_started_v1', '1');
-          openBoatBoarding('combined35');
+          pendingQuizCatId = 'combined35';
+          launchBoatVoyage();
         } else if (safeGetStorage(TOUR_SEEN_KEY) === '1' && safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) !== '1') {
           showPageGuide('home');
         }

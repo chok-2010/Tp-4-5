@@ -4025,11 +4025,11 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
                 <rect x="184" y="78" width="12" height="12" rx="3" fill="#FFF3CC"/>
               </g>
 
-              <!-- Live Custom Boat Model Container -->
-              <g id="pierBoatSlot" transform="translate(270, 48)"></g>
-
-              <!-- Subtle Paper Texture -->
+              <!-- Subtle Paper Texture: keep this behind the live boat -->
               <rect width="760" height="215" filter="url(#softPaperNoise)" pointer-events="none"/>
+
+              <!-- Live Custom Boat Model Container: render above the texture -->
+              <g id="pierBoatSlot" transform="translate(260, 42)"></g>
             </svg>
           </div>
 

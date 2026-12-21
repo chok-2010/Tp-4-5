@@ -1072,7 +1072,7 @@ button {
 
 .hull-swatch.active {
   outline: 2.5px solid var(--outline);
-  transform: scale(1.18);
+  transform: scale(1);
 }
 
 /* HUD overlays on the voyage frame */
@@ -4016,7 +4016,9 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
                 <path d="M0,130 L198,130 L194,142 L0,142 Z" fill="#B98E6D"/>
                 <line x1="0" y1="136" x2="195" y2="136" stroke="#8C674E" stroke-width="1.4"/>
                 <!-- Mooring rope -->
-                <path d="M190,124 Q228,146 276,144" fill="none" stroke="#D9C3A3" stroke-width="2.2" stroke-dasharray="4 2"/>
+                <path d="M190,124 C220,143 255,147 300,144" fill="none" stroke="#EAD8B9" stroke-width="4" stroke-linecap="round"/>
+                <path d="M190,124 C220,143 255,147 300,144" fill="none" stroke="#9B795D" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 4"/>
+                <circle cx="300" cy="144" r="4" fill="#EAD8B9" stroke="#76543F" stroke-width="1.4"/>
                 <!-- Small wooden pier lamp -->
                 <line x1="190" y1="114" x2="190" y2="88" stroke="#4F3E34" stroke-width="2.6"/>
                 <circle cx="190" cy="84" r="10" fill="#FFE6A3" opacity="0.35" stroke="none"/>
@@ -4024,7 +4026,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
               </g>
 
               <!-- Live Custom Boat Model Container -->
-              <g id="pierBoatSlot" transform="translate(238, 30)"></g>
+              <g id="pierBoatSlot" transform="translate(270, 22)"></g>
 
               <!-- Subtle Paper Texture -->
               <rect width="760" height="215" filter="url(#softPaperNoise)" pointer-events="none"/>
@@ -11658,6 +11660,29 @@ if (document.readyState === 'loading') {
 </script>
 
 <style>
+/* Boat boarding scene — centered mooring composition */
+.pier-scene-frame {
+  height: clamp(245px, 32vw, 285px);
+  border-radius: 25px;
+  border: 5px solid rgba(255,255,255,.92);
+  outline: 2px solid rgba(115,145,151,.28);
+  box-shadow: 0 12px 28px rgba(55,91,105,.16), 0 4px 0 rgba(112,143,148,.12);
+  background: linear-gradient(180deg,#C9E5F0 0%,#F7E8D5 52%,#6D9FB4 53%,#4D8199 100%);
+}
+.pier-scene-frame::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  border-radius:19px;
+  box-shadow: inset 0 0 34px rgba(255,255,255,.18), inset 0 -18px 28px rgba(30,73,95,.08);
+}
+.pier-scene-frame .scene-svg { position:relative; z-index:1; }
+.pier-scene-frame .scene-svg > rect:last-child { pointer-events:none; }
+@media (max-width:600px) {
+  .pier-scene-frame { height:235px; }
+}
+
 /* V4 Refine — warm minimal finishing layer */
 :root {
   --radius: 20px;

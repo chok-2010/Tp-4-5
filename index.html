@@ -6605,7 +6605,7 @@ function openBoatBoarding(catId) {
   pendingQuizCatId = catId;
 
   let routeLabel = 'เส้นทางรวม 5 ด้าน (35 ข้อ)';
-  if (catId !== 'combined') {
+  if (catId !== 'combined' && catId !== 'combined35') {
     const cat = ASSESS_CATEGORIES.find(c => c.id === catId);
     if (!cat) return;
     routeLabel = `${cat.routeName || cat.title} (8 ข้อ)`;

@@ -3958,80 +3958,85 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
 
           <!-- Handcrafted SVG Pier + Live Boat Model Preview -->
           <div class="scene-frame pier-scene-frame" id="pierPreviewBox">
-            <svg class="scene-svg" viewBox="0 0 760 215" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+            <svg class="scene-svg" viewBox="0 0 760 215" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <linearGradient id="pierSkyGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#C8E1EB"/>
-                  <stop offset="56%" stop-color="#F6E9D7"/>
-                  <stop offset="100%" stop-color="#F6E9D7"/>
+                  <stop offset="0%" stop-color="#9CC6D8"/>
+                  <stop offset="58%" stop-color="#F5DCCB"/>
+                  <stop offset="100%" stop-color="#F8E9D6"/>
                 </linearGradient>
                 <linearGradient id="pierWaterGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stop-color="#7BAEC2"/>
-                  <stop offset="100%" stop-color="#56879E"/>
+                  <stop offset="0%" stop-color="#78AFC0"/>
+                  <stop offset="100%" stop-color="#356F89"/>
                 </linearGradient>
+                <linearGradient id="pierDockWood" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#D9AE83"/>
+                  <stop offset="100%" stop-color="#9B6D50"/>
+                </linearGradient>
+                <radialGradient id="pierSunGlow">
+                  <stop offset="0%" stop-color="#FFF4C9" stop-opacity=".95"/>
+                  <stop offset="100%" stop-color="#F6C98D" stop-opacity="0"/>
+                </radialGradient>
                 <filter id="softPaperNoise" x="0%" y="0%" width="100%" height="100%">
-                  <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch" result="n"/>
+                  <feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="2" stitchTiles="stitch" result="n"/>
                   <feColorMatrix type="saturate" values="0" in="n" result="g"/>
-                  <feComponentTransfer in="g"><feFuncA type="linear" slope="0.045"/></feComponentTransfer>
+                  <feComponentTransfer in="g"><feFuncA type="linear" slope=".035"/></feComponentTransfer>
+                </filter>
+                <filter id="boatDropShadow" x="-30%" y="-30%" width="160%" height="180%">
+                  <feGaussianBlur stdDeviation="4"/>
                 </filter>
               </defs>
 
-              <!-- Sky -->
-              <rect width="760" height="128" fill="url(#pierSkyGrad)"/>
+              <!-- A quiet golden-hour lake -->
+              <rect width="760" height="215" fill="url(#pierSkyGrad)"/>
+              <circle cx="622" cy="62" r="62" fill="url(#pierSunGlow)"/>
+              <circle cx="622" cy="62" r="25" fill="#FFF0C5"/>
+              <circle cx="622" cy="62" r="19" fill="#FFE6AE"/>
 
-              <!-- Warm Sun -->
-              <circle cx="628" cy="56" r="34" fill="#FFF3CF" opacity="0.5"/>
-              <circle cx="628" cy="56" r="20" fill="#FFE6A8"/>
-
-              <!-- Soft Hand-Drawn Clouds -->
-              <g class="cloud-drift-slow" opacity="0.82">
-                <path d="M98,52 C104,40 124,38 134,46 C142,36 164,38 170,50 C178,50 182,58 174,62 L94,62 C86,60 88,52 98,52 Z" fill="#FFFBF2"/>
-              </g>
-              <g class="cloud-drift-fast" opacity="0.72">
-                <path d="M430,40 C436,31 452,30 460,36 C468,28 486,31 490,41 C496,42 498,48 490,51 L426,51 C420,49 422,41 430,40 Z" fill="#FFFBF2"/>
+              <!-- Soft clouds -->
+              <g fill="#FFF9F0" opacity=".9">
+                <path d="M92 57c4-12 21-17 32-9 8-14 30-13 37 1 12-2 20 6 17 15H88c-7-2-5-7 4-7Z"/>
+                <path d="M395 39c5-10 19-12 27-5 8-10 25-7 28 5 9 0 13 6 10 12h-70c-5-5-2-10 5-12Z" opacity=".72"/>
+                <path d="M680 91c4-8 16-9 22-3 7-8 19-5 22 4 7 0 10 5 7 9h-55c-4-4-2-8 4-10Z" opacity=".62"/>
               </g>
 
-              <!-- Distant Hills -->
-              <path d="M0,126 Q110,84 240,112 T520,104 T760,118 L760,128 L0,128 Z" fill="#B5C9C3" opacity="0.65"/>
-              <path d="M0,128 Q165,98 330,120 T640,112 L760,122 L760,128 Z" fill="#92B0A6" opacity="0.72"/>
+              <!-- Layered distant hills -->
+              <path d="M0 128Q90 91 180 113T355 111T535 108T760 118V145H0Z" fill="#9BB9B0" opacity=".82"/>
+              <path d="M0 135Q115 105 226 125T442 119T620 123T760 116V151H0Z" fill="#789F94" opacity=".88"/>
+              <path d="M0 143Q130 122 255 139T500 132T760 137V154H0Z" fill="#648D83"/>
 
-              <!-- Water -->
-              <rect y="126" width="760" height="89" fill="url(#pierWaterGrad)"/>
-              <!-- Sun water reflections -->
-              <g class="water-shimmer">
-                <rect x="606" y="136" width="46" height="3.5" rx="2" fill="#FFF3CF" opacity="0.65"/>
-                <rect x="614" y="146" width="32" height="3" rx="1.5" fill="#FFF3CF" opacity="0.5"/>
-                <rect x="620" y="156" width="22" height="2.5" rx="1.5" fill="#FFF3CF" opacity="0.38"/>
-              </g>
-              <path d="M40,152 Q120,148 200,152 T360,152 T540,152 T720,152" fill="none" stroke="#FFFFFF" stroke-width="1.3" opacity="0.22"/>
-              <path d="M80,178 Q180,173 280,178 T480,178 T680,178" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.18"/>
+              <!-- Water and delicate reflections -->
+              <rect y="139" width="760" height="76" fill="url(#pierWaterGrad)"/>
+              <path d="M570 143h105M588 151h75M600 160h54M611 169h38" stroke="#FFEBC2" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+              <path d="M28 158q50-5 100 0t100 0m80 8q54-5 108 0t108 0m-80 20q44-4 88 0t88 0" fill="none" stroke="#D8F0EE" stroke-width="1.7" opacity=".36"/>
+              <path d="M0 190q75-5 150 0t150 0t150 0t150 0t160 0" fill="none" stroke="#B9E0E2" stroke-width="1.2" opacity=".28"/>
 
-              <!-- Hand-Drawn Wooden Pier on the Left -->
-              <g stroke="#3D322C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <!-- Vertical pilings -->
-                <rect x="46" y="122" width="11" height="58" rx="3" fill="#8C674E"/>
-                <rect x="116" y="122" width="11" height="62" rx="3" fill="#8C674E"/>
-                <rect x="184" y="114" width="12" height="70" rx="3" fill="#9E765A"/>
-                <!-- Horizontal dock planks -->
-                <path d="M0,130 L198,130 L194,142 L0,142 Z" fill="#B98E6D"/>
-                <line x1="0" y1="136" x2="195" y2="136" stroke="#8C674E" stroke-width="1.4"/>
-                <!-- Mooring rope -->
-                <path d="M190,124 C220,143 255,147 300,144" fill="none" stroke="#EAD8B9" stroke-width="4" stroke-linecap="round"/>
-                <path d="M190,124 C220,143 255,147 300,144" fill="none" stroke="#9B795D" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 4"/>
-                <circle cx="300" cy="144" r="4" fill="#EAD8B9" stroke="#76543F" stroke-width="1.4"/>
-                <!-- Small wooden pier lamp -->
-                <line x1="190" y1="114" x2="190" y2="88" stroke="#4F3E34" stroke-width="2.6"/>
-                <circle cx="190" cy="84" r="10" fill="#FFE6A3" opacity="0.35" stroke="none"/>
-                <rect x="184" y="78" width="12" height="12" rx="3" fill="#FFF3CC"/>
+              <!-- Wooden landing and mooring rope -->
+              <g stroke="#674936" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M44 133v54m68-54v58m72-60v62" stroke="#76543E" stroke-width="9"/>
+                <path d="M0 128h198l-5 15H0Z" fill="url(#pierDockWood)" stroke-width="2.2"/>
+                <path d="M0 135h194M28 130v10m42-10v10m42-10v10m42-10v10" fill="none" stroke="#8B6045" stroke-width="1.5" opacity=".75"/>
+                <path d="M190 124C220 143 252 148 292 145" fill="none" stroke="#F6E6C9" stroke-width="5"/>
+                <path d="M190 124C220 143 252 148 292 145" fill="none" stroke="#9A7559" stroke-width="1.3" stroke-dasharray="2 4"/>
+                <circle cx="292" cy="145" r="4.5" fill="#F6E6C9" stroke-width="1.5"/>
+                <path d="M190 128v-37" stroke-width="3"/>
+                <path d="M179 91h22l-3 12h-16Z" fill="#FFF0C4" stroke-width="1.8"/>
+                <path d="M181 88h18" stroke-width="2.4"/>
               </g>
 
-              <!-- Subtle Paper Texture: keep this behind the live boat -->
+              <!-- Foreground reeds -->
+              <g fill="none" stroke="#477C70" stroke-width="2.4" stroke-linecap="round" opacity=".85">
+                <path d="M710 215q-8-25 2-43m-2 31q-18-20-22-34m22 25q15-22 18-35"/>
+                <path d="M28 215q8-23 2-39m-2 29q-14-16-18-28" opacity=".7"/>
+              </g>
+
+              <!-- Paper grain is behind the boat -->
               <rect width="760" height="215" filter="url(#softPaperNoise)" pointer-events="none"/>
-
-              <!-- Live Custom Boat Model Container: render above the texture -->
-              <g id="pierBoatSlot" transform="translate(260, 42)"></g>
-            </svg>
-          </div>
+              <!-- Boat shadow on the water -->
+              <ellipse cx="382" cy="177" rx="126" ry="8" fill="#214F63" opacity=".22" filter="url(#boatDropShadow)"/>
+              <!-- Live custom boat, above all background layers -->
+              <g id="pierBoatSlot" transform="translate(248, 30)"></g>
+            </svg>          </div>
 
           <h2 style="margin-bottom:4px;">ก่อนออกเรือ</h2>
           <p class="section-desc" style="margin-bottom:16px;">
@@ -6622,7 +6627,7 @@ function updateBoatPreview() {
     // Keep the preview boat at its natural 240x144 size so it stays centered
     // inside the 760px pier illustration instead of expanding to the full SVG.
     const boatSvg = buildBoatSVG(selectedBoatModel, bName, selectedHullColor, { showName: true, uid: 'pier' })
-      .replace('width="100%" height="100%"', 'width="240" height="144"');
+      .replace('width="100%" height="100%"', 'width="276" height="166"');
     slot.innerHTML = boatSvg;
   }
 }

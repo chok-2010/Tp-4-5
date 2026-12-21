@@ -3932,17 +3932,17 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <span class="badge">🔒 Private Screening</span>
         </div>
 
-        <div class="assessment-safety-note"><strong>โปรดอ่านก่อนเริ่ม:</strong> แบบสำรวจนี้เป็นกิจกรรมสะท้อนความรู้สึกเบื้องต้น ไม่ใช่แบบทดสอบวินิจฉัยโรค และไม่ใช่เครื่องมือคัดกรองทางการแพทย์ที่ผ่านการรับรอง ผลลัพธ์ขึ้นอยู่กับคำตอบในขณะนั้น คุณข้ามหรือหยุดทำเมื่อใดก็ได้ หากกำลังกังวลหรือรู้สึกไม่ปลอดภัย ควรพูดคุยกับผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญ</div>
+        <div class="assessment-safety-note"><strong>โปรดอ่านก่อนเริ่ม:</strong> แบบสำรวจ 35 ข้อนี้เป็นกิจกรรมสะท้อนความรู้สึกเบื้องต้นที่จัดทำขึ้นสำหรับเว็บไซต์ใจอุ่น ไม่ใช่แบบทดสอบวินิจฉัยโรคหรือเครื่องมือคัดกรองทางการแพทย์ที่ผ่านการรับรอง ผลลัพธ์ขึ้นอยู่กับคำตอบในขณะนั้น คุณข้ามหรือหยุดทำเมื่อใดก็ได้ หากกำลังกังวลหรือรู้สึกไม่ปลอดภัย ควรพูดคุยกับผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญ</div>
 
         <div class="card featured-test-card">
           <div style="max-width:650px;">
             <span class="badge secondary">⭐ แนะนำสำหรับคนยังไม่แน่ใจ</span>
-            <h3 style="font-size:1.38rem;margin:8px 0 6px;">⛵ ล่องเรือสำรวจใจครบ 5 ด้าน (แบบรวม 25 ข้อ)</h3>
+            <h3 style="font-size:1.38rem;margin:8px 0 6px;">⛵ ล่องเรือสำรวจใจครบ 5 ด้าน (แบบรวม 35 ข้อ)</h3>
             <p style="color:var(--text-muted);font-size:0.93rem;">
               ออกเดินทางสำรวจความรู้สึก 5 ด้าน พร้อมสรุปภาพรวม กราฟแนวโน้ม และข้อเสนอแนะเพื่อดูแลตัวเอง
             </p>
           </div>
-          <button class="btn btn-primary" onclick="openBoatBoarding('combined')">⚓ ลงเรือแบบรวม 25 ข้อ →</button>
+          <button class="btn btn-primary" onclick="openBoatBoarding('combined')">⚓ ลงเรือแบบรวม 35 ข้อ →</button>
         </div>
 
         <h3 style="margin-bottom:14px;">เลือกเส้นทางเรือเฉพาะหมวดหมู่ที่วัยรุ่นพบบ่อย (หมวดละ 8 ข้อ)</h3>
@@ -4266,6 +4266,13 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <div style="margin:18px 0;">
             <h4 style="margin-bottom:10px;">แนวทางดูแลใจเล็กๆ ที่ลองเริ่มทำได้วันนี้</h4>
             <div id="resultAdviceList" style="display:grid;gap:8px;"></div>
+          </div>
+
+          <div class="card" style="margin:18px 0;background:var(--butter);border:2px dashed var(--secondary);">
+            <span class="badge secondary">ก้าวต่อไปของคุณ</span>
+            <h3 id="resultNextTitle" style="margin:8px 0 5px;">ลองเริ่มจากสิ่งเล็กๆ</h3>
+            <p id="resultNextText" style="color:var(--text-muted);margin-bottom:12px;">เลือกกิจกรรมที่รู้สึกว่าทำไหว ไม่จำเป็นต้องทำทุกอย่างในครั้งเดียว</p>
+            <button class="btn btn-primary" id="resultNextButton" onclick="goToRecommendedSupport()">ไปทำกิจกรรมที่แนะนำ →</button>
           </div>
 
           <!-- Help Channels + Copy Starter -->
@@ -5644,7 +5651,7 @@ const ASSESS_CATEGORIES = [
   }
 ];
 
-const COMBINED_25_QUESTIONS = [
+const COMBINED_35_QUESTIONS = [
   // Domain 0: Depression (5)
   { domain: 'ภาวะซึมเศร้า', text: 'ช่วง 2 สัปดาห์ที่ผ่านมา คุณรู้สึกเศร้า หดหู่ หรือใจดิ่งบ่อยแค่ไหน?' },
   { domain: 'ภาวะซึมเศร้า', text: 'คุณรู้สึกเบื่อหน่าย ไม่อยากทำกิจกรรมหรือสิ่งที่เคยชอบทำหรือไม่?' },
@@ -5669,12 +5676,23 @@ const COMBINED_25_QUESTIONS = [
   { domain: 'เพื่อน/ความมั่นใจ', text: 'คุณต้องฝืนยิ้มหรือเก็บอารมณ์ไว้ข้างในเพื่อไม่ให้คนรอบข้างไม่สบายใจ?' },
   { domain: 'เพื่อน/ความมั่นใจ', text: 'คุณไม่กล้าปฏิเสธคนอื่นหรือรู้สึกอึดอัดกับความสัมพันธ์ในกลุ่มเพื่อน?' },
   { domain: 'เพื่อน/ความมั่นใจ', text: 'คุณมักพูดจาตำหนิตัวเองในใจเมื่อทำอะไรพลาดแม้เพียงเล็กน้อย?' },
-  // Domain 4: Sleep & Energy (5)
+  // Domain 4: Sleep & Energy (7)
   { domain: 'การนอน/พลังชีวิต', text: 'คุณนอนหลับยาก ใช้เวลานานกว่าจะหลับเพราะสมองยังคิดไม่หยุด?' },
   { domain: 'การนอน/พลังชีวิต', text: 'คุณตื่นกลางดึกบ่อย หรือตื่นเช้ามาแล้วรู้สึกอ่อนเพลียเหมือนไม่ได้นอน?' },
   { domain: 'การนอน/พลังชีวิต', text: 'ช่วงกลางวันคุณรู้สึกหมดแรง ง่วงซึม หรือไม่มีพลังทำกิจกรรมต่างๆ?' },
   { domain: 'การนอน/พลังชีวิต', text: 'พฤติกรรมการกินของคุณเปลี่ยนไปอย่างชัดเจน (กินน้อยลงมาก หรือกินเยอะเพื่อคลายเครียด)?' },
-  { domain: 'การนอน/พลังชีวิต', text: 'คุณมีอาการปวดหัว ปวดคอ บ่า ไหล่ หรือไม่สบายกายจากความเครียดสะสม?' }
+  { domain: 'การนอน/พลังชีวิต', text: 'คุณมีอาการปวดหัว ปวดคอ บ่า ไหล่ หรือไม่สบายกายจากความเครียดสะสม?' },
+  // เพิ่มอีก 10 ข้อ ให้แต่ละด้านมี 7 ข้อ
+  { domain: 'ภาวะซึมเศร้า', text: 'ช่วงนี้เรื่องที่เคยทำให้รู้สึกสนุกกลับไม่ค่อยทำให้รู้สึกดีเหมือนเดิมหรือไม่?' },
+  { domain: 'ภาวะซึมเศร้า', text: 'ความรู้สึกเศร้าหรือหมดกำลังใจทำให้การใช้ชีวิตประจำวันยากขึ้นหรือไม่?' },
+  { domain: 'ความวิตกกังวล', text: 'คุณรู้สึกกระสับกระส่ายจนยากที่จะนั่งพักหรือจดจ่อกับสิ่งตรงหน้าไหม?' },
+  { domain: 'ความวิตกกังวล', text: 'คุณต้องคอยขอความมั่นใจจากคนอื่นเพราะกลัวว่าจะทำอะไรผิดพลาดหรือไม่?' },
+  { domain: 'เครียด/หมดไฟเรียน', text: 'หลังเลิกเรียนคุณยังรู้สึกเหนื่อยจนไม่เหลือแรงทำสิ่งที่อยากทำหรือไม่?' },
+  { domain: 'เครียด/หมดไฟเรียน', text: 'คุณรู้สึกว่ามีเรื่องที่ต้องรับผิดชอบมากจนไม่รู้ว่าจะเริ่มจากตรงไหนไหม?' },
+  { domain: 'เพื่อน/ความมั่นใจ', text: 'คุณรู้สึกว่าต้องซ่อนความคิดหรือความรู้สึกจริงๆ เพื่อให้คนอื่นยอมรับหรือไม่?' },
+  { domain: 'เพื่อน/ความมั่นใจ', text: 'คำพูดหรือการกระทำของคนอื่นยังติดอยู่ในใจจนทำให้เสียความมั่นใจหรือไม่?' },
+  { domain: 'การนอน/พลังชีวิต', text: 'เวลาตื่นนอนคุณยังรู้สึกไม่สดชื่น แม้จะได้นอนตามเวลาที่ตั้งใจไว้หรือไม่?' },
+  { domain: 'การนอน/พลังชีวิต', text: 'ความเหนื่อยล้าทำให้คุณทำกิจกรรมหรือเรียนได้ไม่เต็มที่บ่อยแค่ไหน?' }
 ];
 
 // =========================================================
@@ -6586,7 +6604,7 @@ function openBoatBoarding(catId) {
   switchView('assess');
   pendingQuizCatId = catId;
 
-  let routeLabel = 'เส้นทางรวม 5 ด้าน (25 ข้อ)';
+  let routeLabel = 'เส้นทางรวม 5 ด้าน (35 ข้อ)';
   if (catId !== 'combined') {
     const cat = ASSESS_CATEGORIES.find(c => c.id === catId);
     if (!cat) return;
@@ -6651,10 +6669,10 @@ function launchBoatVoyage(e) {
   const catId = pendingQuizCatId || 'combined';
   const modelMeta = BOAT_MODELS.find(m => m.id === selectedBoatModel) || BOAT_MODELS[0];
 
-  if (catId === 'combined') {
+  if (catId === 'combined' || catId === 'combined35') {
     activeQuiz = {
       id: 'combined',
-      title: 'แบบประเมินรวม 5 ด้าน (25 ข้อ)',
+      title: 'แบบสำรวจใจรวม 5 ด้าน (35 ข้อ)',
       isCombined: true,
       questions: COMBINED_25_QUESTIONS,
       answers: new Array(COMBINED_25_QUESTIONS.length).fill(null),
@@ -6881,7 +6899,7 @@ function finishQuiz() {
   if (pct <= 25) {
     stage = 'แนวโน้มที่ 1: ความรู้สึกโดยรวมค่อนข้างสมดุล';
     stageColor = '#5EA67F';
-    summary = 'สุขภาพใจโดยรวมของคุณอยู่ในเกณฑ์ดีมาก ยังสามารถจัดการความเครียดและอารมณ์ในชีวิตประจำวันได้ดี';
+    summary = 'คำตอบครั้งนี้สะท้อนว่าคุณรายงานความรู้สึกหนักใจในระดับไม่มากนัก แต่ผลนี้ไม่สามารถยืนยันสุขภาพใจหรือใช้ตัดความเป็นไปได้ของปัญหาใดๆ ได้';
     advice = [
       'รักษาวินัยการนอนหลับและเวลาพักผ่อนให้สม่ำเสมอ',
       'บันทึกเรื่องดีๆ ประจำวันลงในขวดระบายใจเพื่อเก็บไว้ทบทวน',
@@ -6899,7 +6917,7 @@ function finishQuiz() {
   } else if (pct <= 75) {
     stage = 'แนวโน้มที่ 3: อาจกำลังแบกรับหลายเรื่อง ควรหาคนรับฟัง';
     stageColor = '#DF7A57';
-    summary = 'ระดับความเครียดหรือความทุกข์ใจค่อนข้างสูงจนอาจเริ่มกระทบการเรียนและการนอน อย่าเก็บไว้คนเดียวนะ';
+    summary = 'คำตอบครั้งนี้สะท้อนว่าคุณอาจกำลังเผชิญหลายเรื่องที่หนักใจ และอาจเริ่มกระทบการเรียนหรือการพักผ่อน ลองหาคนที่ไว้ใจมารับฟังนะ';
     advice = [
       'ลองเปิดใจคุยกับครูแนะแนว พ่อแม่ หรือผู้ใหญ่ที่ไว้ใจ (ใช้ประโยคเริ่มต้นด้านล่างได้เลย)',
       'ลดความคาดหวังที่ตึงเกินไปกับตัวเองชั่วคราว โฟกัสแค่สิ่งที่จำเป็นจริงๆ',
@@ -6908,7 +6926,7 @@ function finishQuiz() {
   } else {
     stage = 'แนวโน้มที่ 4: ควรขอคำปรึกษาจากผู้ใหญ่หรือผู้เชี่ยวชาญ';
     stageColor = '#D95F69';
-    summary = 'ช่วงนี้คุณต้องแบกรับความรู้สึกหนักหน่วงมากจริงๆ การขอความช่วยเหลือจากนักจิตวิทยาหรือแพทย์จะช่วยให้ผ่านช่วงนี้ไปได้ปลอดภัยและเบาใจขึ้นมาก';
+    summary = 'คำตอบครั้งนี้สะท้อนว่าคุณอาจกำลังรู้สึกหนักมาก ควรชวนผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญมาช่วยดูแล ไม่จำเป็นต้องรับมือเพียงลำพัง';
     advice = [
       'แนะนำอย่างยิ่งให้ปรึกษาครูแนะแนว นักจิตวิทยา หรือสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชม.)',
       'บอกคนที่ไว้ใจสัก 1 คนว่าช่วงนี้เรากำลังไม่ไหว เพื่อไม่ให้ต้องสู้คนเดียว',
@@ -6973,10 +6991,34 @@ function finishQuiz() {
     </label>
   `).join('');
 
+  const topDomain = Object.entries(domainMap).sort((a,b) => (b[1].score / b[1].max) - (a[1].score / a[1].max))[0]?.[0] || '';
+  const nextSteps = {
+    'ภาวะซึมเศร้า': { title:'ให้พื้นที่ความรู้สึกได้ออกมาบ้าง', text:'ลองเขียนสิ่งที่เกิดขึ้นและความรู้สึกตอนนี้ลงในขวดโหลระบายใจ ไม่ต้องเรียบเรียงให้สวย และถ้าความรู้สึกหนักต่อเนื่องให้คุยกับผู้ใหญ่ที่ไว้ใจ', view:'jar' },
+    'ความวิตกกังวล': { title:'ค่อยๆ วางความคิดที่กำลังวนอยู่', text:'ลองเปิดพื้นที่เขียนระบายใจ แล้วจดแยกว่าสิ่งไหนควบคุมได้ในวันนี้ หากความกังวลรบกวนชีวิตมากให้ขอคนที่ไว้ใจช่วย', view:'jar' },
+    'เครียด/หมดไฟเรียน': { title:'พักจากภาระตรงหน้าสักครู่', text:'ลองเล่นเกมสั้นๆ หรือวาดรูปเพื่อพักจากเรื่องเรียน จากนั้นเลือกงานเพียงหนึ่งอย่างที่จำเป็นต้องทำก่อน', view:'games' },
+    'เพื่อน/ความมั่นใจ': { title:'กลับมาอยู่ข้างตัวเอง', text:'ลองเขียนสิ่งที่อยากพูดแต่ยังไม่กล้าพูดลงในขวดโหล หรือคุยกับคนที่ทำให้รู้สึกปลอดภัย', view:'jar' },
+    'การนอน/พลังชีวิต': { title:'เตรียมพื้นที่พักผ่อนให้ใจและร่างกาย', text:'ลองจดสิ่งที่ค้างในหัวลงขวดโหลก่อนพัก และเลือกกิจกรรมสงบๆ ที่ไม่กดดันตัวเอง', view:'jar' }
+  };
+  const next = nextSteps[topDomain] || { title:'เริ่มจากกิจกรรมที่เบาที่สุด', text:'ลองเขียนระบายความรู้สึกลงในขวดโหลใจ หรือเลือกกิจกรรมที่ทำแล้วสบายใจ', view:'jar' };
+  const nextTitle = document.getElementById('resultNextTitle');
+  const nextText = document.getElementById('resultNextText');
+  const nextButton = document.getElementById('resultNextButton');
+  if (nextTitle) nextTitle.innerText = next.title;
+  if (nextText) nextText.innerText = next.text;
+  if (nextButton) { nextButton.innerText = next.view === 'games' ? 'ไปพักใจกับเกม →' : 'เปิดขวดโหลระบายใจ →'; nextButton.dataset.targetView = next.view; }
+  window.jaiOonRecommendedView = next.view;
+
   playTone(523.25, 0.14);
   setTimeout(() => playTone(659.25, 0.16), 90);
   setTimeout(() => playTone(783.99, 0.22), 190);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goToRecommendedSupport() {
+  const target = window.jaiOonRecommendedView || 'jar';
+  switchView(target);
+  if (target === 'jar') renderJar();
+  if (target === 'games') renderCustomGames();
 }
 
 function wipeAllSessionData() {
@@ -10863,14 +10905,14 @@ const CARTOON_TOUR_SLIDES = [
     chapter: 'ตอนที่ 3 / 6 • เมนู "ล่องเรือประเมิน"',
     speaker: 'มุมที่ 2: ล่องเรือประเมิน',
     title: 'ตั้งชื่อเรือคู่ใจ แล้วออกล่องเรือสำรวจหัวใจตัวเอง',
-    desc: 'เลือกหมวดที่อยากเช็ก (หรือแบบรวม 25 ข้อ) เลือกทรงเรือและสีที่ชอบ ตอบคำถามสบายๆ ระหว่างเรือแล่นไปหาประภาคาร ตอนถึงฝั่งจะสรุปว่าเธอเป็นคนสไตล์ไหน พร้อมวิธีดูแลใจ!',
+    desc: 'เลือกหมวดที่อยากเช็ก (หรือแบบรวม 35 ข้อ) เลือกทรงเรือและสีที่ชอบ ตอบคำถามสบายๆ ระหว่างเรือแล่นไปหาประภาคาร ตอนถึงฝั่งจะสรุปว่าเธอเป็นคนสไตล์ไหน พร้อมวิธีดูแลใจ!',
     tips: ['เลือกเรือได้ 4 แบบ + 5 สี', 'ตั้งชื่อเรือสลักบนลำเรือ', 'สรุปตัวตน + กราฟสุขภาพใจ'],
     where: 'กดไปที่เมนู "ล่องเรือประเมิน" ด้านบน',
     targetView: 'assess',
     spotSelectors: ['#view-assess .featured-test-card'],
     avoidSelectors: ['#view-assess .featured-test-card', '.topbar'],
     preferCorner: 'bottom-right',
-    spotLabel: 'กดปุ่มนี้ลงเรือสำรวจใจ 25 ข้อ!',
+    spotLabel: 'กดปุ่มนี้ลงเรือสำรวจใจ 35 ข้อ!',
     jumpLabel: 'ไปท่าเรือสำรวจใจ →',
     svg: () => `
       <svg viewBox="0 0 540 220" xmlns="http://www.w3.org/2000/svg">
@@ -11512,10 +11554,17 @@ function initJaiOonApp() {
       try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
       safeSetStorage(TOUR_SEEN_KEY, '1');
       openAdminGate();
-    } else if (!firebaseAuth) {
-      setTimeout(showWelcomeTourForGuest, 420);
-    } else if (safeGetStorage(TOUR_SEEN_KEY) === '1' && safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) !== '1') {
-      setTimeout(() => showPageGuide('home'), 720);
+    } else {
+      // First visit: invite the visitor straight into the 35-question self-reflection journey.
+      // The assessment is optional; the boarding screen still has a back button.
+      setTimeout(() => {
+        if (safeGetStorage('jaioon_first_reflection_started_v1') !== '1') {
+          safeSetStorage('jaioon_first_reflection_started_v1', '1');
+          openBoatBoarding('combined35');
+        } else if (safeGetStorage(TOUR_SEEN_KEY) === '1' && safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) !== '1') {
+          showPageGuide('home');
+        }
+      }, 850);
     }
   } catch (err) {
     console.error('Jai-Oon init error:', err);

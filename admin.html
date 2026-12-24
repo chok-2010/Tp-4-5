@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="warm">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ศูนย์จัดการผู้ดูแลระบบ — ใจอุ่น Admin Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;500;600;700&family=Mali:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#f6f2eb">
+  <link rel="stylesheet" href="./assets/css/app.css?v=29">
+</head>
+<body class="admin-standalone-body">
+  <!-- Full-Page Secure Admin Auth Gate -->
+  <main class="admin-auth-screen" id="adminAuthScreen">
+    <div class="admin-auth-card">
+      <div class="admin-auth-crest" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg>
+      </div>
+      <div class="admin-auth-kicker">STANDALONE CONTROL CENTER</div>
+      <h1>ใจอุ่น Admin Portal</h1>
+      <p class="admin-auth-sub">พื้นที่สำหรับผู้ดูแลระบบเท่านั้น (ยืนยันสิทธิ์ด้วย Firebase Custom Claims <code>admin: true</code>)</p>
+
+      <div id="adminWrongRoleNotice" class="admin-wrong-role" style="display:none;">
+        <strong>บัญชีปัจจุบันไม่มีสิทธิ์ผู้ดูแลระบบ</strong>
+        <p id="adminWrongRoleText">เบราว์เซอร์นี้กำลังเข้าสู่ระบบด้วยบัญชีสมาชิกทั่วไปซึ่งไม่มีสิทธิ์ admin: true</p>
+        <button type="button" class="btn btn-soft btn-sm" onclick="logoutAdmin()">ออกจากบัญชีทั่วไป</button>
+      </div>
+
+      <div id="adminLockNotice" class="admin-lock-notice"></div>
+
+      <form class="admin-auth-form" onsubmit="event.preventDefault(); verifyAdminPin();">
+        <div class="form-group">
+          <label class="form-label" for="adminUserInput">ชื่อผู้ใช้แอดมิน หรือ อีเมล Firebase</label>
+          <input type="text" class="input-field" id="adminUserInput" autocomplete="username" placeholder="เช่น admin หรือ email@example.com">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="adminPinInput">รหัสผ่าน</label>
+          <input type="password" class="input-field" id="adminPinInput" autocomplete="current-password" placeholder="กรอกรหัสผ่านผู้ดูแล">
+        </div>
+        <button class="btn btn-primary" id="adminLoginSubmitBtn" type="submit" style="width:100%;margin-top:6px;">เข้าสู่ระบบผู้ดูแล</button>
+      </form>
+
+      <div class="admin-auth-footer">
+        <a href="./index.html" class="admin-back-link">← กลับหน้าเว็บไซต์หลัก</a>
+        <div class="theme-switcher" title="เปลี่ยนธีมสี">
+          <button type="button" class="theme-btn" data-theme-btn="light" onclick="setAdminTheme('light')">ขาว</button>
+          <button type="button" class="theme-btn active" data-theme-btn="warm" onclick="setAdminTheme('warm')">อบอุ่น</button>
+          <button type="button" class="theme-btn" data-theme-btn="dark" onclick="setAdminTheme('dark')">มืด</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Full-Viewport Standalone Admin Workspace (Hidden until admin claim verified) -->
+  <div id="adminWorkspace" style="display:none;">
+    <div class="admin-shell admin-page-shell" id="adminShell" role="region" aria-label="ศูนย์จัดการเว็บไซต์ใจอุ่น">
+      <aside class="admin-sidebar" id="adminSidebar">
+        <div class="admin-side-brand">
+          <div class="admin-side-logo" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="28" height="28"><path d="M10 29c-5 0-8-4-8-9s4-9 9-9c2-6 7-9 13-9s11 4 13 10c6 0 10 4 10 10s-5 10-11 10H10Z" transform="translate(1 5)" fill="#fffdf8" stroke="#D96393" stroke-width="2.4"/><path d="M17 27q2 2 4 0m6 0q2 2 4 0M22 32q3 2 6 0" fill="none" stroke="#664452" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div><strong>ใจอุ่น Admin</strong><small>Standalone Control Center</small></div>
+        </div>
+        <div class="admin-side-group">
+          <div class="admin-side-label">ภาพรวม</div>
+          <button type="button" class="admin-side-link active" data-admin-tab="dashboard" onclick="switchAdminTab('dashboard', this)"><span class="admin-side-icon">▦</span>แดชบอร์ด</button>
+        </div>
+        <div class="admin-side-group">
+          <div class="admin-side-label">เว็บไซต์</div>
+          <button type="button" class="admin-side-link" data-admin-tab="appearance" onclick="switchAdminTab('appearance', this)"><span class="admin-side-icon">◈</span>หน้าตาและธีม</button>
+          <button type="button" class="admin-side-link" data-admin-tab="layout" onclick="switchAdminTab('layout', this)"><span class="admin-side-icon">▤</span>จัดการหน้าแรก</button>
+        </div>
+        <div class="admin-side-group">
+          <div class="admin-side-label">จัดการเนื้อหา</div>
+          <button type="button" class="admin-side-link" data-admin-tab="content" onclick="switchAdminTab('content', this)"><span class="admin-side-icon">▧</span>บทความและคำคม</button>
+          <button type="button" class="admin-side-link" data-admin-tab="games" onclick="switchAdminTab('games', this)"><span class="admin-side-icon">◇</span>เกมและการ์ด</button>
+          <button type="button" class="admin-side-link" data-admin-tab="members" onclick="switchAdminTab('members', this)"><span class="admin-side-icon">♙</span>สมาชิก</button>
+          <button type="button" class="admin-side-link" data-admin-tab="care" onclick="switchAdminTab('care', this)"><span class="admin-side-icon">♡</span>คำขอช่วยเหลือ</button>
+        </div>
+        <div class="admin-side-group">
+          <div class="admin-side-label">ระบบ</div>
+          <button type="button" class="admin-side-link" data-admin-tab="ai" onclick="switchAdminTab('ai', this)"><span class="admin-side-icon">✳</span>ผู้ช่วย AI</button>
+          <button type="button" class="admin-side-link" data-admin-tab="data" onclick="switchAdminTab('data', this)"><span class="admin-side-icon">⇧</span>ข้อมูลและสำรอง</button>
+          <button type="button" class="admin-side-link" data-admin-tab="security" onclick="switchAdminTab('security', this)"><span class="admin-side-icon">⚿</span>บัญชีและความปลอดภัย</button>
+        </div>
+        <div class="admin-side-bottom">
+          <p class="admin-side-note">หน้าแอดมินแยกจากหน้าเว็บหลัก<br>ข้อมูลซิงก์ผ่าน Firebase (<code>tp-4-5</code>) แบบเรียลไทม์</p>
+          <a class="admin-side-link" style="margin-top:10px;" href="./index.html" target="_blank" rel="noopener"><span class="admin-side-icon">↗</span>เปิดดูหน้าเว็บหลัก</a>
+          <button type="button" class="admin-side-link" style="margin-top:4px;color:#B94455;" onclick="logoutAdmin()"><span class="admin-side-icon">↪</span>ออกจากระบบแอดมิน</button>
+        </div>
+      </aside>
+
+      <main class="admin-main">
+        <header class="admin-topbar">
+          <div class="admin-topbar-left">
+            <button class="admin-mobile-menu" type="button" onclick="toggleAdminSidebar()" aria-label="เปิดเมนู">☰</button>
+            <div>
+              <div class="admin-topbar-title" id="adminCurrentTitle">แดชบอร์ด</div>
+              <div class="admin-topbar-sub">จัดการเนื้อหาและการตั้งค่าที่เชื่อมกับหน้าเว็บหลักแบบเรียลไทม์</div>
+            </div>
+          </div>
+          <div class="admin-topbar-actions">
+            <span class="admin-status-chip" id="adminCloudChip"><span class="admin-status-dot"></span><span id="adminCloudChipText">กำลังตรวจสอบข้อมูล</span></span>
+            <span class="admin-user-badge" id="adminUserBadge">admin</span>
+            <a class="btn btn-soft btn-sm" href="./index.html" target="_blank" rel="noopener">เปิดดูหน้าเว็บ ↗</a>
+            <button class="btn btn-danger btn-sm" type="button" onclick="logoutAdmin()">ออกจากระบบ</button>
+          </div>
+        </header>
+
+        <div class="admin-content">
+          <div class="admin-page-heading">
+            <h2 id="adminPageTitle">ภาพรวมเว็บไซต์</h2>
+            <p id="adminPageDesc">สถานะระบบและภาพรวมสิ่งที่จัดการได้</p>
+          </div>
+
+          <div class="admin-panel active" id="admin-tab-dashboard">
+            <div class="admin-stat-grid">
+              <div class="admin-stat-card"><small>บทความในคลัง</small><strong id="admStatArticles">0</strong></div>
+              <div class="admin-stat-card"><small>ข้อความกำลังใจ</small><strong id="admStatQuotes">0</strong></div>
+              <div class="admin-stat-card"><small>เกมที่เพิ่มเอง</small><strong id="admStatGames">0</strong></div>
+              <div class="admin-stat-card"><small>การ์ดจับคู่ที่เพิ่มเอง</small><strong id="admStatCards">0</strong></div>
+              <div class="admin-stat-card"><small>สมาชิกทั้งหมด</small><strong id="admStatMembers">—</strong></div>
+              <div class="admin-stat-card"><small>คำขอช่วยเหลือที่แชร์</small><strong id="admStatCases">—</strong></div>
+            </div>
+
+            <div class="admin-section-card admin-sync-card">
+              <h3>การเชื่อมข้อมูลกับหน้าเว็บหลักแบบเรียลไทม์</h3>
+              <p id="admSyncStatusText">กำลังเชื่อมต่อกับ Firestore (siteConfig/public)…</p>
+              <div class="admin-action-row">
+                <button type="button" class="btn btn-primary btn-sm" onclick="publishSiteConfig(true)">เผยแพร่การตั้งค่าไปยังหน้าเว็บหลักทันที</button>
+                <a class="btn btn-soft btn-sm" href="./index.html" target="_blank" rel="noopener">ตรวจสอบบนหน้าเว็บหลัก ↗</a>
+              </div>
+            </div>
+
+            <div class="admin-section-card">
+              <h3>สถานะการเชื่อมต่อ</h3>
+              <p id="admDashboardCloud">กำลังตรวจสอบการตั้งค่า Cloud…</p>
+              <p id="admDashboardAi" style="margin-top:5px;">สถานะ AI: ยังไม่ได้ตรวจสอบ</p>
+              <div class="admin-action-row">
+                <button type="button" class="btn btn-primary btn-sm" onclick="switchAdminTab('ai')">ตั้งค่า AI</button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="switchAdminTab('data')">สำรองข้อมูลเว็บไซต์</button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="switchAdminTab('content')">จัดการบทความ</button>
+              </div>
+            </div>
+            <div class="admin-warning"><strong>ขอบเขตข้อมูล:</strong> รายชื่อสมาชิกจะแสดงเฉพาะโปรไฟล์พื้นฐาน ส่วนไดอารี่ อารมณ์ แบบประเมิน และบทสนทนา AI เป็นข้อมูลส่วนตัวที่ผู้ดูแลไม่มีสิทธิ์อ่าน คำขอช่วยเหลือจะแสดงเมื่อผู้ใช้ยินยอมแชร์เท่านั้น</div>
+          </div>
+
+          <!-- Appearance -->
+          <div class="admin-panel" id="admin-tab-appearance">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">ชื่อเว็บไซต์</label>
+                <input type="text" class="input-field" id="admSiteTitle">
+              </div>
+              <div class="form-group">
+                <label class="form-label">คำอธิบายใต้ชื่อ / ชื่อโรงเรียน</label>
+                <input type="text" class="input-field" id="admSiteSub">
+              </div>
+              <div class="form-group">
+                <label class="form-label">สัญลักษณ์แบรนด์</label>
+                <input type="text" class="input-field" id="admBrandLogo">
+              </div>
+              <div class="form-group">
+                <label class="form-label">ข้อความพาดหัวหน้าแรก</label>
+                <input type="text" class="input-field" id="admHeroHeading">
+              </div>
+              <div class="form-group">
+                <label class="form-label">สีหลัก (Primary Color)</label>
+                <input type="color" class="input-field" id="admPrimaryColor" style="height:46px;padding:4px;">
+              </div>
+              <div class="form-group">
+                <label class="form-label">สีรอง (Secondary Color)</label>
+                <input type="color" class="input-field" id="admSecondaryColor" style="height:46px;padding:4px;">
+              </div>
+              <div class="form-group">
+                <label class="form-label">ความโค้งมนของกรอบเว็บ: <span id="admRadiusVal">22</span>px</label>
+                <input type="range" min="6" max="34" id="admRadius" oninput="document.getElementById('admRadiusVal').innerText=this.value">
+              </div>
+              <div class="form-group">
+                <label class="form-label">สไตล์รูปร่างการ์ด</label>
+                <select class="input-field" id="admCardStyle">
+                  <option value="glass">Glassmorphism (กระจกฝ้าละมุน)</option>
+                  <option value="flat">Minimal Flat (เรียบคมมีขอบ)</option>
+                  <option value="shadow">Soft Elevated (นูนมีเงานุ่ม)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">สไตล์ก้อนเมฆพื้นหลัง</label>
+                <select class="input-field" id="admCloudStyle">
+                  <option value="cute">เมฆปุยยิ้มอ่อน (น่ารัก)</option>
+                  <option value="soft">เมฆปุยเรียบละมุน</option>
+                  <option value="minimal">เมฆลายเส้นบาง</option>
+                  <option value="custom">ใช้รูปเมฆที่อัปโหลด/วางลิงก์เอง</option>
+                  <option value="none">ซ่อนก้อนเมฆพื้นหลัง</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">ความโปร่งใสก้อนเมฆพื้นหลัง</label>
+                <input type="range" min="20" max="100" value="80" id="admCloudOpacity">
+              </div>
+            </div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">เปลี่ยนรูปก้อนเมฆเอง (URL หรืออัปโหลดไฟล์ PNG/SVG)</label>
+                <input type="text" class="input-field" id="admCloudImgUrl" placeholder="วางลิงก์รูปเมฆ หรือเลือกไฟล์ด้านล่าง">
+                <input type="file" accept="image/*" style="font-size:0.8rem;margin-top:4px;" onchange="handleAdminImageUpload(event, 'admCloudImgUrl')">
+              </div>
+              <div class="form-group">
+                <label class="form-label">เปลี่ยนรูปน้องเมฆปุยหน้าแรก (เว้นว่างใช้ภาพวาดเดิม)</label>
+                <input type="text" class="input-field" id="admMascotImgUrl" placeholder="วางลิงก์รูป หรือเลือกไฟล์ด้านล่าง">
+                <input type="file" accept="image/*" style="font-size:0.8rem;margin-top:4px;" onchange="handleAdminImageUpload(event, 'admMascotImgUrl')">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="saveAdminAppearance()">บันทึกการตกแต่งและซิงก์หน้าเว็บ</button>
+          </div>
+
+          <!-- Layout -->
+          <div class="admin-panel" id="admin-tab-layout">
+            <div class="form-group">
+              <label class="form-label">แถบประกาศด้านบนเว็บ</label>
+              <input type="text" class="input-field" id="admAnnouncement">
+            </div>
+            <div class="form-group">
+              <label class="form-label">เปิด/ปิด ส่วนประกอบหน้าแรก</label>
+              <div style="display:grid;gap:8px;">
+                <label class="choice-btn"><input type="checkbox" id="visHero" checked> ส่วนต้อนรับและน้องอุ่นใจ (Hero)</label>
+                <label class="choice-btn"><input type="checkbox" id="visMood" checked> กล่องเช็กอินอารมณ์ประจำวัน</label>
+                <label class="choice-btn"><input type="checkbox" id="visSound" checked> เครื่องเล่นเสียงบำบัด</label>
+                <label class="choice-btn"><input type="checkbox" id="visCard" checked> การ์ดพลิกสุ่มกำลังใจ</label>
+                <label class="choice-btn"><input type="checkbox" id="visQuick" checked> ปุ่มลัดลงเรือตรวจสุขภาพจิตตามหมวด</label>
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="saveAdminLayout()">บันทึกโครงสร้างหน้าแรกและซิงก์</button>
+          </div>
+
+          <!-- Articles & Quotes -->
+          <div class="admin-panel" id="admin-tab-content">
+            <h4>เพิ่มบทความดูแลใจใหม่</h4>
+            <div class="form-grid" style="margin-top:8px;">
+              <input type="text" class="input-field" id="newArtTitle" placeholder="ชื่อบทความ">
+              <input type="text" class="input-field" id="newArtCat" placeholder="หมวดหมู่ (เช่น การเรียน, อารมณ์)">
+              <input type="text" class="input-field" id="newArtEmoji" placeholder="สัญลักษณ์หนึ่งตัว เช่น เมฆ">
+              <input type="text" class="input-field" id="newArtTime" placeholder="เวลาอ่าน (เช่น 3 นาที)">
+            </div>
+            <textarea class="input-field" id="newArtBody" rows="3" placeholder="เนื้อหาบทความหรือคำแนะนำ..."></textarea>
+            <button type="button" class="btn btn-primary btn-sm" style="margin:10px 0 18px;" onclick="addAdminArticle()">+ เพิ่มบทความลงเว็บ</button>
+            <div class="admin-section-card"><h4>รายการบทความในเว็บไซต์</h4><div id="adminArticleList" class="admin-list"></div></div>
+
+            <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+            <h4>เพิ่มข้อความกำลังใจลงในการ์ดสุ่ม</h4>
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <input type="text" class="input-field" id="newQuoteInput" placeholder="พิมพ์ประโยคให้กำลังใจใหม่...">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addAdminQuote()">+ เพิ่ม</button>
+            </div>
+            <div class="admin-section-card" style="margin-top:14px;"><h4>รายการข้อความกำลังใจ</h4><div id="adminQuoteList" class="admin-list"></div></div>
+          </div>
+
+          <!-- Games Manager -->
+          <div class="admin-panel" id="admin-tab-games">
+            <h4>เพิ่มเกม/กิจกรรมใหม่ลงหน้า "พักใจ &amp; เกม"</h4>
+            <div class="form-grid" style="margin-top:10px;">
+              <div class="form-group">
+                <label class="form-label">ชื่อเกมหรือกิจกรรม</label>
+                <input type="text" class="input-field" id="newGameTitle" placeholder="เช่น วงล้อสุ่มกิจกรรมฮีลใจ">
+              </div>
+              <div class="form-group">
+                <label class="form-label">เลือกเทมเพลตเกมที่พร้อมเล่นทันที</label>
+                <select class="input-field" id="newGameType">
+                  <option value="wheel">วงล้อสุ่มกิจกรรมฮีลใจ</option>
+                  <option value="doodle">กระดานวาดรูประบายอารมณ์</option>
+                  <option value="stars">เกมแตะดาวเก็บกำลังใจ</option>
+                  <option value="mission">การ์ดภารกิจดูแลตัวเอง 1 นาที</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">คำอธิบายสั้นๆ</label>
+              <input type="text" class="input-field" id="newGameDesc" placeholder="เช่น กดหมุนวงล้อแล้วลองทำกิจกรรมเบาๆ ดูนะ">
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="addAdminGame()">+ เพิ่มเกมลงหน้าเว็บทันที</button>
+
+            <div style="margin-top:16px;">
+              <h4>รายการเกมที่เพิ่มเอง</h4>
+              <div id="adminGameList" style="margin-top:8px;display:grid;gap:8px;"></div>
+            </div>
+
+            <hr style="border:none;border-top:1px dashed var(--border);margin:20px 0;">
+            <h4>เพิ่มรูปภาพ / การ์ดคำปลอบใจลงในเกมจับคู่</h4>
+            <p class="section-desc" style="margin:4px 0 12px;">รูปหรือคำปลอบใจที่แอดมินเพิ่ม จะถูกนำไปผสมเป็นคู่การ์ดในเกมจับคู่ทันที</p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">ชื่อภาพ หรือ คำปลอบใจสั้นๆ</label>
+                <input type="text" class="input-field" id="newMemLabel" maxlength="26" placeholder="เช่น เมฆยิ้มพิเศษ หรือ กอดๆ นะคนเก่ง">
+              </div>
+              <div class="form-group">
+                <label class="form-label">ประเภทการ์ด</label>
+                <select class="input-field" id="newMemType" onchange="toggleAdminMemType()">
+                  <option value="image">การ์ดรูปภาพ (อัปโหลดหรือวางลิงก์)</option>
+                  <option value="text">การ์ดคำปลอบใจสั้นๆ</option>
+                </select>
+              </div>
+            </div>
+            <div id="adminMemImageRow" class="form-group">
+              <label class="form-label">ลิงก์รูปภาพ (URL) หรือเลือกไฟล์รูปจากเครื่อง</label>
+              <input type="text" class="input-field" id="newMemImgUrl" placeholder="วางลิงก์รูปภาพ PNG/JPG หรือเลือกไฟล์ด้านล่าง">
+              <input type="file" id="newMemImgFile" accept="image/*" style="font-size:0.8rem;margin-top:6px;" onchange="handleAdminMemoryImageUpload(event)">
+            </div>
+            <div id="adminMemColorRow" class="form-group" style="display:none;">
+              <label class="form-label">สีพื้นหลังการ์ดคำปลอบใจ</label>
+              <input type="color" class="input-field" id="newMemBgColor" value="#FFE6F0" style="height:42px;padding:4px;max-width:160px;">
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addAdminMemoryCard()">+ เพิ่มการ์ดลงเกมจับคู่</button>
+
+            <div style="margin-top:14px;">
+              <h4>รายการภาพ/การ์ดเกมจับคู่ที่แอดมินเพิ่ม</h4>
+              <div id="adminMemoryCardList" class="admin-mem-grid"></div>
+            </div>
+          </div>
+
+          <!-- AI service settings -->
+          <div class="admin-panel" id="admin-tab-ai">
+            <div class="admin-warning"><strong>การเชื่อมต่อ OpenAI:</strong> ช่องนี้รับเฉพาะ URL ของ Cloudflare Worker ที่เรียก OpenAI Responses API และ Moderation API เท่านั้น ห้ามวาง API Key ในเว็บไซต์ ให้เก็บ OPENAI_API_KEY เป็น Worker Secret เท่านั้น ก่อนเปิดใช้กับนักเรียน ต้องจัดการความยินยอมของผู้ปกครองสำหรับผู้ใช้ที่อายุต่ำกว่า 18 ปี รวมถึงการแจ้งข้อมูล การกรองเนื้อหา ช่องทางรายงาน และการส่งต่อกรณีเสี่ยง</div>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">ชื่อเพื่อน AI</label>
+                <input type="text" class="input-field" id="admAiName">
+              </div>
+              <div class="form-group">
+                <label class="form-label">ที่อยู่ OpenAI Backend / Cloudflare Worker (HTTPS เท่านั้น)</label>
+                <input type="url" class="input-field" id="admGeminiKey" placeholder="https://your-approved-backend.example/api/chat">
+                <div class="admin-action-row"><button type="button" class="btn btn-soft btn-sm" onclick="testAiConnection()">ทดสอบการเชื่อมต่อ</button></div>
+                <p class="ai-connect-state" id="admAiConnectionStatus">ยังไม่ได้ทดสอบการเชื่อมต่อ</p>
+                <p class="section-desc">Worker ใช้โมเดลเริ่มต้น gpt-6-luna และสามารถเปลี่ยนได้ด้วยตัวแปร OPENAI_MODEL บนเซิร์ฟเวอร์</p>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">คำสั่งบุคลิก AI (System Prompt)</label>
+              <textarea class="input-field" id="admAiPersona" rows="2"></textarea>
+              <small style="display:block;margin-top:6px;color:var(--text-muted);font-size:0.78rem;">หมายเหตุ: เพื่อความปลอดภัย Worker จะไม่รับคำสั่งจากหน้าเว็บแล้ว — บุคลิก AI จริงตั้งที่ตัวแปร AI_PERSONA ใน wrangler.toml / Cloudflare</small>
+            </div>
+            <div class="form-group">
+              <label class="form-label">อีเมลผู้รับรายงานปัญหา AI</label>
+              <input type="email" class="input-field" id="admAiSafetyEmail" placeholder="ผู้ดูแลหรือครูที่รับผิดชอบ">
+              <p class="section-desc">ปุ่ม “แจ้งปัญหาคำตอบ” จะเปิดอีเมลฉบับร่าง โดยไม่แนบประวัติสนทนาให้อัตโนมัติ</p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+              <button type="button" class="btn btn-primary" onclick="saveAdminAi()">บันทึกการตั้งค่า AI</button>
+            </div>
+          </div>
+
+          <!-- Members -->
+          <div class="admin-panel" id="admin-tab-members">
+            <div class="admin-private-boundary"><strong>ขอบเขตความเป็นส่วนตัว:</strong> หน้านี้แสดงเฉพาะข้อมูลโปรไฟล์พื้นฐาน เช่น ชื่อที่ใช้ในเว็บ ชื่อผู้ใช้ และวันที่สมัคร ไม่แสดงไดอารี่ คะแนนแบบประเมิน หรือประวัติแชต AI ของสมาชิก</div>
+            <div class="admin-member-toolbar">
+              <input class="input-field" id="adminMemberSearch" placeholder="ค้นหาชื่อหรือชื่อผู้ใช้" oninput="filterAdminMembers()">
+              <button type="button" class="btn btn-soft btn-sm" onclick="loadAdminMembers()">โหลดรายชื่อ</button>
+            </div>
+            <p class="section-desc" id="adminMembersStatus">กำลังเตรียมข้อมูลสมาชิก…</p>
+            <div class="admin-record-list" id="adminMembersList"></div>
+          </div>
+
+          <!-- Care Cases -->
+          <div class="admin-panel" id="admin-tab-care">
+            <div class="admin-private-boundary"><strong>เฉพาะเคสที่ผู้ใช้ส่งโดยสมัครใจ:</strong> ผู้ดูแลจะเห็นรายละเอียดเฉพาะคำขอที่สมาชิกยินยอมแชร์กับทีมดูแลเท่านั้น ห้ามนำข้อมูลไปเผยแพร่หรือส่งต่อโดยไม่มีฐานการอนุญาตและการตรวจสอบที่เหมาะสม</div>
+            <div class="admin-member-toolbar">
+              <select class="input-field" id="adminCaseFilter" onchange="filterAdminCases()" style="max-width:210px">
+                <option value="all">ทุกสถานะ</option>
+                <option value="new">รับเรื่องแล้ว</option>
+                <option value="reviewing">กำลังตรวจสอบ</option>
+                <option value="referred">ประสานต่อ</option>
+                <option value="closed">ปิดเคส</option>
+              </select>
+              <button type="button" class="btn btn-soft btn-sm" onclick="loadAdminCases()">รีเฟรชคำขอ</button>
+              <button type="button" class="btn btn-soft btn-sm" onclick="exportCareCasesExcel()">Excel ทีมดูแล</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportGuardianCasesExcel()">Excel ปรึกษาผู้ปกครอง</button>
+            </div>
+            <p class="section-desc" id="adminCasesStatus">ยังไม่ได้โหลดคำขอ</p>
+            <div class="admin-record-list" id="adminCasesList"></div>
+          </div>
+
+          <!-- Backup & Data -->
+          <div class="admin-panel" id="admin-tab-data">
+            <div class="admin-section-card">
+              <h3>สำรองการตั้งค่าเว็บไซต์</h3>
+              <p>ส่งออกเฉพาะการตั้งค่าหน้าตา บทความ คำคม เกม และการ์ดที่ผู้ดูแลเพิ่มเอง ไม่รวมบัญชีผู้ใช้หรือบันทึกส่วนตัวของนักเรียน</p>
+              <div class="admin-action-row"><button type="button" class="btn btn-primary" onclick="exportAdminBackup()">ดาวน์โหลดไฟล์สำรอง JSON</button></div>
+            </div>
+            <div class="admin-section-card">
+              <h3>นำเข้าการตั้งค่าจากไฟล์สำรอง</h3>
+              <p>เลือกไฟล์ JSON ที่ส่งออกจากศูนย์จัดการนี้ ระบบจะตรวจรูปแบบก่อนนำเข้า และจะเผยแพร่ไปยังหน้าเว็บหลักหลังยืนยัน</p>
+              <div class="form-group" style="margin-top:12px;"><input type="file" id="adminBackupFile" accept=".json,application/json" class="input-field"></div>
+              <div class="admin-action-row"><button type="button" class="btn btn-secondary" onclick="importAdminBackup()">ตรวจสอบและนำเข้าไฟล์</button></div>
+            </div>
+            <div class="admin-danger-zone">
+              <h4>คืนค่าการตั้งค่าเว็บไซต์</h4>
+              <p>คืนค่าเนื้อหาและหน้าตาเป็นค่าเริ่มต้น การดำเนินการนี้จะลบรายการบทความ/คำคม/เกมที่เพิ่มเองและซิงก์ค่าเริ่มต้นขึ้นหน้าเว็บหลัก</p>
+              <div class="admin-action-row"><button type="button" class="btn btn-danger btn-sm" onclick="resetAdminConfig()">คืนค่าการตั้งค่าเริ่มต้น</button></div>
+            </div>
+          </div>
+
+          <!-- Security -->
+          <div class="admin-panel" id="admin-tab-security">
+            <div class="admin-section-card">
+              <h3>หน้าแอดมินแยกอิสระ + Firebase Custom Claims</h3>
+              <p>หน้า <code>admin.html</code> ถูกแยกออกจากหน้าเว็บหลักสำหรับนักเรียนโดยสมบูรณ์ เพื่อไม่ให้มีโค้ดจัดการ ฟอร์มล็อกอินแอดมิน หรือคีย์ลัดลับปะปนอยู่ในหน้าเว็บสาธารณะ การเข้าถึงข้อมูลสมาชิกและคำขอช่วยเหลือถูกป้องกันด้วย Firestore Rules ฝั่งเซิร์ฟเวอร์ที่ตรวจสอบสิทธิ์ <code>admin: true</code> เท่านั้น</p>
+              <div class="admin-warning" style="margin-top:12px;">ห้ามเพิ่มสิทธิ์ผู้ดูแลให้บัญชีทั่วไป และห้ามส่ง Service Account JSON, รหัสผ่าน หรือ API Secret ในแชตหรือใน GitHub</div>
+              <p id="admSecurityCloudStatus" style="margin-top:12px;">สถานะ Cloud: กำลังตรวจสอบ</p>
+            </div>
+            <div class="admin-section-card">
+              <h3>การดูแลข้อมูล</h3>
+              <p>ผู้ดูแลเห็นเฉพาะโปรไฟล์พื้นฐานและคำขอที่ผู้ใช้ยินยอมแชร์ ไดอารี่และประวัติ AI เป็นข้อมูลส่วนตัวของเจ้าของบัญชี</p>
+              <p style="margin-top:6px;">โหมด Firebase Spark ปัจจุบันเขียนบันทึกการทำงานผ่าน Firestore Rules และจำกัดรายการที่เขียนได้ตามรายการอนุญาต ไม่ต้อง Deploy Cloud Functions</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Support Case Detail Modal -->
+  <div class="modal-backdrop" id="adminCaseModal" onclick="backdropClose(event, 'adminCaseModal')">
+    <div class="modal-card wide">
+      <button class="modal-close" type="button" onclick="closeModal('adminCaseModal')" aria-label="ปิด">✕</button>
+      <h2 id="adminCaseTitle">รายละเอียดคำขอ</h2>
+      <div class="admin-case-detail-grid" id="adminCaseMeta"></div>
+      <div class="admin-private-boundary">ข้อมูลนี้ถูกส่งให้ทีมดูแลโดยผู้ใช้ยินยอมแล้ว ใช้เพื่อช่วยเหลือเท่าที่จำเป็น และไม่ควรคัดลอกไปเผยแพร่</div>
+      <div class="admin-case-message" id="adminCaseMessage"></div>
+      <div class="form-group" style="margin-top:14px;">
+        <label class="form-label" for="adminCaseStatusSelect">สถานะเคส</label>
+        <select class="input-field" id="adminCaseStatusSelect">
+          <option value="new">รับเรื่องแล้ว</option>
+          <option value="reviewing">กำลังตรวจสอบ</option>
+          <option value="referred">ประสานต่อ</option>
+          <option value="closed">ปิดเคส</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary" onclick="saveAdminCaseStatus()">บันทึกสถานะ</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./firebase-config.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="./assets/js/site-config-defaults.js?v=1"></script>
+  <script src="./assets/js/admin.js?v=1"></script>
+</body>
+</html>

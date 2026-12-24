@@ -32,19 +32,11 @@ let firebaseApp = null;
 let firebaseAuth = null;
 let firestore = null;
 let cloudUserDataReady = false;
-let adminSessionReady = false;
-let adminMembersCache = [];
-let adminCasesCache = [];
 let cloudWriteQueue = Promise.resolve();
 let cloudStatusText = "โหมดในเครื่อง — ยังไม่ได้ตั้งค่า Firebase";
 
 function setCloudStatus(message, isError = false) {
   cloudStatusText = message;
-  const adminMessage = `สถานะ Firebase: ${message}`;
-  ["admDashboardCloud", "admSecurityCloudStatus"].forEach(id => {
-    const panel = document.getElementById(id);
-    if (panel) panel.textContent = adminMessage;
-  });
 }
 
 function clearTransientPrivateViews() {
@@ -102,7 +94,6 @@ function initFirebaseV4() {
       } else {
         currentUser = null;
         cloudUserDataReady = false;
-        adminSessionReady = false;
         safeRemoveStorage(STORAGE_KEYS.SESSION);
         renderDrawingGallery();
       }
@@ -110,6 +101,7 @@ function initFirebaseV4() {
       refreshAuthModal();
       renderJar();
       renderJourney();
+      if (typeof renderStats === 'function') renderStats();
       if (document.getElementById('view-support')?.classList.contains('active')) renderMySupportCases();
       if (!initialAuthStateResolved) {
         initialAuthStateResolved = true;
@@ -124,9 +116,7 @@ function initFirebaseV4() {
 }
 
 function usernameToAuthEmail(username) {
-  // Usernames are converted to a stable email-shaped identifier for Firebase Auth.
-  // This is an application identifier, not a real mailbox.
-  return `${username}@accounts.jai-oon.app`;
+  return window.jaioonUsernameToAuthEmail ? window.jaioonUsernameToAuthEmail(username) : `${username}@accounts.jai-oon.app`;
 }
 
 async function loadCloudUserData() {
@@ -176,14 +166,7 @@ function queueCloudDiaryWrite(data) {
     });
 }
 
-const STORAGE_KEYS = {
-  CONFIG: 'jaioon_site_config_v3',
-  USERS: 'jaioon_users_v3',
-  SESSION: 'jaioon_session_v3',
-  THEME: 'jaioon_theme_v3',
-  SFX: 'jaioon_sfx_v3',
-  ADMIN_LOCK: 'jaioon_staff_lock_v6'
-};
+const STORAGE_KEYS = window.JAIOON_STORAGE_KEYS;
 
 
 // Safe Storage Wrapper (prevents crash in Google Apps Script cross-origin iframe / Incognito)
@@ -200,97 +183,7 @@ function safeRemoveStorage(key) {
   try { window.localStorage.removeItem(key); } catch (e) {}
 }
 
-const DEFAULT_STAFF_HASH = '57e19bd9366a015d';
-function hashCred(text) {
-  let h1 = 0xdeadbeef >>> 0, h2 = 0x41c6ce57 >>> 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 2654435761) >>> 0;
-    h2 = Math.imul(h2 ^ c, 1597334677) >>> 0;
-  }
-  h1 = (Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)) >>> 0;
-  h2 = (Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)) >>> 0;
-  return h2.toString(16).padStart(8, '0') + h1.toString(16).padStart(8, '0');
-}
-
-const DEFAULT_CONFIG = {
-  siteTitle: 'ใจอุ่น (Jai-Oon)',
-  siteSubtitle: 'พื้นที่บันทึกความรู้สึกสำหรับวัยเรียน',
-  brandLogo: '☁️',
-  heroHeading: 'วันนี้ใจของเธอเป็นยังไงบ้าง?',
-  announcement: 'ค่อย ๆ สำรวจความรู้สึกของตัวเองได้ตามจังหวะ ไม่จำเป็นต้องตอบทุกข้อในครั้งเดียว',
-  primaryColor: '#D96393',
-  secondaryColor: '#F09B78',
-  radius: 22,
-  cardStyle: 'glass',
-  staffHash: DEFAULT_STAFF_HASH,
-  cloudStyle: 'cute',
-  cloudOpacity: 80,
-  cloudImgUrl: '',
-  mascotImgUrl: '',
-  sections: { hero: true, mood: true, sound: true, dailyCard: true, quickTests: true },
-  aiName: 'น้องใจอุ่น AI',
-  aiPersona: 'คุณคือเพื่อนรับฟังที่อบอุ่น อ่อนโยน เข้าใจวัยเรียน ไม่ตัดสิน ใช้ภาษาสุภาพเป็นกันเอง และคอยให้กำลังใจพร้อมคำแนะนำที่ทำได้จริง',
-  aiSafetyEmail: '',
-  geminiApiKey: '',
-  aiProxyUrl: String(window.JAIOON_AI_PROXY_URL || ''),
-  customQuotes: [
-    'เธอทำดีที่สุดแล้วในวันนี้ พักหายใจสักนิดนะ 💛',
-    'ไม่จำเป็นต้องเก่งทุกวัน แค่ผ่านวันนี้ไปได้ก็เก่งมากแล้ว 🌱',
-    'ความเหนื่อยไม่ได้แปลว่าอ่อนแอ มันแปลว่าเธอกำลังพยายามอยู่',
-    'ท้องฟ้ายังมีวันครึ้ม ใจคนเราก็มีวันล้าได้เหมือนกันนะ ☁️',
-    'เรื่องที่หนักวันนี้ วันหนึ่งจะกลายเป็นแค่เรื่องเล่าที่เราผ่านมาได้',
-    'อนุญาตให้ตัวเองพักโดยไม่รู้สึกผิดบ้างก็ได้นะ ☕',
-    'คะแนนสอบไม่ได้วัดคุณค่าความเป็นคนของเธอเลยแม้แต่นิดเดียว ✨',
-    'ถ้าวันนี้เดินไม่ไหว นั่งพักข้างทางก่อน เดี๋ยวค่อยเดินต่อก็ได้',
-    'ขอบคุณที่ยังตื่นมาสู้กับวันนี้อีกครั้งนะ 🌻',
-    'เธอยังมีเวลาเติบโตอีกเยอะ ไม่ต้องรีบวิ่งแซงใครหรอก',
-    'ร้องไห้บ้างก็ได้ น้ำตาคือวิธีที่ร่างกายช่วยระบายความตึงเครียด 💧',
-    'การขอความช่วยเหลือคือความกล้าหาญ ไม่ใช่ความอ่อนแอเลย',
-    'อย่าลืมดื่มน้ำเปล่าสักแก้ว แล้วคลายไหล่ที่เกร็งอยู่นะ 🫧',
-    'โลกนี้โชคดีที่มีเธออยู่ตรงนี้นะ 🌿',
-    'พรุ่งนี้คือหน้ากระดาษใหม่ เริ่มต้นเบาๆ กันใหม่ได้เสมอ 📖',
-    'ความรู้สึกแย่ๆ จะไม่อยู่กับเธอตลอดไป เดี๋ยวมันจะค่อยๆ จางลง',
-    'ภูมิใจในก้าวเล็กๆ ของตัวเองด้วยนะ ถึงจะก้าวแค่ครึ่งก้าวก็เถอะ 🐾',
-    'เธอไม่จำเป็นต้องแบกความคาดหวังของทุกคนไว้คนเดียว',
-    'คืนนี้ขอให้หลับสบาย ทิ้งเรื่องกังวลไว้หน้าห้องนอนนะ 🌙',
-    'เราอยู่ตรงนี้เป็นกำลังใจให้เธอเสมอเลยนะ น้องอุ่นใจคอนเฟิร์ม! 💚'
-  ],
-  customArticles: [
-    {
-      id: 'art1', cat: 'การเรียน', emoji: '🔥', time: '3 นาที',
-      title: 'วิธีรับมือภาวะหมดไฟจากการเรียน (Academic Burnout)',
-      body: 'ภาวะหมดไฟไม่ได้เกิดจากความขี้เกียจ แต่เกิดจากการที่สมองและใจใช้งานหนักต่อเนื่องโดยไม่ได้พักอย่างแท้จริง\n\n1. แบ่งงานใหญ่ให้เล็กลง: ใช้กฎ 15 นาที ลองทำแค่ 15 นาทีก่อน ถ้าไหวค่อยทำต่อ\n2. แยกเวลาพักให้ชัดเจน: เวลาพักคือพักจริงๆ ไม่แอบรู้สึกผิดระหว่างพัก\n3. ลดการเปรียบเทียบกับเพื่อน: จังหวะการเรียนรู้ของแต่ละคนไม่เท่ากัน\n4. นอนให้พออย่างน้อย 7–8 ชั่วโมง เพราะสมองที่ล้าจะมองทุกอย่างยากเกินจริง'
-    },
-    {
-      id: 'art2', cat: 'อารมณ์', emoji: '🌧️', time: '4 นาที',
-      title: 'เศร้าแบบไหนคืออารมณ์ชั่วคราว แบบไหนควรปรึกษาผู้เชี่ยวชาญ?',
-      body: 'ความเศร้าเป็นอารมณ์ปกติของมนุษย์เมื่อเจอเรื่องผิดหวัง แต่หากอาการเหล่านี้คงอยู่ต่อเนื่องเกิน 2 สัปดาห์:\n\n• รู้สึกว่างเปล่า เบื่อสิ่งที่เคยชอบทำ\n• นอนไม่หลับหรือหลับมากเกินไปผิดปกติ\n• ไม่มีสมาธิเรียน รู้สึกตัวเองไร้ค่าหรือโทษตัวเองบ่อยๆ\n\nหากตรงหลายข้อ การพูดคุยกับนักจิตวิทยาหรือโทร 1323 อาจช่วยให้มีคนรับฟังและช่วยคิดแนวทางต่อไปได้'
-    },
-    {
-      id: 'art3', cat: 'การนอน', emoji: '🌙', time: '3 นาที',
-      title: 'สูตรนอนหลับง่ายสำหรับวัยเรียนที่ชอบคิดฟุ้งซ่านตอนกลางคืน',
-      body: 'สมองมักจะเปิดโหมดคิดวนตอนปิดไฟ ลองวิธี Brain Dump ก่อนนอน:\n\n1. เขียนเรื่องที่ค้างคาใจลงใน "ขวดระบายใจ" หรือกระดาษ 5 นาทีก่อนนอน\n2. วางมือถือห่างเตียง 30 นาที ลดแสงสีฟ้า\n3. ฝึกหายใจ 4-4-4 ช้าๆ 5 รอบ เพื่อส่งสัญญาณให้ระบบประสาทเข้าสู่โหมดพักผ่อน'
-    },
-    {
-      id: 'art4', cat: 'เพื่อน', emoji: '💬', time: '3 นาที',
-      title: 'เมื่อรู้สึกเข้ากับเพื่อนไม่ได้ หรือโดนกดดันในกลุ่ม',
-      body: 'วัยเรียนคือช่วงที่เราอยากมีพื้นที่และได้รับการยอมรับ แต่ความสัมพันธ์ที่ดีไม่ควรทำให้เราต้องฝืนจนเสียตัวตน\n\n• ลองสังเกตว่าอยู่กับใครแล้วเราสบายใจ เป็นตัวของตัวเองได้\n• กล้าปฏิเสธอย่างสุภาพเมื่อไม่อยากทำบางอย่าง\n• เพื่อนสนิทไม่จำเป็นต้องมีเยอะ แค่มี 1–2 คนที่จริงใจ หรือพื้นที่ปลอดภัยสำหรับใจเราก็เพียงพอแล้ว'
-    },
-    {
-      id: 'art5', cat: 'ดูแลใจ', emoji: '🫧', time: '2 นาที',
-      title: 'เทคนิคดึงสติ 5-4-3-2-1 หยุดอาการใจสั่นและแพนิคเบื้องต้น',
-      body: 'เมื่อเกิดอาการใจเต้นแรง หายใจไม่ทั่วท้อง หรือกังวลเฉียบพลัน ให้ดึงสมองกลับมาอยู่กับปัจจุบันทันที:\n\n• มอง 5 อย่างรอบตัว\n• จับ 4 อย่างที่สัมผัสได้\n• ฟัง 3 เสียงที่ได้ยิน\n• ดม 2 กลิ่นใกล้ตัว\n• บอก 1 คำปลอบโยนให้ตัวเอง\n\nวิธีนี้ช่วยเบรกวงจรความตื่นตระหนกได้ภายใน 2–3 นาที'
-    },
-    {
-      id: 'art6', cat: 'ดูแลใจ', emoji: '🪞', time: '3 นาที',
-      title: 'เลิกใจร้ายกับตัวเอง: ฝึกพูดกับตัวเองเหมือนคุยกับเพื่อนรัก',
-      body: 'ลองสังเกตดูว่าเวลาเพื่อนทำพลาด เรามักปลอบว่า "ไม่เป็นไร เอาใหม่นะ" แต่เวลาเราทำพลาดเอง เรากลับด่าตัวเองซ้ำๆ\n\nลองเปลี่ยนประโยคในหัว:\n• จาก "เราห่วยจัง" → "เรื่องนี้ยากจัง แต่เรากำลังค่อยๆ เรียนรู้อยู่"\n• จาก "ทำไมทำไม่ได้สักที" → "วันนี้เหนื่อยแล้ว พักก่อนแล้วค่อยลองใหม่"'
-    }
-  ],
-  customGames: [],
-  customMemoryCards: []
-};
+const DEFAULT_CONFIG = window.JAIOON_DEFAULT_CONFIG;
 
 // =========================================================
 // ASSESSMENT QUESTION BANK (25 Combined + 6x8 Specialized = 73 Qs)
@@ -858,20 +751,7 @@ let poppedBubblesTotal = 0;
 // STORAGE HELPERS
 // =========================================================
 function mergeSavedConfig(saved) {
-  return {
-    ...DEFAULT_CONFIG,
-    ...saved,
-    siteSubtitle: saved.siteSubtitle === 'พื้นที่บันทึกความรู้สึกสำหรับวัยเรียน' ? DEFAULT_CONFIG.siteSubtitle : (saved.siteSubtitle || DEFAULT_CONFIG.siteSubtitle),
-    announcement: saved.announcement === 'ค่อย ๆ สำรวจความรู้สึกของตัวเองได้ตามจังหวะ ไม่จำเป็นต้องตอบทุกข้อในครั้งเดียว' ? DEFAULT_CONFIG.announcement : (saved.announcement || DEFAULT_CONFIG.announcement),
-    brandLogo: saved.brandLogo === '🌱' || !saved.brandLogo ? DEFAULT_CONFIG.brandLogo : saved.brandLogo,
-    primaryColor: (!saved.primaryColor || saved.primaryColor === '#6FA88B' || saved.primaryColor === '#448268') ? DEFAULT_CONFIG.primaryColor : saved.primaryColor,
-    aiProxyUrl: saved.aiProxyUrl || DEFAULT_CONFIG.aiProxyUrl,
-    sections: { ...DEFAULT_CONFIG.sections, ...(saved.sections || {}) },
-    customQuotes: saved.customQuotes || DEFAULT_CONFIG.customQuotes,
-    customArticles: saved.customArticles || DEFAULT_CONFIG.customArticles,
-    customGames: saved.customGames || [],
-    customMemoryCards: saved.customMemoryCards || []
-  };
+  return window.jaioonMergeConfig(saved);
 }
 
 function loadConfig() {
@@ -882,68 +762,49 @@ function loadConfig() {
   return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
 }
 
-let publishConfigTimer = null;
-
-function publicConfigPayload() {
-  const copy = JSON.parse(JSON.stringify(siteConfig));
-  delete copy.staffHash;
-  delete copy.geminiApiKey;
-  return copy;
-}
-
-function schedulePublishSiteConfig() {
-  if (!adminSessionReady || !firestore || !firebaseAuth?.currentUser) return;
-  clearTimeout(publishConfigTimer);
-  publishConfigTimer = setTimeout(() => { publishSiteConfig(); }, 600);
-}
-
-async function publishSiteConfig() {
-  try {
-    await requireAdminClaim();
-    const config = publicConfigPayload();
-    if (JSON.stringify(config).length > 900000) {
-      showToast('บันทึกในเครื่องแล้ว แต่การตั้งค่า/รูปภาพมีขนาดใหญ่เกินไป จึงเผยแพร่ให้ผู้ใช้ทุกคนไม่ได้ — ลดขนาดหรือจำนวนรูป');
-      return;
-    }
-    await firestore.collection('siteConfig').doc('public').set({
-      config,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
-      updatedBy: firebaseAuth.currentUser.uid
-    });
-    showToast('เผยแพร่การตั้งค่าให้ผู้ใช้ทุกคนแล้ว');
-  } catch (error) {
-    console.error('Publish site config:', error);
-    showToast('บันทึกในเครื่องแล้ว แต่เผยแพร่ขึ้น Firebase ไม่สำเร็จ — ตรวจ Firestore Rules');
+function applyIncomingSiteConfig(incoming) {
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return;
+  siteConfig = mergeSavedConfig(incoming);
+  safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(window.jaioonPublicConfigPayload(siteConfig)));
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      applySiteConfig();
+      renderArticles();
+      renderCustomGames();
+      initMemoryGame();
+    }, { once: true });
+    return;
   }
+  applySiteConfig();
+  renderArticles();
+  renderCustomGames();
+  initMemoryGame();
 }
 
-async function loadPublicSiteConfig() {
+let unsubscribePublicSiteConfig = null;
+function loadPublicSiteConfig() {
   if (!firestore) return;
+  if (typeof unsubscribePublicSiteConfig === 'function') {
+    unsubscribePublicSiteConfig();
+    unsubscribePublicSiteConfig = null;
+  }
   try {
-    const snap = await firestore.collection('siteConfig').doc('public').get();
-    if (!snap.exists) return;
-    const cloud = snap.data()?.config;
-    if (!cloud || typeof cloud !== 'object' || Array.isArray(cloud)) return;
-    if (document.readyState === 'loading') {
-      await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
-    }
-    siteConfig = mergeSavedConfig(cloud);
-    siteConfig.staffHash = DEFAULT_STAFF_HASH;
-    siteConfig.geminiApiKey = '';
-    safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(siteConfig));
-    applySiteConfig();
-    renderArticles();
-    renderCustomGames();
-    initMemoryGame();
+    unsubscribePublicSiteConfig = firestore.collection('siteConfig').doc('public').onSnapshot(snap => {
+      if (!snap.exists) return;
+      const cloud = snap.data()?.config;
+      applyIncomingSiteConfig(cloud);
+    }, e => {
+      console.warn('Public site config live sync failed:', e?.code || e);
+    });
   } catch (e) {
     console.warn('Public site config load failed:', e?.code || e);
   }
 }
 
-function saveConfig() {
-  safeSetStorage(STORAGE_KEYS.CONFIG, JSON.stringify(siteConfig));
-  schedulePublishSiteConfig();
-}
+window.addEventListener('storage', e => {
+  if (e.key !== STORAGE_KEYS.CONFIG || !e.newValue) return;
+  try { applyIncomingSiteConfig(JSON.parse(e.newValue)); } catch (err) {}
+});
 
 function loadUsers() {
   try { return JSON.parse(safeGetStorage(STORAGE_KEYS.USERS)) || {}; }
@@ -1199,19 +1060,8 @@ function pokeMascot(e) {
 // =========================================================
 // NAVIGATION & MODALS
 // =========================================================
-let brandTapCount = 0, brandTapTimer = null;
 function handleBrandClick() {
-  brandTapCount++;
-  clearTimeout(brandTapTimer);
-  if (brandTapCount >= 5) {
-    brandTapCount = 0;
-    openAdminGate();
-    return;
-  }
-  brandTapTimer = setTimeout(() => {
-    if (brandTapCount === 1) switchView('home');
-    brandTapCount = 0;
-  }, 340);
+  switchView('home');
 }
 
 let currentViewName = 'home';
@@ -1286,6 +1136,7 @@ function switchView(viewName, fromHistory = false) {
   });
 
   if (viewName === 'jar') renderJar();
+  if (viewName === 'stats' && typeof renderStats === 'function') renderStats();
   if (viewName === 'journey') renderJourney();
   if (viewName === 'articles') renderArticles();
   if (viewName === 'support') renderMySupportCases();
@@ -1311,7 +1162,6 @@ function backdropClose(e, id) {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey && e.shiftKey && (e.key === 'A' || e.key === 'a')) { e.preventDefault(); openAdminGate(); return; }
   if (e.key === 'Escape') {
     document.querySelectorAll('.modal-backdrop.open').forEach(m => {
       m.classList.remove('open');
@@ -1369,6 +1219,7 @@ function saveDailyMood() {
   if (statusEl) statusEl.innerText = `จดวันนี้แล้ว · ${selectedMoodObj.label}`;
   showToast('เก็บบันทึกวันนี้ไว้ในเส้นทางใจแล้ว ♡');
   renderJourney();
+  if (typeof renderStats === 'function') renderStats();
   playTone(523.25, 0.12);
   setTimeout(() => playTone(659.25, 0.14), 80);
 }
@@ -1785,16 +1636,24 @@ function finishQuiz() {
   }
 
   const data = loadUserData();
+  const domainPcts = activeQuiz.isCombined
+    ? Object.fromEntries(Object.entries(domainMap).map(([k, v]) => [k, v.max > 0 ? Math.round((v.score / v.max) * 100) : 0]))
+    : null;
   data.tests.unshift({
     id: Date.now(),
+    dateKey: getBangkokDateKey(),
     date: new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }),
     title: activeQuiz.title,
     boat: `${activeQuiz.boatModelName} "${activeQuiz.boatName}"`,
     archetype: archetype.title,
+    totalScore,
+    maxScore,
+    domains: domainPcts,
     pct,
     stage
   });
   saveUserData(data);
+  if (typeof renderStats === 'function') renderStats();
 
   // Render Keepsake Boat + Archetype Summary
   document.getElementById('arrivalBannerBadge').innerText = `เรือ "${activeQuiz.boatName}" เทียบท่าอย่างปลอดภัยแล้ว`;
@@ -1878,6 +1737,7 @@ function wipeAllSessionData() {
   resetAssessView();
   renderJar();
   renderJourney();
+  if (typeof renderStats === 'function') renderStats();
   const moodEl = document.getElementById('todayMoodStatus');
   if (moodEl) moodEl.innerText = 'ยังไม่ได้บันทึกวันนี้';
   switchView('home');
@@ -2848,6 +2708,7 @@ function dropNoteIntoJar() {
   initJarPhysicsCanvas();
   syncJarMarblesWithNotes(data.jar, noteObj.id);
   renderJar(true);
+  if (typeof renderStats === 'function') renderStats();
 
   playTone(540, 0.08, 'sine', 0.045);
   setTimeout(() => playGlassClink(1.08), 360);
@@ -4981,6 +4842,7 @@ async function handleRegister() {
       closeModal('authModal');
       renderJar();
       renderJourney();
+      if (typeof renderStats === 'function') renderStats();
       window.__jaioonRegistering = false;
       showToast(`สร้างบัญชีสำเร็จ ยินดีต้อนรับคุณ ${name}`);
       return;
@@ -5014,6 +4876,7 @@ async function handleLogin() {
       closeModal('authModal');
       renderJar();
       renderJourney();
+      if (typeof renderStats === 'function') renderStats();
       showToast(`เข้าสู่ระบบสำเร็จ ยินดีต้อนรับกลับมา ${currentUser.name}`);
       return;
     } catch (error) {
@@ -5039,128 +4902,16 @@ async function logoutUser() {
   refreshAuthModal();
   renderJar();
   renderJourney();
+  if (typeof statsSampleMode !== 'undefined') statsSampleMode = false;
+  if (typeof renderStats === 'function') renderStats();
   showToast('ออกจากระบบแล้ว กลับสู่โหมดผู้เยี่ยมชม');
 }
 
 // =========================================================
-// ADMIN STUDIO (5 CATEGORIES + SECURE HIDDEN GATE + CLOUD EDITOR)
+// PUBLIC SITE BRANDING & MEMBER SUPPORT HELPERS
+// (Admin portal lives separately in admin.html + assets/js/admin.js)
 // =========================================================
 const DEFAULT_BRAND_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 29c-5 0-8-4-8-9s4-9 9-9c2-6 7-9 13-9s11 4 13 10c6 0 10 4 10 10s-5 10-11 10H10Z" transform="translate(1 5)" fill="#fffdf8" stroke="#D96393" stroke-width="2.2"/><ellipse cx="14.5" cy="30" rx="2.3" ry="1.4" fill="#F8A8C4" opacity=".75"/><ellipse cx="33.5" cy="30" rx="2.3" ry="1.4" fill="#F8A8C4" opacity=".75"/><path d="M17 27q2 2 4 0m6 0q2 2 4 0M22 32q3 2 6 0" fill="none" stroke="#664452" stroke-width="1.8" stroke-linecap="round"/></svg>';
-
-function getAdminLockState() {
-  try { return JSON.parse(safeGetStorage(STORAGE_KEYS.ADMIN_LOCK)) || { fails: 0, until: 0 }; }
-  catch (e) { return { fails: 0, until: 0 }; }
-}
-function saveAdminLockState(st) { safeSetStorage(STORAGE_KEYS.ADMIN_LOCK, JSON.stringify(st)); }
-
-function updateAdminLockNotice() {
-  const st = getAdminLockState();
-  const notice = document.getElementById('adminLockNotice');
-  const btn = document.getElementById('adminLoginSubmitBtn');
-  const now = Date.now();
-  if (st.until > now) {
-    const sec = Math.ceil((st.until - now) / 1000);
-    if (notice) { notice.style.display = 'block'; notice.innerText = `กรอกผิดหลายครั้ง กรุณารอ ${sec} วินาทีแล้วลองใหม่อีกครั้ง`; }
-    if (btn) { btn.disabled = true; btn.style.opacity = '0.55'; }
-    return true;
-  }
-  if (notice) notice.style.display = 'none';
-  if (btn) { btn.disabled = false; btn.style.opacity = '1'; }
-  return false;
-}
-
-function openAdminGate() {
-  const uEl = document.getElementById('adminUserInput');
-  const pEl = document.getElementById('adminPinInput');
-  if (uEl) uEl.value = '';
-  if (pEl) pEl.value = '';
-  updateAdminLockNotice();
-  openModal('adminGateModal');
-  setTimeout(() => uEl?.focus(), 80);
-}
-
-async function verifyAdminPin() {
-  if (updateAdminLockNotice()) return;
-  const username = (document.getElementById('adminUserInput')?.value || '').trim().toLowerCase();
-  const pass = document.getElementById('adminPinInput')?.value || '';
-  if (!CLOUD_CONFIGURED || !firebaseAuth || !firestore) return showToast('ต้องตั้งค่า Firebase Authentication และ Firestore ก่อนเปิดหลังบ้านข้อมูล');
-  if (!/^[a-z0-9._-]{3,24}$/.test(username) || !pass) return showToast('กรุณากรอกชื่อผู้ใช้และรหัสผ่าน');
-  const submit = document.getElementById('adminLoginSubmitBtn');
-  if (submit) { submit.disabled = true; submit.textContent = 'กำลังตรวจสิทธิ์…'; }
-  try {
-    const credential = await firebaseAuth.signInWithEmailAndPassword(usernameToAuthEmail(username), pass);
-    const token = await credential.user.getIdTokenResult(true);
-    if (token?.claims?.admin !== true) {
-      await firebaseAuth.signOut();
-      throw new Error('บัญชีนี้ยังไม่ได้รับสิทธิ์ผู้ดูแลจาก Firebase');
-    }
-    adminSessionReady = true;
-    saveAdminLockState({ fails: 0, until: 0 });
-    closeModal('adminGateModal');
-    populateAdminForm();
-    openModal('adminModal');
-    switchAdminTab('dashboard');
-    renderAdminDashboard();
-    await loadAdminOverview();
-    playTone(587.33, 0.12);
-  } catch (error) {
-    const st = getAdminLockState();
-    st.fails = (st.fails || 0) + 1;
-    if (st.fails >= 5) { st.until = Date.now() + 30000; st.fails = 0; }
-    saveAdminLockState(st);
-    updateAdminLockNotice();
-    showToast(error?.message || 'ไม่สามารถยืนยันสิทธิ์ผู้ดูแลได้');
-  } finally {
-    if (submit) { submit.disabled = false; submit.textContent = 'เข้าสู่ระบบจัดการ'; }
-  }
-}
-
-// =========================================================
-// V14 FIREBASE MEMBER CARE — privacy-first, explicit-consent workflow
-// =========================================================
-function hasAdminClaim(tokenResult = null) {
-  return !!(tokenResult && tokenResult.claims && tokenResult.claims.admin === true);
-}
-
-async function requireAdminClaim() {
-  if (!firebaseAuth?.currentUser || !firestore) throw new Error('กรุณาเข้าสู่ระบบผู้ดูแลก่อน');
-  const token = await firebaseAuth.currentUser.getIdTokenResult(true);
-  if (!hasAdminClaim(token)) throw new Error('บัญชีนี้ไม่มีสิทธิ์ผู้ดูแล');
-  adminSessionReady = true;
-  return firebaseAuth.currentUser;
-}
-
-async function writeAdminAudit(action, targetId = '') {
-  await requireAdminClaim();
-  const allowedActions = new Set(['view_admin_dashboard','view_member_directory','view_support_case_queue','view_support_case_detail','update_support_case_status','export_consent_based_support_cases','export_guardian_consented_cases']);
-  const safeAction = String(action).slice(0, 60);
-  if (!allowedActions.has(safeAction)) throw new Error('ไม่อนุญาตการบันทึกการดำเนินการนี้');
-  await firestore.collection('adminAuditLogs').add({
-    actorUid: firebaseAuth.currentUser.uid,
-    actorEmail: firebaseAuth.currentUser.email || null,
-    action: safeAction,
-    targetId: String(targetId).slice(0, 120) || null,
-    createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  });
-}
-
-async function loadAdminOverview() {
-  try {
-    await requireAdminClaim();
-    await writeAdminAudit('view_admin_dashboard');
-    const usersSnap = await firestore.collection('users').limit(1000).get();
-    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
-    set('admStatMembers', usersSnap.size);
-    set('admStatCases', 'ดูในหมวดคำขอ');
-    const cloudText = `Firebase เชื่อมต่อแล้ว · สมาชิก ${usersSnap.size} บัญชี · เปิดหมวดคำขอเพื่อดูเฉพาะเคสที่ยินยอมแชร์`;
-    set('admDashboardCloud', cloudText);
-    set('admSecurityCloudStatus', cloudText);
-  } catch (error) {
-    console.error('Admin overview:', error);
-    const el = document.getElementById('admDashboardCloud');
-    if (el) el.textContent = error.message || 'โหลดภาพรวมไม่ได้';
-  }
-}
 
 function formatCareDate(value) {
   try {
@@ -5191,7 +4942,7 @@ async function submitSupportCase() {
   if (btn) { btn.disabled = true; btn.textContent = 'กำลังส่งคำขอ…'; }
   try {
     const caseNumber = `JO-${new Date().toISOString().slice(2,10).replace(/-/g,'')}-${Math.random().toString(36).slice(2,7).toUpperCase()}`;
-    const ref = await firestore.collection('supportCases').add({
+    await firestore.collection('supportCases').add({
       caseNumber,
       ownerUid: firebaseAuth.currentUser.uid,
       ownerName: String(currentUser.name || 'สมาชิก').slice(0, 80),
@@ -5245,401 +4996,6 @@ async function renderMySupportCases() {
   }
 }
 
-async function loadAdminMembers() {
-  const list = document.getElementById('adminMembersList');
-  const status = document.getElementById('adminMembersStatus');
-  if (!list) return;
-  list.innerHTML = '';
-  try {
-    await writeAdminAudit('view_member_directory');
-    const snap = await firestore.collection('users').orderBy('createdAt', 'desc').limit(300).get();
-    adminMembersCache = snap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
-    if (status) status.textContent = `สมาชิก ${snap.size} บัญชี · แสดงได้สูงสุด 300 รายการต่อครั้ง`;
-    filterAdminMembers();
-  } catch (error) {
-    if (status) status.textContent = error.message || 'ไม่สามารถโหลดรายชื่อสมาชิกได้';
-  }
-}
-
-function filterAdminMembers() {
-  const list = document.getElementById('adminMembersList');
-  const q = String(document.getElementById('adminMemberSearch')?.value || '').trim().toLowerCase();
-  if (!list) return;
-  const filtered = adminMembersCache.filter(m => `${m.name || ''} ${m.username || ''}`.toLowerCase().includes(q));
-  list.innerHTML = filtered.length ? filtered.map(m => `<div class="admin-record-item"><div class="admin-record-main"><strong>${escapeHtml(m.name || 'ไม่ระบุชื่อ')}</strong><small>@${escapeHtml(m.username || 'unknown')} · สมัคร ${escapeHtml(formatCareDate(m.createdAt))}</small></div><span class="case-status">สมาชิก</span></div>`).join('') : '<p class="section-desc">ไม่พบสมาชิกที่ตรงกับคำค้น</p>';
-}
-
-async function loadAdminCases() {
-  const list = document.getElementById('adminCasesList');
-  const status = document.getElementById('adminCasesStatus');
-  if (!list) return;
-  list.innerHTML = '';
-  if (status) status.textContent = 'กำลังโหลดคำขอที่ผู้ใช้ยินยอมแชร์…';
-  try {
-    await writeAdminAudit('view_support_case_queue');
-    const snap = await firestore.collection('supportCases').where('shareWithCareTeam', '==', true)
-      .orderBy('createdAt', 'desc').limit(1000).get();
-    adminCasesCache = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-    if (status) status.textContent = `คำขอที่แชร์กับทีม ${adminCasesCache.length} เคส · สูงสุด 1,000 รายการต่อครั้ง`;
-    filterAdminCases();
-  } catch (error) {
-    if (status) status.textContent = error.message || 'ไม่สามารถโหลดคำขอได้ กรุณาตรวจสิทธิ์และ Deploy Cloud Functions';
-  }
-}
-
-function filterAdminCases() {
-  const list = document.getElementById('adminCasesList');
-  const filter = document.getElementById('adminCaseFilter')?.value || 'all';
-  if (!list) return;
-  const rows = adminCasesCache.filter(c => filter === 'all' || c.status === filter);
-  list.innerHTML = rows.length ? rows.map(c => `<div class="admin-record-item"><div class="admin-record-main"><strong>${escapeHtml(c.caseNumber || c.id)} · ${escapeHtml(c.summary || c.category || 'คำขอ')}</strong><small>${escapeHtml(c.ownerName || 'สมาชิก')} · ${escapeHtml(c.category || '')} · ${escapeHtml(formatCareDate(c.createdAt))}</small></div><span class="case-status ${escapeHtml(c.status || 'new')}">${escapeHtml(statusLabel(c.status))}</span><button class="btn btn-soft btn-sm" onclick="openAdminCase('${escapeHtml(c.id)}')">เปิดเคส</button></div>`).join('') : '<p class="section-desc">ไม่มีคำขอในสถานะนี้</p>';
-}
-
-async function openAdminCase(caseId) {
-  try {
-    await writeAdminAudit('view_support_case_detail', caseId);
-    const snap = await firestore.collection('supportCases').doc(caseId).get();
-    if (!snap.exists) return showToast('ไม่พบคำขอนี้');
-    const d = snap.data();
-    if (d.shareWithCareTeam !== true) return showToast('คำขอนี้ไม่ได้รับอนุญาตให้แชร์กับทีม');
-    window.activeAdminCaseId = caseId;
-    document.getElementById('adminCaseTitle').textContent = `รายละเอียด ${d.caseNumber || caseId}`;
-    document.getElementById('adminCaseMeta').innerHTML = [
-      ['ชื่อที่ใช้ในเว็บ', d.ownerName || 'ไม่ระบุ'], ['ชื่อผู้ใช้', d.ownerUsername || 'ไม่ระบุ'],
-      ['หมวด', d.category || 'อื่น ๆ'], ['วันที่ส่ง', formatCareDate(d.createdAt)],
-      ['ขอให้คุยเรื่องผู้ปกครอง', d.consentDiscussGuardian ? 'ยินยอมให้ติดต่อกลับเพื่อพูดคุย' : 'ไม่ได้เลือก'],
-      ['อนุญาตให้แชร์กับผู้ปกครอง', d.consentShareWithGuardian ? 'ยินยอมเฉพาะเคสนี้' : 'ไม่อนุญาต'],
-      ['เลขที่เคส', d.caseNumber || caseId]
-    ].map(([k,v]) => `<div class="detail-box"><small>${escapeHtml(k)}</small><br><strong>${escapeHtml(v)}</strong></div>`).join('');
-    document.getElementById('adminCaseMessage').textContent = `${d.summary || ''}\n\n${d.message || ''}`;
-    document.getElementById('adminCaseStatusSelect').value = d.status || 'new';
-    openModal('adminCaseModal');
-  } catch (error) {
-    showToast(error.message || 'ไม่สามารถเปิดรายละเอียดเคสได้');
-  }
-}
-
-async function saveAdminCaseStatus() {
-  const id = window.activeAdminCaseId;
-  if (!id) return;
-  const status = document.getElementById('adminCaseStatusSelect')?.value;
-  if (!['new','reviewing','referred','closed'].includes(status)) return showToast('สถานะไม่ถูกต้อง');
-  try {
-    await requireAdminClaim();
-    await writeAdminAudit('update_support_case_status', id);
-    await firestore.collection('supportCases').doc(id).update({
-      status,
-      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    closeModal('adminCaseModal');
-    showToast('บันทึกสถานะคำขอแล้ว');
-    await loadAdminCases();
-  } catch (error) {
-    showToast(error.message || 'บันทึกสถานะไม่สำเร็จ');
-  }
-}
-
-async function exportCareCasesExcel() {
-  if (!window.XLSX) return showToast('โหลดเครื่องมือ Excel ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ');
-  try {
-    await writeAdminAudit('export_consent_based_support_cases');
-    const fresh = await firestore.collection('supportCases').where('shareWithCareTeam', '==', true)
-      .orderBy('createdAt', 'desc').limit(1000).get();
-    const permitted = fresh.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-      .filter(c => c.shareWithCareTeam === true);
-    if (!permitted.length) return showToast('ไม่มีคำขอที่ได้รับอนุญาตให้ส่งออก');
-    const rows = permitted.map(c => ({
-      'เลขที่เคส': c.caseNumber || c.id,
-      'ชื่อที่ใช้ในเว็บ': c.ownerName || '',
-      'ชื่อผู้ใช้': c.ownerUsername || '',
-      'หมวด': c.category || '',
-      'สรุป': c.summary || '',
-      'รายละเอียดที่ยินยอมแชร์': c.message || '',
-      'วันที่ส่ง': formatCareDate(c.createdAt),
-      'สถานะ': statusLabel(c.status),
-      'ยินยอมให้ทีมติดต่อกลับเพื่อพูดคุยเรื่องผู้ปกครอง': c.consentDiscussGuardian ? 'ยินยอม' : 'ไม่ได้เลือก',
-      'ยินยอมให้แชร์เคสนี้กับผู้ปกครอง': c.consentShareWithGuardian ? 'ยินยอม' : 'ไม่ยินยอม'
-    }));
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{wch:18},{wch:22},{wch:20},{wch:22},{wch:34},{wch:70},{wch:22},{wch:18},{wch:42}];
-    XLSX.utils.book_append_sheet(wb, ws, 'คำขอที่ยินยอมแชร์');
-    XLSX.writeFile(wb, `Jai-Oon_Care-Cases_${getBangkokDateKey()}.xlsx`);
-    showToast('ส่งออกเฉพาะคำขอที่ยินยอมแชร์แล้ว');
-  } catch (error) {
-    showToast(error.message || 'ส่งออก Excel ไม่สำเร็จ');
-  }
-}
-
-async function exportGuardianCasesExcel() {
-  if (!window.XLSX) return showToast('โหลดเครื่องมือ Excel ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ');
-  if (!confirm('ไฟล์นี้มีข้อมูลส่วนตัวของสมาชิก จะส่งออกเฉพาะเคสที่ผู้ใช้ยินยอมให้แชร์กับผู้ปกครองโดยชัดแจ้งเท่านั้น และต้องตรวจความเหมาะสมก่อนส่งต่อ ยืนยันหรือไม่?')) return;
-  try {
-    await writeAdminAudit('export_guardian_consented_cases');
-    const fresh = await firestore.collection('supportCases').where('shareWithCareTeam', '==', true)
-      .where('consentShareWithGuardian', '==', true).orderBy('createdAt', 'desc').limit(1000).get();
-    const permitted = fresh.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-      .filter(c => c.shareWithCareTeam === true && c.consentShareWithGuardian === true);
-    if (!permitted.length) return showToast('ไม่มีเคสที่ผู้ใช้ยินยอมให้แชร์กับผู้ปกครอง');
-    const rows = permitted.map(c => ({
-      'เลขที่เคส': c.caseNumber || c.id,
-      'ชื่อที่ใช้ในเว็บ': c.ownerName || '',
-      'ชื่อผู้ใช้': c.ownerUsername || '',
-      'หมวด': c.category || '',
-      'สรุป': c.summary || '',
-      'รายละเอียดที่ผู้ใช้ยินยอมให้แชร์': c.message || '',
-      'วันที่ส่ง': formatCareDate(c.createdAt),
-      'สถานะ': statusLabel(c.status)
-    }));
-    const wb = XLSX.utils.book_new();
-    const ws = XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [{wch:18},{wch:22},{wch:20},{wch:22},{wch:34},{wch:70},{wch:22},{wch:18}];
-    XLSX.utils.book_append_sheet(wb, ws, 'อนุญาตให้ปรึกษาผู้ปกครอง');
-    XLSX.writeFile(wb, `Jai-Oon_Guardian-Consented_${getBangkokDateKey()}.xlsx`);
-    showToast('ส่งออกเฉพาะเคสที่ยินยอมให้แชร์กับผู้ปกครองแล้ว');
-  } catch (error) {
-    showToast(error.message || 'ส่งออก Excel ไม่สำเร็จ');
-  }
-}
-
-const ADMIN_TAB_META = {
-  dashboard: ['แดชบอร์ด', 'สถานะระบบและภาพรวมสิ่งที่จัดการได้'],
-  appearance: ['หน้าตาและธีม', 'ปรับชื่อ สี รูปแบบการ์ด และภาพประกอบของเว็บไซต์'],
-  layout: ['จัดการหน้าแรก', 'ควบคุมประกาศและส่วนที่แสดงบนหน้าแรก'],
-  content: ['บทความและคำคม', 'จัดการบทความดูแลใจและข้อความกำลังใจที่แสดงบนเว็บไซต์'],
-  games: ['เกมและการ์ด', 'จัดการกิจกรรม เกม และการ์ดเพิ่มเติม'],
-  ai: ['ผู้ช่วย AI', 'ตั้งค่าบุคลิกและเชื่อมต่อ AI Backend ที่โรงเรียนอนุมัติ'],
-  data: ['ข้อมูลและสำรอง', 'ส่งออกหรือนำเข้าการตั้งค่าเว็บไซต์'],
-  members: ['สมาชิก', 'ดูเฉพาะข้อมูลโปรไฟล์พื้นฐานของสมาชิก ไม่เห็นบันทึกส่วนตัว'],
-  care: ['คำขอช่วยเหลือ', 'ตรวจสอบเฉพาะคำขอที่สมาชิกยินยอมแชร์กับทีมดูแล'],
-  security: ['บัญชีและความปลอดภัย', 'จัดการสิทธิ์ผู้ดูแลและตรวจข้อจำกัดด้านความปลอดภัย']
-};
-
-function switchAdminTab(tab, btn = null) {
-  if (!ADMIN_TAB_META[tab]) tab = 'dashboard';
-  document.querySelectorAll('.admin-side-link[data-admin-tab]').forEach(b => b.classList.toggle('active', b.dataset.adminTab === tab));
-  document.querySelectorAll('#adminModal .admin-panel').forEach(p => p.classList.remove('active'));
-  const panel = document.getElementById(`admin-tab-${tab}`);
-  if (panel) panel.classList.add('active');
-  const meta = ADMIN_TAB_META[tab];
-  const title = document.getElementById('adminCurrentTitle');
-  const pageTitle = document.getElementById('adminPageTitle');
-  const pageDesc = document.getElementById('adminPageDesc');
-  if (title) title.textContent = meta[0];
-  if (pageTitle) pageTitle.textContent = tab === 'dashboard' ? 'ภาพรวมเว็บไซต์' : meta[0];
-  if (pageDesc) pageDesc.textContent = meta[1];
-  document.getElementById('adminShell')?.classList.remove('sidebar-open');
-  if (tab === 'dashboard') renderAdminDashboard();
-  if (tab === 'content') renderAdminContentLists();
-  if (tab === 'security') updateAdminSecurityStatus();
-  if (tab === 'members') loadAdminMembers();
-  if (tab === 'care') loadAdminCases();
-}
-
-function toggleAdminSidebar() {
-  document.getElementById('adminShell')?.classList.toggle('sidebar-open');
-}
-
-function renderAdminDashboard() {
-  const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = String(value); };
-  set('admStatArticles', (siteConfig.customArticles || []).length);
-  set('admStatQuotes', (siteConfig.customQuotes || []).length);
-  set('admStatGames', (siteConfig.customGames || []).length);
-  set('admStatCards', (siteConfig.customMemoryCards || []).length);
-  set('admStatMembers', '—');
-  set('admStatCases', '—');
-  const cloudText = cloudStatusText || (CLOUD_CONFIGURED ? 'ตั้งค่า Firebase Web Config แล้ว' : 'ยังไม่ได้ใส่ Firebase Web Config');
-  set('admDashboardCloud', cloudText);
-  set('admSecurityCloudStatus', cloudText);
-  const connected = /^https:\/\//i.test(String(siteConfig.aiProxyUrl || '').trim());
-  const aiText = connected ? 'AI Backend URL ถูกกำหนดแล้ว (ควรกดทดสอบการเชื่อมต่อก่อนใช้งาน)' : 'ยังไม่ได้เชื่อมต่อ AI Backend';
-  set('admDashboardAi', `สถานะ AI: ${aiText}`);
-  set('adminCloudChipText', CLOUD_CONFIGURED ? 'ตั้งค่า Firebase แล้ว' : 'Local mode');
-  const chip = document.getElementById('adminCloudChip');
-  if (chip) chip.classList.toggle('ok', CLOUD_CONFIGURED);
-}
-
-function renderAdminContentLists() {
-  const articlesEl = document.getElementById('adminArticleList');
-  const quotesEl = document.getElementById('adminQuoteList');
-  if (articlesEl) {
-    const list = siteConfig.customArticles || [];
-    articlesEl.innerHTML = list.length ? list.map(a => `
-      <div class="admin-list-item">
-        <div class="admin-list-item-main"><strong>${escapeHtml(a.emoji || '🌿')} ${escapeHtml(a.title || 'ไม่มีชื่อ')}</strong><small>${escapeHtml(a.cat || 'ทั่วไป')} · ${escapeHtml(a.time || '3 นาที')}</small></div>
-        <div class="admin-list-actions"><button class="admin-mini-btn" onclick="editAdminArticle('${escapeHtml(a.id)}')">แก้ไข</button><button class="admin-mini-btn danger" onclick="deleteAdminArticle('${escapeHtml(a.id)}')">ลบ</button></div>
-      </div>`).join('') : '<p class="section-desc">ยังไม่มีบทความ</p>';
-  }
-  if (quotesEl) {
-    const list = siteConfig.customQuotes || [];
-    quotesEl.innerHTML = list.length ? list.map((q, i) => `
-      <div class="admin-list-item">
-        <div class="admin-list-item-main"><strong>${escapeHtml(q)}</strong><small>ข้อความกำลังใจ #${i + 1}</small></div>
-        <div class="admin-list-actions"><button class="admin-mini-btn" onclick="editAdminQuote(${i})">แก้ไข</button><button class="admin-mini-btn danger" onclick="deleteAdminQuote(${i})">ลบ</button></div>
-      </div>`).join('') : '<p class="section-desc">ยังไม่มีข้อความกำลังใจ</p>';
-  }
-}
-
-function editAdminArticle(id) {
-  const art = (siteConfig.customArticles || []).find(a => String(a.id) === String(id));
-  if (!art) return showToast('ไม่พบบทความนี้');
-  const title = prompt('แก้ไขชื่อบทความ', art.title || ''); if (title === null) return;
-  const cat = prompt('แก้ไขหมวดหมู่', art.cat || 'ดูแลใจ'); if (cat === null) return;
-  const emoji = prompt('แก้ไขสัญลักษณ์', art.emoji || '🌿'); if (emoji === null) return;
-  const time = prompt('เวลาอ่าน', art.time || '3 นาที'); if (time === null) return;
-  const body = prompt('แก้ไขเนื้อหาบทความ', art.body || ''); if (body === null) return;
-  if (!title.trim() || !body.trim()) return showToast('ชื่อและเนื้อหาบทความต้องไม่ว่าง');
-  Object.assign(art, { title: title.trim(), cat: cat.trim() || 'ดูแลใจ', emoji: emoji.trim() || '🌿', time: time.trim() || '3 นาที', body: body.trim() });
-  saveConfig(); renderArticles(); renderAdminContentLists(); renderAdminDashboard(); showToast('บันทึกการแก้ไขบทความแล้ว');
-}
-
-function deleteAdminArticle(id) {
-  if (!confirm('ลบบทความนี้ออกจากเว็บไซต์ใช่ไหม?')) return;
-  siteConfig.customArticles = (siteConfig.customArticles || []).filter(a => String(a.id) !== String(id));
-  saveConfig(); renderArticles(); renderAdminContentLists(); renderAdminDashboard(); showToast('ลบบทความแล้ว');
-}
-
-function editAdminQuote(index) {
-  const current = (siteConfig.customQuotes || [])[index]; if (current === undefined) return;
-  const next = prompt('แก้ไขข้อความกำลังใจ', current); if (next === null) return;
-  if (!next.trim()) return showToast('ข้อความกำลังใจต้องไม่ว่าง');
-  siteConfig.customQuotes[index] = next.trim(); saveConfig(); renderAdminContentLists(); renderAdminDashboard(); showToast('แก้ไขข้อความกำลังใจแล้ว');
-}
-
-function deleteAdminQuote(index) {
-  if (!confirm('ลบข้อความกำลังใจนี้ใช่ไหม?')) return;
-  siteConfig.customQuotes.splice(index, 1); saveConfig(); renderAdminContentLists(); renderAdminDashboard(); showToast('ลบข้อความกำลังใจแล้ว');
-}
-
-async function testAiConnection() {
-  const input = document.getElementById('admGeminiKey');
-  const status = document.getElementById('admAiConnectionStatus');
-  const url = String(input?.value || '').trim();
-  const setStatus = (message, error = false) => { if (status) { status.textContent = message; status.classList.toggle('error', error); } };
-  if (!/^https:\/\//i.test(url)) return setStatus('กรุณากรอก URL ของ Backend ที่ขึ้นต้นด้วย https://', true);
-  setStatus('กำลังทดสอบ Backend…');
-  try {
-    const response = await fetch(url, { method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit', body:JSON.stringify({action:'health'}) });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok || data.ok !== true) throw new Error(data.error || `HTTP ${response.status}`);
-    setStatus(`เชื่อมต่อ Backend สำเร็จ${data.model ? ` · โมเดล ${data.model}` : ''}`);
-    showToast('ทดสอบ AI Backend สำเร็จ');
-  } catch (error) {
-    setStatus(`เชื่อมต่อไม่สำเร็จ: ${error.message || 'ตรวจ URL, CORS และการตั้งค่าฝั่งเซิร์ฟเวอร์'}`, true);
-  }
-}
-
-function exportAdminBackup() {
-  const config = JSON.parse(JSON.stringify(siteConfig));
-  delete config.staffHash;
-  delete config.geminiApiKey;
-  const payload = { app:'Jai-Oon', backupVersion:1, exportedAt:new Date().toISOString(), config };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = `jai-oon-site-backup-${getBangkokDateKey()}.json`;
-  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-  showToast('ส่งออกไฟล์สำรองการตั้งค่าแล้ว');
-}
-
-async function importAdminBackup() {
-  const input = document.getElementById('adminBackupFile');
-  const file = input?.files?.[0];
-  if (!file) return showToast('กรุณาเลือกไฟล์สำรอง JSON ก่อน');
-  if (file.size > 2_000_000) return showToast('ไฟล์ใหญ่เกิน 2 MB');
-  try {
-    const parsed = JSON.parse(await file.text());
-    const incoming = parsed?.app === 'Jai-Oon' ? parsed.config : parsed;
-    if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) throw new Error('รูปแบบไฟล์ไม่ถูกต้อง');
-    const keepHash = siteConfig.staffHash || DEFAULT_STAFF_HASH;
-    const merged = { ...DEFAULT_CONFIG, ...incoming, staffHash:keepHash, geminiApiKey:'', sections:{...DEFAULT_CONFIG.sections,...(incoming.sections || {})} };
-    if (!Array.isArray(merged.customArticles) || !Array.isArray(merged.customQuotes) || !Array.isArray(merged.customGames) || !Array.isArray(merged.customMemoryCards)) throw new Error('ข้อมูลรายการในไฟล์ไม่ครบหรือไม่ใช่ Array');
-    if (!confirm('นำเข้าการตั้งค่าจากไฟล์นี้แทนค่าปัจจุบันใช่ไหม? แนะนำให้ส่งออกไฟล์สำรองค่าปัจจุบันก่อน')) return;
-    siteConfig = merged; saveConfig(); applySiteConfig(); populateAdminForm(); renderArticles(); renderCustomGames(); initMemoryGame(); renderAdminDashboard();
-    if (input) input.value = '';
-    showToast('นำเข้าการตั้งค่าเว็บไซต์สำเร็จ');
-  } catch (error) { showToast(`นำเข้าไม่สำเร็จ: ${error.message || 'ตรวจสอบไฟล์ JSON'}`); }
-}
-
-function saveAdminCredentials() {
-  showToast('สิทธิ์และรหัสผ่านผู้ดูแลจัดการผ่าน Firebase Authentication และ Custom Claims เท่านั้น');
-}
-
-function updateAdminSecurityStatus() {
-  const el = document.getElementById('admSecurityCloudStatus');
-  if (el) el.textContent = !CLOUD_CONFIGURED ? 'ยังไม่ได้ตั้งค่า Firebase' : (firestore ? 'Firebase Spark mode · สิทธิ์ผู้ดูแลตรวจด้วย Custom Claims · บันทึก Audit ผ่าน Firestore' : 'Firestore ยังไม่พร้อมใช้งาน');
-}
-
-function handleAdminImageUpload(event, targetInputId) {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  if (file.size > 5000000) return showToast('ไฟล์รูปใหญ่เกินไป กรุณาเลือกไฟล์ไม่เกิน 5 MB');
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      const maxDim = 640;
-      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(img.width * scale));
-      c.height = Math.max(1, Math.round(img.height * scale));
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, c.width, c.height);
-      const dataUrl = c.toDataURL('image/webp', 0.85);
-      document.getElementById(targetInputId).value = dataUrl;
-      if (targetInputId === 'admCloudImgUrl') document.getElementById('admCloudStyle').value = 'custom';
-      showToast('อัปโหลดและย่อขนาดรูปแล้ว กด "บันทึกการตกแต่ง" เพื่อแสดงผล');
-    };
-    img.onerror = () => {
-      const raw = String(reader.result || '');
-      if (raw.length <= 300000) {
-        document.getElementById(targetInputId).value = raw;
-        if (targetInputId === 'admCloudImgUrl') document.getElementById('admCloudStyle').value = 'custom';
-        showToast('อัปโหลดรูปแล้ว กด "บันทึกการตกแต่ง" เพื่อแสดงผล');
-      } else {
-        showToast('ไม่สามารถใช้รูปนี้ได้ กรุณาเลือกรูปอื่นหรือลดขนาดไฟล์');
-      }
-    };
-    img.src = reader.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function populateAdminForm() {
-  document.getElementById('admSiteTitle').value = siteConfig.siteTitle;
-  document.getElementById('admSiteSub').value = siteConfig.siteSubtitle;
-  document.getElementById('admBrandLogo').value = siteConfig.brandLogo || '';
-  document.getElementById('admHeroHeading').value = siteConfig.heroHeading;
-  document.getElementById('admPrimaryColor').value = siteConfig.primaryColor;
-  document.getElementById('admSecondaryColor').value = siteConfig.secondaryColor;
-  document.getElementById('admRadius').value = siteConfig.radius;
-  document.getElementById('admRadiusVal').innerText = siteConfig.radius;
-  document.getElementById('admCardStyle').value = siteConfig.cardStyle;
-  document.getElementById('admCloudStyle').value = siteConfig.cloudStyle || 'cute';
-  document.getElementById('admCloudOpacity').value = siteConfig.cloudOpacity || 80;
-  document.getElementById('admCloudImgUrl').value = siteConfig.cloudImgUrl || '';
-  document.getElementById('admMascotImgUrl').value = siteConfig.mascotImgUrl || '';
-
-  document.getElementById('admAnnouncement').value = siteConfig.announcement;
-  document.getElementById('visHero').checked = siteConfig.sections.hero;
-  document.getElementById('visMood').checked = siteConfig.sections.mood;
-  document.getElementById('visSound').checked = siteConfig.sections.sound;
-  document.getElementById('visCard').checked = siteConfig.sections.dailyCard;
-  document.getElementById('visQuick').checked = siteConfig.sections.quickTests;
-
-  document.getElementById('admAiName').value = siteConfig.aiName;
-  document.getElementById('admAiPersona').value = siteConfig.aiPersona;
-  document.getElementById('admAiSafetyEmail').value = siteConfig.aiSafetyEmail || '';
-  document.getElementById('admGeminiKey').value = siteConfig.aiProxyUrl || '';
-  const aiStatus = document.getElementById('admAiConnectionStatus');
-  if (aiStatus) { aiStatus.textContent = siteConfig.aiProxyUrl ? 'กำหนด URL แล้ว — กรุณากดทดสอบการเชื่อมต่อ' : 'ยังไม่ได้กำหนด AI Backend'; aiStatus.classList.remove('error'); }
-
-  renderAdminGameList();
-  renderAdminMemoryCardList();
-  renderAdminContentLists();
-  renderAdminDashboard();
-}
-
 function applySiteConfig() {
   const root = document.documentElement;
   root.style.setProperty('--primary', siteConfig.primaryColor);
@@ -5651,10 +5007,11 @@ function applySiteConfig() {
   document.body.classList.remove('card-style-glass', 'card-style-flat', 'card-style-shadow');
   document.body.classList.add(`card-style-${siteConfig.cardStyle}`);
 
-  document.getElementById('siteTitle').innerText = siteConfig.siteTitle;
-  document.getElementById('siteSubtitle').innerText = siteConfig.siteSubtitle;
+  const titleEl = document.getElementById('siteTitle');
+  if (titleEl) titleEl.innerText = siteConfig.siteTitle;
+  const subEl = document.getElementById('siteSubtitle');
+  if (subEl) subEl.innerText = siteConfig.siteSubtitle;
 
-  // Keep the handcrafted smiling cloud SVG unless admin explicitly changed logo text
   const logoEl = document.getElementById('brandLogo');
   if (logoEl) {
     if (!siteConfig.brandLogo || siteConfig.brandLogo === '☁️') {
@@ -5669,7 +5026,7 @@ function applySiteConfig() {
   const annEl = document.getElementById('announcementText');
   if (annEl) annEl.innerText = siteConfig.announcement;
 
-  Object.entries(siteConfig.sections).forEach(([secId, visible]) => {
+  Object.entries(siteConfig.sections || {}).forEach(([secId, visible]) => {
     const el = document.querySelector(`[data-section-id="${secId}"]`);
     if (el) el.style.display = visible ? '' : 'none';
   });
@@ -5677,227 +5034,6 @@ function applySiteConfig() {
   renderSkyBackdrop();
   renderMascot(false);
   initAiFriend();
-}
-
-function saveAdminAppearance() {
-  siteConfig.siteTitle = document.getElementById('admSiteTitle').value.trim() || DEFAULT_CONFIG.siteTitle;
-  siteConfig.siteSubtitle = document.getElementById('admSiteSub').value.trim() || DEFAULT_CONFIG.siteSubtitle;
-  siteConfig.brandLogo = document.getElementById('admBrandLogo').value.trim() || '☁️';
-  siteConfig.heroHeading = document.getElementById('admHeroHeading').value.trim() || DEFAULT_CONFIG.heroHeading;
-  siteConfig.primaryColor = document.getElementById('admPrimaryColor').value;
-  siteConfig.secondaryColor = document.getElementById('admSecondaryColor').value;
-  siteConfig.radius = parseInt(document.getElementById('admRadius').value, 10);
-  siteConfig.cardStyle = document.getElementById('admCardStyle').value;
-  siteConfig.cloudStyle = document.getElementById('admCloudStyle').value;
-  siteConfig.cloudOpacity = parseInt(document.getElementById('admCloudOpacity').value, 10) || 80;
-  siteConfig.cloudImgUrl = document.getElementById('admCloudImgUrl').value.trim();
-  siteConfig.mascotImgUrl = document.getElementById('admMascotImgUrl').value.trim();
-  saveConfig();
-  applySiteConfig();
-  showToast('บันทึกการตกแต่งหน้าตาและรูปเมฆเรียบร้อยแล้ว');
-}
-
-function saveAdminLayout() {
-  siteConfig.announcement = document.getElementById('admAnnouncement').value.trim();
-  siteConfig.sections = {
-    hero: document.getElementById('visHero').checked,
-    mood: document.getElementById('visMood').checked,
-    sound: document.getElementById('visSound').checked,
-    dailyCard: document.getElementById('visCard').checked,
-    quickTests: document.getElementById('visQuick').checked
-  };
-  saveConfig();
-  applySiteConfig();
-  showToast('อัปเดตโครงสร้างหน้าแรกเรียบร้อยแล้ว 🧩');
-}
-
-function addAdminArticle() {
-  const title = document.getElementById('newArtTitle').value.trim();
-  const body = document.getElementById('newArtBody').value.trim();
-  if (!title || !body) return showToast('กรุณากรอกชื่อบทความและเนื้อหา');
-  siteConfig.customArticles.unshift({
-    id: 'art_' + Date.now(),
-    title,
-    cat: document.getElementById('newArtCat').value.trim() || 'ดูแลใจ',
-    emoji: document.getElementById('newArtEmoji').value.trim() || '🌿',
-    time: document.getElementById('newArtTime').value.trim() || '3 นาที',
-    body
-  });
-  saveConfig();
-  document.getElementById('newArtTitle').value = '';
-  document.getElementById('newArtBody').value = '';
-  renderArticles();
-  renderAdminContentLists(); renderAdminDashboard();
-  showToast('เพิ่มบทความใหม่ลงคลังเรียบร้อยแล้ว 📚');
-}
-
-function addAdminQuote() {
-  const val = document.getElementById('newQuoteInput').value.trim();
-  if (!val) return;
-  siteConfig.customQuotes.push(val);
-  saveConfig();
-  document.getElementById('newQuoteInput').value = '';
-  renderAdminContentLists(); renderAdminDashboard();
-  showToast('เพิ่มข้อความกำลังใจใหม่แล้ว 💌');
-}
-
-function addAdminGame() {
-  const title = document.getElementById('newGameTitle').value.trim();
-  const type = document.getElementById('newGameType').value;
-  const desc = document.getElementById('newGameDesc').value.trim() || 'กิจกรรมพักใจเบาๆ';
-  if (!title) return showToast('กรุณาตั้งชื่อเกมหรือกิจกรรม');
-  siteConfig.customGames.push({ id: 'g_' + Date.now(), title, type, desc });
-  saveConfig();
-  document.getElementById('newGameTitle').value = '';
-  document.getElementById('newGameDesc').value = '';
-  renderAdminGameList();
-  renderCustomGames(); renderAdminDashboard();
-  showToast('เพิ่มเกมใหม่ลงหน้า "พักใจ & เกม" แล้ว 🎮');
-}
-
-function deleteAdminGame(id) {
-  siteConfig.customGames = siteConfig.customGames.filter(g => g.id !== id);
-  saveConfig();
-  renderAdminGameList();
-  renderCustomGames(); renderAdminDashboard();
-  showToast('ลบเกมเรียบร้อยแล้ว');
-}
-
-function renderAdminGameList() {
-  const el = document.getElementById('adminGameList');
-  if (!el) return;
-  if (siteConfig.customGames.length === 0) {
-    el.innerHTML = '<p style="font-size:0.85rem;color:var(--text-muted);">ยังไม่มีเกมที่เพิ่มเอง</p>';
-    return;
-  }
-  el.innerHTML = siteConfig.customGames.map(g => `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--surface-2);border-radius:12px;">
-      <span><strong>${escapeHtml(g.title)}</strong> (${g.type})</span>
-      <button class="btn btn-danger btn-sm" onclick="deleteAdminGame('${g.id}')">ลบ</button>
-    </div>
-  `).join('');
-}
-
-function toggleAdminMemType() {
-  const type = document.getElementById('newMemType')?.value || 'image';
-  const imgRow = document.getElementById('adminMemImageRow');
-  const colRow = document.getElementById('adminMemColorRow');
-  if (imgRow) imgRow.style.display = type === 'image' ? 'flex' : 'none';
-  if (colRow) colRow.style.display = type === 'text' ? 'flex' : 'none';
-}
-
-function handleAdminMemoryImageUpload(event) {
-  const file = event.target.files?.[0];
-  if (!file) return;
-  if (file.size > 2500000) return showToast('ไฟล์รูปใหญ่เกินไป กรุณาเลือกไฟล์ไม่เกิน 2.5 MB');
-  const reader = new FileReader();
-  reader.onload = () => {
-    const img = new Image();
-    img.onload = () => {
-      // Compress/resize nicely to 240x240 so localStorage stays fast and light
-      const maxDim = 240;
-      const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(img.width * scale));
-      c.height = Math.max(1, Math.round(img.height * scale));
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, c.width, c.height);
-      const dataUrl = c.toDataURL('image/webp', 0.86);
-      document.getElementById('newMemImgUrl').value = dataUrl;
-      showToast('เตรียมรูปเรียบร้อย กด "+ เพิ่มการ์ดลงเกมจับคู่" ได้เลย');
-    };
-    img.onerror = () => {
-      document.getElementById('newMemImgUrl').value = reader.result;
-      showToast('อัปโหลดรูปแล้ว กด "+ เพิ่มการ์ดลงเกมจับคู่" ได้เลย');
-    };
-    img.src = reader.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function addAdminMemoryCard() {
-  const type = document.getElementById('newMemType')?.value || 'image';
-  const label = (document.getElementById('newMemLabel')?.value || '').trim();
-  const src = (document.getElementById('newMemImgUrl')?.value || '').trim();
-  const bg = document.getElementById('newMemBgColor')?.value || '#FFE6F0';
-
-  if (type === 'image' && !src) return showToast('กรุณาอัปโหลดรูปภาพหรือวางลิงก์รูปก่อนนะ');
-  if (type === 'text' && !label) return showToast('กรุณาพิมพ์คำปลอบใจสั้นๆ ก่อนนะ');
-
-  if (!Array.isArray(siteConfig.customMemoryCards)) siteConfig.customMemoryCards = [];
-  siteConfig.customMemoryCards.unshift({
-    id: 'm_' + Date.now(),
-    type,
-    label: label || 'ภาพพิเศษ',
-    src: type === 'image' ? src : '',
-    bg: type === 'text' ? bg : ''
-  });
-  saveConfig();
-  if (document.getElementById('newMemLabel')) document.getElementById('newMemLabel').value = '';
-  if (document.getElementById('newMemImgUrl')) document.getElementById('newMemImgUrl').value = '';
-  if (document.getElementById('newMemImgFile')) document.getElementById('newMemImgFile').value = '';
-  renderAdminMemoryCardList();
-  initMemoryGame(); renderAdminDashboard();
-  showToast('เพิ่มการ์ดลงในเกมจับคู่เรียบร้อยแล้ว');
-}
-
-function deleteAdminMemoryCard(id) {
-  siteConfig.customMemoryCards = (siteConfig.customMemoryCards || []).filter(c => c.id !== id);
-  saveConfig();
-  renderAdminMemoryCardList();
-  initMemoryGame(); renderAdminDashboard();
-  showToast('ลบการ์ดออกจากเกมจับคู่แล้ว');
-}
-
-function renderAdminMemoryCardList() {
-  const el = document.getElementById('adminMemoryCardList');
-  if (!el) return;
-  const list = siteConfig.customMemoryCards || [];
-  if (!list.length) {
-    el.innerHTML = '<p style="font-size:0.84rem;color:var(--text-muted);grid-column:1/-1;">ยังไม่มีรูปหรือการ์ดที่แอดมินเพิ่มเอง (ระบบใช้ชุดเมฆฝน/สายฟ้า/พระอาทิตย์/หยดน้ำ/คำปลอบใจอยู่แล้ว)</p>';
-    return;
-  }
-  el.innerHTML = list.map(c => `
-    <div class="admin-mem-item">
-      ${c.type === 'image' && c.src
-        ? `<img class="admin-mem-thumb" src="${escapeHtml(c.src)}" alt="${escapeHtml(c.label)}">`
-        : `<div class="admin-mem-thumb" style="background:${escapeHtml(c.bg || '#FFE6F0')};">${escapeHtml(c.label)}</div>`}
-      <div style="font-size:0.78rem;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.label)}</div>
-      <button type="button" class="btn btn-danger btn-sm" style="padding:4px 10px;font-size:0.74rem;" onclick="deleteAdminMemoryCard('${c.id}')">ลบ</button>
-    </div>
-  `).join('');
-}
-
-function saveAdminAi() {
-  siteConfig.aiName = document.getElementById('admAiName').value.trim() || 'น้องใจอุ่น AI';
-  siteConfig.aiPersona = document.getElementById('admAiPersona').value.trim() || DEFAULT_CONFIG.aiPersona;
-  siteConfig.aiSafetyEmail = String(document.getElementById('admAiSafetyEmail').value || '').trim();
-  if (siteConfig.aiSafetyEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(siteConfig.aiSafetyEmail)) return showToast('กรุณาตรวจสอบรูปแบบอีเมลผู้รับรายงาน');
-  const endpoint = document.getElementById('admGeminiKey').value.trim();
-  if (endpoint && !/^https:\/\//i.test(endpoint)) return showToast('AI Backend URL ต้องขึ้นต้นด้วย https://');
-  siteConfig.aiProxyUrl = endpoint;
-  siteConfig.geminiApiKey = '';
-  saveConfig();
-  applySiteConfig();
-  initAiFriend();
-  renderAdminDashboard();
-  const status = document.getElementById('admAiConnectionStatus');
-  if (status) status.textContent = endpoint ? 'บันทึก URL แล้ว — ต้องทดสอบการเชื่อมต่ออีกครั้ง' : 'ยังไม่ได้กำหนด AI Backend';
-  showToast('บันทึกการตั้งค่า AI แล้ว');
-}
-
-function resetAdminConfig() {
-  if (!confirm('คืนค่าดีไซน์และการตั้งค่าทั้งหมดกลับเป็นค่าเริ่มต้นใช่ไหม?')) return;
-  const keepHash = siteConfig.staffHash;
-  siteConfig = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
-  siteConfig.staffHash = keepHash;
-  saveConfig();
-  applySiteConfig();
-  populateAdminForm();
-  renderArticles();
-  renderCustomGames();
-  initMemoryGame(); renderAdminContentLists(); renderAdminDashboard();
-  showToast('คืนค่าเริ่มต้นทั้งหมดเรียบร้อยแล้ว');
 }
 
 function escapeHtml(str) {
@@ -5911,7 +5047,7 @@ function escapeHtml(str) {
 const TOUR_STORAGE_KEY = 'jaioon_cartoon_tour_mute_v2';
 let cartoonTourIdx = 0;
 
-const JAIOON_PAGE_MANUAL = [{"id":"home","icon":"🏠","label":"หน้าหลัก","title":"เริ่มต้นที่หน้าหลัก","intro":"หน้าแรกเน้น 3 ตัวเลือกหลักกดง่าย และเข้าถึงเมนูทั้งหมดได้โดยตรงจากแถบด้านล่าง","steps":["1. ลงเรือ 35 ข้อ — ล่องเรือสำรวจความรู้สึก 5 ด้านพร้อมสรุปตัวตน","2. เพื่อน AI ใจอุ่น — พูดคุยและระบายความรู้สึกอย่างสบายใจ","3. เกมพักใจ — มินิเกมเบาใจ เช่น ฟองสบู่ โคมลอย จับคู่ วาดรูป คาลิมบา และรับใจอุ่น","เมนูทั้งหมดทั้ง 7 ปุ่ม (หน้าหลัก ลงเรือ ขวดใจ เกม AI เส้นทาง ช่วยเหลือ) อยู่ที่แถบด้านล่างโดยตรง"]},{"id":"assess","icon":"⛵","label":"ล่องเรือสำรวจใจ","title":"สำรวจความรู้สึกผ่านแบบคำถาม","intro":"เลือกหัวข้อที่อยากทบทวน แล้วค่อย ๆ ตอบตามความรู้สึกในช่วงนี้","steps":["เลือกแบบสำรวจรวม หรือเลือกหัวข้อเฉพาะที่สนใจ","ตั้งชื่อเรือและเลือกแบบเรือได้ตามชอบ","ตอบตามความรู้สึกจริง ข้ามหรือหยุดพักได้","อ่านผลในฐานะข้อสังเกตเบื้องต้น ไม่ใช่การวินิจฉัยโรค"]},{"id":"jar","icon":"🫙","label":"ขวดระบายใจ","title":"เขียนแล้วเก็บไว้ในขวดใจ","intro":"ใช้เขียนสิ่งที่อยากบันทึก แยกหมวด และย้อนกลับมาอ่านได้","steps":["เลือกหมวดความรู้สึกก่อนเขียน","เขียนเฉพาะสิ่งที่สบายใจจะแบ่งปัน ไม่ต้องใส่ชื่อหรือข้อมูลของคนอื่น","กดหย่อนลูกแก้วเพื่อบันทึก","ใช้ตัวกรองเพื่อหาเรื่องเก่า แตะการ์ดเพื่ออ่าน และลบรายการที่ไม่ต้องการได้"]},{"id":"games","icon":"🎮","label":"พักใจและเกม","title":"เลือกกิจกรรมที่อยากเล่น","intro":"เกมสั้น ๆ สำหรับพักจากหน้าจอเรียนและทำกิจกรรมสร้างสรรค์","steps":["เลือกเกมจากรายการ แล้วกดเข้าเล่น","เกมจับคู่มีระดับและจำนวนครั้งที่เปิดการ์ด","กระดานวาดรูปมีสี เครื่องมือวาด ยางลบ ย้อนกลับ และบันทึกผลงาน","ผลงานที่กดบันทึกจะอยู่ในแกลเลอรีของบัญชีหรือเบราว์เซอร์ที่ใช้งาน"]},{"id":"ai","icon":"🤖","label":"เพื่อน AI","title":"คุยกับเพื่อน AI","intro":"พื้นที่สนทนาเพื่อช่วยเรียบเรียงความคิดและรับฟังเบื้องต้น","steps":["เลือกหมวดเรื่องที่อยากพูดคุย","อ่านคำชี้แจงความเป็นส่วนตัวและทำตามเงื่อนไขก่อนส่งข้อความ","หลีกเลี่ยงชื่อจริง ที่อยู่ เบอร์โทร รหัสผ่าน และข้อมูลระบุตัวตน","AI ไม่ใช่แพทย์ นักจิตวิทยา หรือบริการฉุกเฉิน หากต้องการความช่วยเหลือเร่งด่วนให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญ"]},{"id":"articles","icon":"📚","label":"บทความ","title":"อ่านบทความดูแลใจ","intro":"เลือกอ่านเนื้อหาสั้น ๆ ตามหัวข้อที่สนใจ","steps":["เลือกหมวดหมู่จากแถบตัวกรอง","กดการ์ดบทความเพื่ออ่านฉบับเต็ม","ใช้เนื้อหาเป็นข้อมูลประกอบ ไม่จำเป็นต้องทำตามทุกข้อ"]},{"id":"journey","icon":"📈","label":"เส้นทางใจ","title":"ทบทวนบันทึกที่ผ่านมา","intro":"ดูจำนวนเช็กอิน คะแนนเฉลี่ย กราฟแนวโน้ม และประวัติการสำรวจใจ","steps":["กราฟจะแสดงจากข้อมูลที่บันทึกจริงเมื่อมีข้อมูลเพียงพอ","ปุ่มกราฟตัวอย่างใช้ดูหน้าตากราฟเท่านั้น ไม่เพิ่มข้อมูลตัวอย่างลงในบัญชี","ประวัติอารมณ์และแบบสำรวจเป็นข้อมูลส่วนตัวของเจ้าของบัญชี","หากใช้เครื่องสาธารณะควรออกจากระบบเมื่อใช้งานเสร็จ"]},{"id":"support","icon":"💛","label":"ขอความช่วยเหลือ","title":"ส่งคำขอให้ทีมใจอุ่น","intro":"ใช้เมื่ออยากให้ทีมดูแลรับทราบเรื่องที่ต้องการความช่วยเหลือ","steps":["เลือกหัวข้อและเขียนเฉพาะรายละเอียดที่จำเป็น","อ่านเงื่อนไขการแชร์ข้อมูลก่อนส่ง","ส่งเฉพาะข้อมูลที่คุณยินยอมให้ทีมดูแลเห็น","หากเป็นเรื่องเร่งด่วนหรือเกี่ยวข้องกับความปลอดภัย ให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือหน่วยช่วยเหลือโดยตรง ไม่ต้องรอการตอบกลับจากเว็บ"]}];
+const JAIOON_PAGE_MANUAL = [{"id":"home","icon":"🏠","label":"หน้าหลัก","title":"เริ่มต้นที่หน้าหลัก","intro":"หน้าแรกเน้น 3 ตัวเลือกหลักกดง่าย และเข้าถึงเมนูทั้งหมดได้โดยตรงจากแถบด้านล่าง","steps":["1. ลงเรือ 35 ข้อ — ล่องเรือสำรวจความรู้สึก 5 ด้านพร้อมสรุปตัวตน","2. เพื่อน AI ใจอุ่น — พูดคุยและระบายความรู้สึกอย่างสบายใจ","3. เกมพักใจ — มินิเกมเบาใจ เช่น ฟองสบู่ โคมลอย จับคู่ วาดรูป คาลิมบา และรับใจอุ่น","เมนูทั้งหมดทั้ง 8 ปุ่ม (หน้าหลัก ลงเรือ ขวดใจ เกม AI สถิติ เส้นทาง ช่วยเหลือ) อยู่ที่แถบด้านล่างโดยตรง"]},{"id":"assess","icon":"⛵","label":"ล่องเรือสำรวจใจ","title":"สำรวจความรู้สึกผ่านแบบคำถาม","intro":"เลือกหัวข้อที่อยากทบทวน แล้วค่อย ๆ ตอบตามความรู้สึกในช่วงนี้","steps":["เลือกแบบสำรวจรวม หรือเลือกหัวข้อเฉพาะที่สนใจ","ตั้งชื่อเรือและเลือกแบบเรือได้ตามชอบ","ตอบตามความรู้สึกจริง ข้ามหรือหยุดพักได้","อ่านผลในฐานะข้อสังเกตเบื้องต้น ไม่ใช่การวินิจฉัยโรค"]},{"id":"jar","icon":"🫙","label":"ขวดระบายใจ","title":"เขียนแล้วเก็บไว้ในขวดใจ","intro":"ใช้เขียนสิ่งที่อยากบันทึก แยกหมวด และย้อนกลับมาอ่านได้","steps":["เลือกหมวดความรู้สึกก่อนเขียน","เขียนเฉพาะสิ่งที่สบายใจจะแบ่งปัน ไม่ต้องใส่ชื่อหรือข้อมูลของคนอื่น","กดหย่อนลูกแก้วเพื่อบันทึก","ใช้ตัวกรองเพื่อหาเรื่องเก่า แตะการ์ดเพื่ออ่าน และลบรายการที่ไม่ต้องการได้"]},{"id":"games","icon":"🎮","label":"พักใจและเกม","title":"เลือกกิจกรรมที่อยากเล่น","intro":"เกมสั้น ๆ สำหรับพักจากหน้าจอเรียนและทำกิจกรรมสร้างสรรค์","steps":["เลือกเกมจากรายการ แล้วกดเข้าเล่น","เกมจับคู่มีระดับและจำนวนครั้งที่เปิดการ์ด","กระดานวาดรูปมีสี เครื่องมือวาด ยางลบ ย้อนกลับ และบันทึกผลงาน","ผลงานที่กดบันทึกจะอยู่ในแกลเลอรีของบัญชีหรือเบราว์เซอร์ที่ใช้งาน"]},{"id":"ai","icon":"🤖","label":"เพื่อน AI","title":"คุยกับเพื่อน AI","intro":"พื้นที่สนทนาเพื่อช่วยเรียบเรียงความคิดและรับฟังเบื้องต้น","steps":["เลือกหมวดเรื่องที่อยากพูดคุย","อ่านคำชี้แจงความเป็นส่วนตัวและทำตามเงื่อนไขก่อนส่งข้อความ","หลีกเลี่ยงชื่อจริง ที่อยู่ เบอร์โทร รหัสผ่าน และข้อมูลระบุตัวตน","AI ไม่ใช่แพทย์ นักจิตวิทยา หรือบริการฉุกเฉิน หากต้องการความช่วยเหลือเร่งด่วนให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญ"]},{"id":"stats","icon":"📈","label":"สถิติ","title":"ติดตามอารมณ์แบบเรียลไทม์และรายงาน PDF","intro":"เช็กความรู้สึกที่ผ่านมาแบบเรียลไทม์ว่าอาการลดลง ทรงตัว หรือหนักมากขึ้น","steps":["บันทึกอารมณ์และอาการร่วมได้ทุกวัน ระบบจะอัปเดตแนวโน้มแบบเรียลไทม์ทันที","สถิติเชิงลึกและรายงาน PDF จะปลดล็อกเมื่อบันทึกครบ 1 เดือน (30 วัน) และดูได้ต่อเนื่องสูงสุด 12 เดือน (1 ปี)","เลือกช่วงเวลา 1, 3, 6 หรือ 12 เดือน หรือเจาะจงดูรายเดือนได้","กดบันทึกเป็น PDF (ฉบับทางการ A4) เพื่อนำไปพิมพ์ส่งหรือปรึกษาแพทย์/ผู้เชี่ยวชาญ"]},{"id":"articles","icon":"📚","label":"บทความ","title":"อ่านบทความดูแลใจ","intro":"เลือกอ่านเนื้อหาสั้น ๆ ตามหัวข้อที่สนใจ","steps":["เลือกหมวดหมู่จากแถบตัวกรอง","กดการ์ดบทความเพื่ออ่านฉบับเต็ม","ใช้เนื้อหาเป็นข้อมูลประกอบ ไม่จำเป็นต้องทำตามทุกข้อ"]},{"id":"journey","icon":"📈","label":"เส้นทางใจ","title":"ทบทวนบันทึกที่ผ่านมา","intro":"ดูจำนวนเช็กอิน คะแนนเฉลี่ย กราฟแนวโน้ม และประวัติการสำรวจใจ","steps":["กราฟจะแสดงจากข้อมูลที่บันทึกจริงเมื่อมีข้อมูลเพียงพอ","ปุ่มกราฟตัวอย่างใช้ดูหน้าตากราฟเท่านั้น ไม่เพิ่มข้อมูลตัวอย่างลงในบัญชี","ประวัติอารมณ์และแบบสำรวจเป็นข้อมูลส่วนตัวของเจ้าของบัญชี","หากใช้เครื่องสาธารณะควรออกจากระบบเมื่อใช้งานเสร็จ"]},{"id":"support","icon":"💛","label":"ขอความช่วยเหลือ","title":"ส่งคำขอให้ทีมใจอุ่น","intro":"ใช้เมื่ออยากให้ทีมดูแลรับทราบเรื่องที่ต้องการความช่วยเหลือ","steps":["เลือกหัวข้อและเขียนเฉพาะรายละเอียดที่จำเป็น","อ่านเงื่อนไขการแชร์ข้อมูลก่อนส่ง","ส่งเฉพาะข้อมูลที่คุณยินยอมให้ทีมดูแลเห็น","หากเป็นเรื่องเร่งด่วนหรือเกี่ยวข้องกับความปลอดภัย ให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือหน่วยช่วยเหลือโดยตรง ไม่ต้องรอการตอบกลับจากเว็บ"]}];
 const PAGE_GUIDE_AUTO_OFF_KEY = 'jaioon_page_guide_auto_off_v1';
 const TOUR_SEEN_KEY = 'jaioon_welcome_tour_seen_v1';
 let pageGuideTimer = null;
@@ -5979,11 +5115,11 @@ function openHelpManual() {
 
 function showWelcomeTourForGuest() {
   if (welcomeTourOpenedThisSession) return;
-  if (currentUser || adminSessionReady) { safeSetStorage(TOUR_SEEN_KEY, '1'); return; }
+  if (currentUser) { safeSetStorage(TOUR_SEEN_KEY, '1'); return; }
   if (safeGetStorage(TOUR_SEEN_KEY) === '1' || safeGetStorage(TOUR_STORAGE_KEY) === '1' || safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1') { safeSetStorage(TOUR_SEEN_KEY, '1'); return; }
   welcomeTourOpenedThisSession = true;
   safeSetStorage(TOUR_SEEN_KEY, '1');
-  setTimeout(() => { if (!currentUser && !adminSessionReady) openCartoonTour(0); }, 520);
+  setTimeout(() => { if (!currentUser) openCartoonTour(0); }, 520);
 }
 
 
@@ -6745,6 +5881,7 @@ function initJaiOonApp() {
     renderCustomGames();
     renderArticles();
     renderJourney();
+    if (typeof renderStats === 'function') renderStats();
     renderSkyBackdrop();
     initBuiltInDoodleCanvas();
     const mascot = document.getElementById('mascotStage');
@@ -6755,11 +5892,7 @@ function initJaiOonApp() {
         pokeMascot({ clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 });
       }
     });
-    if (window.location.hash === '#staff') {
-      try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) {}
-      safeSetStorage(TOUR_SEEN_KEY, '1');
-      openAdminGate();
-    }
+
   } catch (err) {
     console.error('Jai-Oon init error:', err);
   }
@@ -6771,5 +5904,1171 @@ if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initJaiOonApp);
 } else {
   initJaiOonApp();
+}
+
+// =========================================================
+// LONGITUDINAL MOOD STATISTICS & OFFICIAL CLINICAL PDF REPORT
+// =========================================================
+const STATS_LOCK_DAYS = 30;
+const STATS_MAX_MONTHS = 12;
+const THAI_MONTHS_SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const THAI_MONTHS_FULL = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const STATS_MOOD_META = {
+  5: { score: 5, label: 'สดใสมาก', emoji: '😄', color: '#2F8F63' },
+  4: { score: 4, label: 'สบายใจ/โอเค', emoji: '🙂', color: '#3B7FB8' },
+  3: { score: 3, label: 'เฉยๆ/ทรงตัว', emoji: '😐', color: '#B78329' },
+  2: { score: 2, label: 'เหนื่อย/เศร้า', emoji: '😔', color: '#C86A42' },
+  1: { score: 1, label: 'หนักมาก/ไม่ไหว', emoji: '😢', color: '#B8425E' }
+};
+
+let statsSelectedMood = null;
+let statsSelectedTags = [];
+let statsRangeMonths = 12;
+let statsMonthFilter = 'all';
+let statsSampleMode = false;
+let statsSampleCache = null;
+let statsLastReportRef = null;
+
+function parseStatsDateKey(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  if (typeof entry.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.dateKey)) {
+    return entry.dateKey;
+  }
+  if (typeof entry.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(entry.date)) {
+    return entry.date;
+  }
+  if (typeof entry.id === 'number' && entry.id > 1577836800000 && entry.id < 4102444800000) {
+    return getBangkokDateKey(new Date(entry.id));
+  }
+  return null;
+}
+
+function getBangkokMidnightTs(dateKey) {
+  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return NaN;
+  return Date.parse(`${dateKey}T00:00:00+07:00`);
+}
+
+function formatThaiDateBE(dateOrTs, includeTime = false) {
+  const d = typeof dateOrTs === 'number' ? new Date(dateOrTs) : (dateOrTs || new Date());
+  if (Number.isNaN(d.getTime())) return '-';
+  const key = getBangkokDateKey(d);
+  const parts = key.split('-').map(Number);
+  const base = `${parts[2]} ${THAI_MONTHS_SHORT[parts[1] - 1]} ${parts[0] + 543}`;
+  if (!includeTime) return base;
+  const timeStr = d.toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' });
+  return `${base} เวลา ${timeStr} น.`;
+}
+
+function formatThaiMonthBE(monthKey, full = false) {
+  if (!monthKey || !/^\d{4}-\d{2}$/.test(monthKey)) return '-';
+  const parts = monthKey.split('-').map(Number);
+  const names = full ? THAI_MONTHS_FULL : THAI_MONTHS_SHORT;
+  const yr = full ? (parts[0] + 543) : String(parts[0] + 543).slice(-2);
+  return `${names[parts[1] - 1]} ${yr}`;
+}
+
+function getStatsRecentMonthKeys(count) {
+  const clamped = Math.max(1, Math.min(STATS_MAX_MONTHS, Number(count) || 12));
+  const todayKey = getBangkokDateKey();
+  const [y, m] = todayKey.split('-').map(Number);
+  const keys = [];
+  for (let i = clamped - 1; i >= 0; i--) {
+    let year = y;
+    let month = m - i;
+    while (month <= 0) {
+      month += 12;
+      year -= 1;
+    }
+    keys.push(`${year}-${String(month).padStart(2, '0')}`);
+  }
+  return keys;
+}
+
+function normalizeMoodEntries(list) {
+  return (Array.isArray(list) ? list : [])
+    .map(m => {
+      const dateKey = parseStatsDateKey(m);
+      const ts = getBangkokMidnightTs(dateKey);
+      const score = Math.max(1, Math.min(5, Math.round(Number(m.score) || 3)));
+      const meta = STATS_MOOD_META[score] || STATS_MOOD_META[3];
+      return {
+        id: m.id || ts,
+        dateKey,
+        ts,
+        monthKey: dateKey ? dateKey.slice(0, 7) : '',
+        time: m.time || '',
+        score,
+        label: m.label || meta.label,
+        emoji: m.emoji || meta.emoji,
+        tags: Array.isArray(m.tags) ? m.tags.filter(t => typeof t === 'string' && t.trim()) : [],
+        note: typeof m.note === 'string' ? m.note.trim() : ''
+      };
+    })
+    .filter(m => m.dateKey && !Number.isNaN(m.ts))
+    .sort((a, b) => (b.ts - a.ts) || (Number(b.id) - Number(a.id)));
+}
+
+function normalizeTestEntries(list) {
+  return (Array.isArray(list) ? list : [])
+    .map(t => {
+      const dateKey = parseStatsDateKey(t);
+      const ts = getBangkokMidnightTs(dateKey);
+      const pct = Math.max(0, Math.min(100, Math.round(Number(t.pct) || 0)));
+      return {
+        id: t.id || ts,
+        dateKey,
+        ts,
+        monthKey: dateKey ? dateKey.slice(0, 7) : '',
+        date: t.date || (dateKey ? formatThaiDateBE(ts) : '-'),
+        title: t.title || 'แบบสำรวจล่องเรือ 35 ข้อ',
+        stage: t.stage || '',
+        archetype: t.archetype || '',
+        pct,
+        totalScore: typeof t.totalScore === 'number' ? t.totalScore : null,
+        maxScore: typeof t.maxScore === 'number' ? t.maxScore : null,
+        domains: t.domains && typeof t.domains === 'object' ? t.domains : null
+      };
+    })
+    .filter(t => t.dateKey && !Number.isNaN(t.ts))
+    .sort((a, b) => (b.ts - a.ts) || (Number(b.id) - Number(a.id)));
+}
+
+function computeStatsLockStatus(rawData) {
+  const moods = normalizeMoodEntries(rawData?.moods);
+  const tests = normalizeTestEntries(rawData?.tests);
+  const allTs = moods.map(m => m.ts).concat(tests.map(t => t.ts));
+  const totalEntries = moods.length + tests.length;
+  const todayTs = getBangkokMidnightTs(getBangkokDateKey());
+
+  if (totalEntries === 0 || allTs.length === 0) {
+    return {
+      isUnlocked: false,
+      spanDays: 0,
+      daysRemaining: STATS_LOCK_DAYS,
+      firstDateKey: null,
+      firstDateStr: 'ยังไม่เริ่มบันทึก',
+      unlockDateStr: 'ครบ 30 วันนับจากวันที่บันทึกครั้งแรก',
+      monthsSpan: 0,
+      moodCount: 0,
+      testCount: 0,
+      totalEntries: 0
+    };
+  }
+
+  const firstTs = Math.min(...allTs);
+  const spanDays = Math.max(0, Math.floor((todayTs - firstTs) / 86400000));
+  const isUnlocked = spanDays >= STATS_LOCK_DAYS;
+  const daysRemaining = Math.max(0, STATS_LOCK_DAYS - spanDays);
+  const unlockTs = firstTs + STATS_LOCK_DAYS * 86400000;
+
+  return {
+    isUnlocked,
+    spanDays,
+    daysRemaining,
+    firstDateKey: getBangkokDateKey(new Date(firstTs)),
+    firstDateStr: formatThaiDateBE(firstTs),
+    unlockDateStr: isUnlocked ? 'ปลดล็อกแล้ว' : formatThaiDateBE(unlockTs),
+    monthsSpan: isUnlocked ? Math.min(STATS_MAX_MONTHS, Math.max(1, Math.floor(spanDays / 30))) : 0,
+    moodCount: moods.length,
+    testCount: tests.length,
+    totalEntries
+  };
+}
+
+function computeSymptomTrend(moods, tests) {
+  const moodAsc = [...moods].sort((a, b) => (a.ts - b.ts) || (Number(a.id) - Number(b.id)));
+  const testAsc = [...tests].sort((a, b) => (a.ts - b.ts) || (Number(a.id) - Number(b.id)));
+  const totalCount = moodAsc.length + testAsc.length;
+
+  if (totalCount < 2) {
+    return {
+      code: 'pending',
+      badge: 'รอข้อมูลเพิ่มเติม',
+      arrow: '•',
+      title: 'รอข้อมูลอย่างน้อย 2 ครั้งเพื่อประเมินแนวโน้ม',
+      detail: 'บันทึกอารมณ์เพิ่มอีกอย่างน้อย 1 ครั้ง ระบบจะเปรียบเทียบแนวโน้มอาการให้แบบเรียลไทม์',
+      moodDelta: null,
+      distressDelta: null,
+      earlierAvgMood: moodAsc.length ? moodAsc[0].score : null,
+      recentAvgMood: moodAsc.length ? moodAsc[0].score : null,
+      earlierAvgPct: testAsc.length ? testAsc[0].pct : null,
+      recentAvgPct: testAsc.length ? testAsc[0].pct : null
+    };
+  }
+
+  let moodDelta = null;
+  let earlierAvgMood = null;
+  let recentAvgMood = null;
+  if (moodAsc.length >= 2) {
+    const spanMs = moodAsc[moodAsc.length - 1].ts - moodAsc[0].ts;
+    let earlierSlice, recentSlice;
+    if (spanMs >= 14 * 86400000) {
+      const cutRecent = moodAsc[moodAsc.length - 1].ts - 14 * 86400000;
+      const mid = Math.floor(moodAsc.length / 2);
+      recentSlice = moodAsc.filter(m => m.ts >= cutRecent);
+      earlierSlice = moodAsc.filter(m => m.ts < cutRecent);
+      if (recentSlice.length < 1 || earlierSlice.length < 1) {
+        earlierSlice = moodAsc.slice(0, mid);
+        recentSlice = moodAsc.slice(mid);
+      }
+    } else {
+      const mid = Math.floor(moodAsc.length / 2);
+      earlierSlice = moodAsc.slice(0, mid);
+      recentSlice = moodAsc.slice(mid);
+    }
+    earlierAvgMood = earlierSlice.reduce((s, m) => s + m.score, 0) / earlierSlice.length;
+    recentAvgMood = recentSlice.reduce((s, m) => s + m.score, 0) / recentSlice.length;
+    moodDelta = recentAvgMood - earlierAvgMood;
+  }
+
+  let distressDelta = null;
+  let earlierAvgPct = null;
+  let recentAvgPct = null;
+  if (testAsc.length >= 2) {
+    const mid = Math.floor(testAsc.length / 2);
+    const earlierTests = testAsc.slice(0, mid);
+    const recentTests = testAsc.slice(mid);
+    earlierAvgPct = earlierTests.reduce((s, t) => s + t.pct, 0) / earlierTests.length;
+    recentAvgPct = recentTests.reduce((s, t) => s + t.pct, 0) / recentTests.length;
+    distressDelta = recentAvgPct - earlierAvgPct;
+  }
+
+  let code = 'stable';
+  const moodBetter = moodDelta !== null && moodDelta >= 0.25;
+  const moodWorse = moodDelta !== null && moodDelta <= -0.25;
+  const testBetter = distressDelta !== null && distressDelta <= -5;
+  const testWorse = distressDelta !== null && distressDelta >= 5;
+
+  if ((moodWorse && !testBetter) || (testWorse && !moodBetter)) {
+    code = 'worsening';
+  } else if ((moodBetter && !testWorse) || (testBetter && !moodWorse)) {
+    code = 'improving';
+  } else if (moodWorse && testBetter) {
+    code = Math.abs(distressDelta) >= 12 ? 'improving' : 'stable';
+  } else if (moodBetter && testWorse) {
+    code = Math.abs(distressDelta) >= 12 ? 'worsening' : 'stable';
+  }
+
+  const parts = [];
+  if (moodDelta !== null) {
+    const sign = moodDelta >= 0 ? '+' : '';
+    parts.push(`อารมณ์เฉลี่ย ${earlierAvgMood.toFixed(2)} → ${recentAvgMood.toFixed(2)} (${sign}${moodDelta.toFixed(2)})`);
+  }
+  if (distressDelta !== null) {
+    const sign = distressDelta >= 0 ? '+' : '';
+    parts.push(`ความหนักใจ 35 ข้อ ${Math.round(earlierAvgPct)}% → ${Math.round(recentAvgPct)}% (${sign}${Math.round(distressDelta)}%)`);
+  }
+
+  if (code === 'improving') {
+    return {
+      code,
+      arrow: '↓',
+      badge: '↓ อาการลดลง (ดีขึ้น)',
+      title: 'แนวโน้มอาการลดลง / สภาพใจดีขึ้น',
+      detail: `${parts.join(' · ')} — คะแนนความรู้สึกโดยรวมปรับตัวในทิศทางที่ดีขึ้น`,
+      moodDelta, distressDelta, earlierAvgMood, recentAvgMood, earlierAvgPct, recentAvgPct
+    };
+  }
+  if (code === 'worsening') {
+    return {
+      code,
+      arrow: '↑',
+      badge: '↑ อาการหนักมากขึ้น',
+      title: 'แนวโน้มอาการหนักมากขึ้น / ควรดูแลใกล้ชิด',
+      detail: `${parts.join(' · ')} — แนะนำให้พักผ่อนและพิจารณาพูดคุยกับผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญ`,
+      moodDelta, distressDelta, earlierAvgMood, recentAvgMood, earlierAvgPct, recentAvgPct
+    };
+  }
+  return {
+    code: 'stable',
+    arrow: '→',
+    badge: '→ อาการทรงตัว',
+    title: 'แนวโน้มอาการทรงตัว / ใกล้เคียงช่วงที่ผ่านมา',
+    detail: `${parts.join(' · ')} — ไม่พบการเปลี่ยนแปลงอย่างมีนัยสำคัญในระยะนี้`,
+    moodDelta, distressDelta, earlierAvgMood, recentAvgMood, earlierAvgPct, recentAvgPct
+  };
+}
+
+function getStatsSampleDataset() {
+  if (statsSampleCache) return statsSampleCache;
+  const todayKey = getBangkokDateKey();
+  const todayTs = getBangkokMidnightTs(todayKey);
+  const pattern = [
+    { mAgo: 11, scores: [3, 3, 2, 3, 3, 2, 3, 3, 4], tags: ['เครียด/เรียนหนัก', 'เหนื่อยล้า'] },
+    { mAgo: 10, scores: [2, 3, 2, 2, 3, 2, 2, 3], tags: ['เครียด/เรียนหนัก', 'นอนไม่หลับ'] },
+    { mAgo: 9, scores: [2, 2, 1, 2, 3, 2, 2, 2, 3], tags: ['วิตกกังวล', 'นอนไม่หลับ', 'เศร้า/หดหู่'] },
+    { mAgo: 8, scores: [2, 2, 2, 3, 2, 3, 2, 3], tags: ['เหนื่อยล้า', 'กดดัน/โดดเดี่ยว'] },
+    { mAgo: 7, scores: [3, 2, 3, 3, 2, 3, 3, 4], tags: ['วิตกกังวล', 'เหนื่อยล้า'] },
+    { mAgo: 6, scores: [3, 3, 2, 3, 3, 4, 3, 3], tags: ['เครียด/เรียนหนัก', 'ผ่อนคลาย'] },
+    { mAgo: 5, scores: [3, 3, 3, 4, 3, 3, 3, 4], tags: ['ผ่อนคลาย', 'เครียด/เรียนหนัก'] },
+    { mAgo: 4, scores: [3, 4, 3, 3, 4, 3, 4, 4], tags: ['ผ่อนคลาย', 'มีกำลังใจ'] },
+    { mAgo: 3, scores: [4, 3, 3, 4, 4, 3, 4, 3], tags: ['มีกำลังใจ', 'เหนื่อยล้า'] },
+    { mAgo: 2, scores: [4, 4, 3, 4, 4, 4, 3, 4], tags: ['ผ่อนคลาย', 'มีกำลังใจ'] },
+    { mAgo: 1, scores: [4, 4, 4, 3, 4, 5, 4, 4], tags: ['มีกำลังใจ', 'ผ่อนคลาย'] },
+    { mAgo: 0, scores: [4, 4, 5, 4, 4, 5, 4], tags: ['มีกำลังใจ', 'ผ่อนคลาย'] }
+  ];
+
+  const moods = [];
+  let seq = 1;
+  pattern.forEach(block => {
+    const baseOffsetDays = block.mAgo * 30;
+    block.scores.forEach((sc, idx) => {
+      const daysAgo = Math.max(0, baseOffsetDays + Math.round((block.scores.length - 1 - idx) * 3.1));
+      const ts = todayTs - daysAgo * 86400000;
+      const dateKey = getBangkokDateKey(new Date(ts));
+      const meta = STATS_MOOD_META[sc];
+      const tagPair = idx % 2 === 0 ? [block.tags[0]] : block.tags.slice(0, 2);
+      moods.push({
+        id: ts + seq++,
+        dateKey,
+        date: dateKey,
+        time: idx % 2 === 0 ? '20:30' : '18:15',
+        score: sc,
+        label: meta.label,
+        emoji: meta.emoji,
+        tags: tagPair,
+        note: sc <= 2 ? 'ช่วงงานเยอะและพักผ่อนน้อย' : sc >= 4 ? 'ได้พักผ่อนและคุยกับคนที่สบายใจ' : 'วันธรรมดาเรื่อยๆ'
+      });
+    });
+  });
+
+  const sampleTestSpec = [
+    { daysAgo: 300, pct: 72, domains: { 'อารมณ์และความสุข': 75, 'ความเครียดและการเรียน': 80, 'ความวิตกกังวล': 73, 'การนอนและพลังงาน': 67, 'ความสัมพันธ์': 63 } },
+    { daysAgo: 235, pct: 64, domains: { 'อารมณ์และความสุข': 67, 'ความเครียดและการเรียน': 73, 'ความวิตกกังวล': 67, 'การนอนและพลังงาน': 60, 'ความสัมพันธ์': 53 } },
+    { daysAgo: 175, pct: 52, domains: { 'อารมณ์และความสุข': 53, 'ความเครียดและการเรียน': 60, 'ความวิตกกังวล': 53, 'การนอนและพลังงาน': 50, 'ความสัมพันธ์': 44 } },
+    { daysAgo: 112, pct: 41, domains: { 'อารมณ์และความสุข': 40, 'ความเครียดและการเรียน': 48, 'ความวิตกกังวล': 42, 'การนอนและพลังงาน': 38, 'ความสัมพันธ์': 37 } },
+    { daysAgo: 55, pct: 33, domains: { 'อารมณ์และความสุข': 32, 'ความเครียดและการเรียน': 38, 'ความวิตกกังวล': 35, 'การนอนและพลังงาน': 30, 'ความสัมพันธ์': 30 } },
+    { daysAgo: 6, pct: 24, domains: { 'อารมณ์และความสุข': 22, 'ความเครียดและการเรียน': 29, 'ความวิตกกังวล': 25, 'การนอนและพลังงาน': 22, 'ความสัมพันธ์': 22 } }
+  ];
+
+  const tests = sampleTestSpec.map((item, idx) => {
+    const ts = todayTs - item.daysAgo * 86400000;
+    const dateKey = getBangkokDateKey(new Date(ts));
+    const stage = item.pct <= 25
+      ? 'แนวโน้มที่ 1: ความรู้สึกโดยรวมค่อนข้างสมดุล'
+      : item.pct <= 50
+        ? 'แนวโน้มที่ 2: อาจมีความเหนื่อยล้าหรือกังวลบางส่วน'
+        : 'แนวโน้มที่ 3: อาจกำลังแบกรับหลายเรื่อง ควรหาคนรับฟัง';
+    return {
+      id: ts + 900 + idx,
+      dateKey,
+      date: formatThaiDateBE(ts),
+      title: 'แบบล่องเรือสำรวจใจรวม (35 ข้อ)',
+      stage,
+      pct: item.pct,
+      totalScore: Math.round((item.pct / 100) * 105),
+      maxScore: 105,
+      domains: item.domains
+    };
+  });
+
+  statsSampleCache = { moods, tests, jar: [] };
+  return statsSampleCache;
+}
+
+function getActiveStatsDataSource() {
+  if (statsSampleMode) return getStatsSampleDataset();
+  return loadUserData();
+}
+
+function computeRangeAnalytics(rawData, rangeMonths, monthFilter) {
+  const clampedRange = Math.max(1, Math.min(STATS_MAX_MONTHS, Number(rangeMonths) || 12));
+  const monthKeys = getStatsRecentMonthKeys(clampedRange);
+  const allMoods = normalizeMoodEntries(rawData?.moods);
+  const allTests = normalizeTestEntries(rawData?.tests);
+
+  const monthSet = new Set(monthKeys);
+  const periodMoods = allMoods.filter(m => monthSet.has(m.monthKey));
+  const periodTests = allTests.filter(t => monthSet.has(t.monthKey));
+
+  const monthlyRows = [];
+  let prevAvgMood = null;
+  monthKeys.forEach(mk => {
+    const mm = periodMoods.filter(m => m.monthKey === mk);
+    const tt = periodTests.filter(t => t.monthKey === mk);
+    const avgMood = mm.length ? mm.reduce((s, x) => s + x.score, 0) / mm.length : null;
+    const minMood = mm.length ? Math.min(...mm.map(x => x.score)) : null;
+    const maxMood = mm.length ? Math.max(...mm.map(x => x.score)) : null;
+    const lowMoodCount = mm.filter(x => x.score <= 2).length;
+    const avgTestPct = tt.length ? tt.reduce((s, x) => s + x.pct, 0) / tt.length : null;
+
+    let momCode = 'no_data';
+    let momLabel = 'ไม่มีข้อมูล';
+    if (avgMood !== null) {
+      if (prevAvgMood === null) {
+        momCode = 'baseline';
+        momLabel = 'เดือนตั้งต้น';
+      } else {
+        const diff = avgMood - prevAvgMood;
+        if (diff >= 0.25) { momCode = 'improving'; momLabel = `ดีขึ้น (+${diff.toFixed(2)})`; }
+        else if (diff <= -0.25) { momCode = 'worsening'; momLabel = `ลดลง (${diff.toFixed(2)})`; }
+        else { momCode = 'stable'; momLabel = `ทรงตัว (${diff >= 0 ? '+' : ''}${diff.toFixed(2)})`; }
+      }
+      prevAvgMood = avgMood;
+    }
+
+    monthlyRows.push({
+      monthKey: mk,
+      labelShort: formatThaiMonthBE(mk, false),
+      labelFull: formatThaiMonthBE(mk, true),
+      moodCount: mm.length,
+      avgMood,
+      minMood,
+      maxMood,
+      lowMoodCount,
+      testCount: tt.length,
+      avgTestPct,
+      momCode,
+      momLabel
+    });
+  });
+
+  const effectiveFilter = monthFilter && monthFilter !== 'all' && monthSet.has(monthFilter) ? monthFilter : 'all';
+  const moods = effectiveFilter === 'all' ? periodMoods : periodMoods.filter(m => m.monthKey === effectiveFilter);
+  const tests = effectiveFilter === 'all' ? periodTests : periodTests.filter(t => t.monthKey === effectiveFilter);
+
+  const avgMood = moods.length ? moods.reduce((s, m) => s + m.score, 0) / moods.length : null;
+  const avgTestPct = tests.length ? tests.reduce((s, t) => s + t.pct, 0) / tests.length : null;
+  const lowMoodDays = moods.filter(m => m.score <= 2).length;
+  const activeMonths = monthlyRows.filter(r => r.moodCount > 0 || r.testCount > 0).length;
+
+  const dist = [5, 4, 3, 2, 1].map(score => {
+    const count = moods.filter(m => m.score === score).length;
+    const pct = moods.length ? Math.round((count / moods.length) * 100) : 0;
+    return { ...STATS_MOOD_META[score], count, pct };
+  });
+
+  const tagCountsMap = {};
+  moods.forEach(m => {
+    m.tags.forEach(tag => {
+      tagCountsMap[tag] = (tagCountsMap[tag] || 0) + 1;
+    });
+  });
+  const topTags = Object.entries(tagCountsMap)
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 8);
+
+  const trend = computeSymptomTrend(moods, tests);
+  const periodLabel = effectiveFilter === 'all'
+    ? `ย้อนหลัง ${clampedRange} เดือน (${formatThaiMonthBE(monthKeys[0], false)} – ${formatThaiMonthBE(monthKeys[monthKeys.length - 1], false)})`
+    : `เฉพาะเดือน ${formatThaiMonthBE(effectiveFilter, true)}`;
+
+  return {
+    rangeMonths: clampedRange,
+    monthFilter: effectiveFilter,
+    monthKeys,
+    periodLabel,
+    monthlyRows,
+    moods,
+    tests,
+    allMoods,
+    allTests,
+    avgMood,
+    avgTestPct,
+    lowMoodDays,
+    activeMonths,
+    dist,
+    topTags,
+    trend
+  };
+}
+
+function selectStatsMood(score, label) {
+  const num = Number(score);
+  const meta = STATS_MOOD_META[num] || STATS_MOOD_META[3];
+  statsSelectedMood = { score: num, label: label || meta.label, emoji: meta.emoji };
+  document.querySelectorAll('.stats-mood-btn').forEach(btn => {
+    btn.classList.toggle('selected', Number(btn.dataset.statsMood) === num);
+  });
+  playTone(350 + num * 65, 0.08);
+}
+
+function toggleStatsTag(tag, btnEl) {
+  const idx = statsSelectedTags.indexOf(tag);
+  if (idx >= 0) {
+    statsSelectedTags.splice(idx, 1);
+    btnEl?.classList.remove('selected');
+  } else {
+    statsSelectedTags.push(tag);
+    btnEl?.classList.add('selected');
+  }
+}
+
+function saveStatsQuickMood() {
+  if (!statsSelectedMood) {
+    showToast('กรุณาเลือกระดับความรู้สึกก่อนบันทึก');
+    return;
+  }
+  const noteEl = document.getElementById('statsMoodNote');
+  const note = noteEl ? noteEl.value.trim() : '';
+  const data = loadUserData();
+  const todayKey = getBangkokDateKey();
+  const timeStr = new Date().toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' });
+
+  data.moods.unshift({
+    id: Date.now(),
+    date: todayKey,
+    dateKey: todayKey,
+    time: timeStr,
+    score: statsSelectedMood.score,
+    emoji: statsSelectedMood.emoji,
+    label: statsSelectedMood.label,
+    tags: [...statsSelectedTags],
+    note
+  });
+  saveUserData(data);
+
+  if (statsSampleMode) {
+    statsSampleMode = false;
+  }
+  journeyDemoMoods = null;
+  if (noteEl) noteEl.value = '';
+  statsSelectedTags = [];
+  document.querySelectorAll('.stats-tag-chip').forEach(b => b.classList.remove('selected'));
+
+  showToast('บันทึกความรู้สึกเรียลไทม์เรียบร้อยแล้ว');
+  renderJourney();
+  renderStats();
+  playTone(523.25, 0.11);
+  setTimeout(() => playTone(659.25, 0.12), 75);
+}
+
+function toggleStatsSampleMode() {
+  statsSampleMode = !statsSampleMode;
+  statsMonthFilter = 'all';
+  if (statsSampleMode) {
+    statsRangeMonths = 12;
+  }
+  renderStats();
+  showToast(statsSampleMode
+    ? 'เปิดโหมดตัวอย่างจำลอง 12 เดือนแล้ว (ไม่บันทึกลงบัญชีจริง)'
+    : 'กลับมาแสดงข้อมูลจริงของบัญชีแล้ว');
+}
+
+function setStatsRange(months) {
+  statsRangeMonths = Math.max(1, Math.min(STATS_MAX_MONTHS, Number(months) || 12));
+  statsMonthFilter = 'all';
+  renderStats();
+}
+
+function setStatsMonthFilter(value) {
+  statsMonthFilter = value || 'all';
+  renderStats();
+}
+
+function buildStatsTrendSvg(analytics, formalMode = false) {
+  const rows = analytics.monthlyRows || [];
+  const hasAny = rows.some(r => r.avgMood !== null || r.avgTestPct !== null);
+  if (!hasAny) {
+    return `<p style="text-align:center;color:${formalMode ? '#64748B' : 'var(--text-muted)'};padding:26px 12px;font-size:${formalMode ? '12px' : '0.88rem'};">ยังไม่มีข้อมูลในช่วงเวลานี้</p>`;
+  }
+
+  const w = formalMode ? 700 : 760;
+  const h = formalMode ? 215 : 240;
+  const padL = 44;
+  const padR = 44;
+  const padT = 26;
+  const padB = 38;
+  const plotW = w - padL - padR;
+  const plotH = h - padT - padB;
+  const stepX = rows.length > 1 ? plotW / (rows.length - 1) : 0;
+  const xFor = i => rows.length > 1 ? padL + i * stepX : padL + plotW / 2;
+  const yMood = val => padT + plotH - ((val - 1) / 4) * plotH;
+  const yPct = val => padT + plotH - (val / 100) * plotH;
+
+  const gridStroke = formalMode ? '#CBD5E1' : 'var(--border)';
+  const axisText = formalMode ? '#475569' : 'var(--text-muted)';
+  const moodStroke = formalMode ? '#1B365D' : '#D96393';
+  const moodFill = formalMode ? 'rgba(27,54,93,0.08)' : 'rgba(217,99,147,0.14)';
+  const testStroke = formalMode ? '#B91C1C' : '#5B6FAF';
+
+  const moodPts = [];
+  const testPts = [];
+  rows.forEach((r, i) => {
+    const x = xFor(i);
+    if (r.avgMood !== null) moodPts.push({ x, y: yMood(r.avgMood), r });
+    if (r.avgTestPct !== null) testPts.push({ x, y: yPct(r.avgTestPct), r });
+  });
+
+  const gridLines = [1, 2, 3, 4, 5].map(v => {
+    const y = yMood(v);
+    const rightPct = (v - 1) * 25;
+    return `
+      <line x1="${padL}" y1="${y.toFixed(1)}" x2="${w - padR}" y2="${y.toFixed(1)}" stroke="${gridStroke}" stroke-dasharray="${v === 1 ? 'none' : '4 3'}" stroke-width="1"/>
+      <text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10.5" fill="${axisText}">${v}</text>
+      <text x="${w - padR + 8}" y="${(y + 4).toFixed(1)}" text-anchor="start" font-size="10" fill="${axisText}">${rightPct}%</text>
+    `;
+  }).join('');
+
+  let moodLineSvg = '';
+  if (moodPts.length >= 2) {
+    const d = moodPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    const areaD = `${d} L ${moodPts[moodPts.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${moodPts[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+    moodLineSvg = `<path d="${areaD}" fill="${moodFill}"/><path d="${d}" fill="none" stroke="${moodStroke}" stroke-width="${formalMode ? '2.4' : '3'}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+
+  let testLineSvg = '';
+  if (testPts.length >= 2) {
+    const d = testPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+    testLineSvg = `<path d="${d}" fill="none" stroke="${testStroke}" stroke-width="1.8" stroke-dasharray="5 4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+
+  const moodDotsSvg = moodPts.map(p => `
+    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${formalMode ? '3.8' : '4.5'}" fill="#FFFFFF" stroke="${moodStroke}" stroke-width="2.2"/>
+    <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${moodStroke}">${p.r.avgMood.toFixed(1)}</text>
+  `).join('');
+
+  const testDotsSvg = testPts.map(p => `
+    <rect x="${(p.x - 3.5).toFixed(1)}" y="${(p.y - 3.5).toFixed(1)}" width="7" height="7" fill="${testStroke}" stroke="#FFFFFF" stroke-width="1.2"/>
+    <text x="${p.x.toFixed(1)}" y="${(p.y + 15).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="700" fill="${testStroke}">${Math.round(p.r.avgTestPct)}%</text>
+  `).join('');
+
+  const xLabelsSvg = rows.map((r, i) => `
+    <text x="${xFor(i).toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="${rows.length > 9 ? '9.5' : '10.5'}" fill="${axisText}">${escapeHtml(r.labelShort)}</text>
+  `).join('');
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" width="100%" style="display:block;min-width:${formalMode ? '0' : '540px'};height:auto;" role="img" aria-label="กราฟแนวโน้มอารมณ์และความหนักใจรายเดือน">
+      <text x="${padL}" y="12" font-size="10" fill="${axisText}" font-weight="600">อารมณ์ (1–5)</text>
+      <text x="${w - padR}" y="12" text-anchor="end" font-size="10" fill="${axisText}" font-weight="600">แบบประเมิน 35 ข้อ (%)</text>
+      ${gridLines}
+      ${moodLineSvg}
+      ${testLineSvg}
+      ${testDotsSvg}
+      ${moodDotsSvg}
+      ${xLabelsSvg}
+    </svg>
+  `;
+}
+
+function renderStats() {
+  const view = document.getElementById('view-stats');
+  if (!view) return;
+
+  const realData = loadUserData();
+  const lock = computeStatsLockStatus(realData);
+  const realMoods = normalizeMoodEntries(realData.moods);
+  const realTests = normalizeTestEntries(realData.tests);
+  const todayKey = getBangkokDateKey();
+  const todayEntries = realMoods.filter(m => m.dateKey === todayKey);
+
+  const descEl = document.getElementById('statsUserDesc');
+  if (descEl) {
+    descEl.textContent = currentUser
+      ? `บัญชี ${currentUser.name} (@${currentUser.username}) · บันทึกแบบเรียลไทม์และวิเคราะห์ย้อนหลังได้ 1–12 เดือน`
+      : 'โหมดผู้เยี่ยมชม · บันทึกไว้ในเบราว์เซอร์เครื่องนี้แบบเรียลไทม์ แนะนำเข้าสู่ระบบเพื่อเก็บข้อมูลต่อเนื่อง 1–12 เดือน';
+  }
+
+  const todayBadge = document.getElementById('statsTodayStatus');
+  if (todayBadge) {
+    todayBadge.textContent = todayEntries.length
+      ? `บันทึกวันนี้แล้ว ${todayEntries.length} ครั้ง (ล่าสุด: ${todayEntries[0].label})`
+      : 'ยังไม่ได้บันทึกวันนี้';
+  }
+
+  const topPdfBtn = document.getElementById('statsTopPdfBtn');
+  const canViewFull = lock.isUnlocked || statsSampleMode;
+  if (topPdfBtn) {
+    topPdfBtn.disabled = !canViewFull;
+    topPdfBtn.textContent = canViewFull
+      ? (statsSampleMode ? 'ดูตัวอย่าง PDF (โหมดจำลอง)' : 'บันทึกเป็น PDF (ฉบับทางการ)')
+      : 'บันทึกเป็น PDF (รอครบ 1 เดือน)';
+  }
+
+  const rtCard = document.getElementById('statsRealtimeCard');
+  if (rtCard) {
+    const rtMoods = statsSampleMode ? normalizeMoodEntries(getStatsSampleDataset().moods) : realMoods;
+    const rtTests = statsSampleMode ? normalizeTestEntries(getStatsSampleDataset().tests) : realTests;
+    const latestMood = rtMoods[0] || null;
+    const rtTrend = computeSymptomTrend(rtMoods, rtTests);
+    const updatedStr = formatThaiDateBE(new Date(), true);
+
+    rtCard.innerHTML = `
+      <div class="stats-card-head" style="margin-bottom:10px;">
+        <div>
+          <h3>สถานะความรู้สึกและแนวโน้มอาการแบบเรียลไทม์</h3>
+          <p class="section-desc">อัปเดตล่าสุด: ${escapeHtml(updatedStr)}${statsSampleMode ? ' (กำลังแสดงข้อมูลตัวอย่างจำลอง)' : ''}</p>
+        </div>
+        <span class="stats-trend-pill trend-${rtTrend.code}">${escapeHtml(rtTrend.badge)}</span>
+      </div>
+      <div class="stats-realtime-grid">
+        <div class="stats-rt-panel">
+          <div class="stats-rt-eyebrow">ความรู้สึกที่บันทึกล่าสุด</div>
+          <div class="stats-rt-main">${latestMood ? `${escapeHtml(latestMood.label)} (ระดับ ${latestMood.score}/5)` : 'ยังไม่มีบันทึกอารมณ์'}</div>
+          <div class="stats-rt-sub">${latestMood
+            ? `${escapeHtml(formatThaiDateBE(latestMood.ts))}${latestMood.time ? ' เวลา ' + escapeHtml(latestMood.time) + ' น.' : ''}${latestMood.note ? ' · “' + escapeHtml(latestMood.note) + '”' : ''}`
+            : 'เลือกความรู้สึกด้านบนแล้วกด “บันทึกความรู้สึกตอนนี้” เพื่อเริ่มต้นติดตาม'}</div>
+          ${latestMood && latestMood.tags.length
+            ? `<div class="stats-rt-tags">${latestMood.tags.map(t => `<span class="stats-rt-tag">${escapeHtml(t)}</span>`).join('')}</div>`
+            : ''}
+        </div>
+        <div class="stats-rt-panel">
+          <div class="stats-rt-eyebrow">การประเมินทิศทางอาการ (เปรียบเทียบช่วงที่ผ่านมา)</div>
+          <div class="stats-rt-main">${escapeHtml(rtTrend.title)}</div>
+          <div class="stats-rt-sub">${escapeHtml(rtTrend.detail)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  const lockedGate = document.getElementById('statsLockedGate');
+  const unlockedPanel = document.getElementById('statsUnlockedPanel');
+  const sampleBanner = document.getElementById('statsSampleBanner');
+  if (lockedGate) lockedGate.style.display = canViewFull ? 'none' : 'block';
+  if (unlockedPanel) unlockedPanel.style.display = canViewFull ? 'block' : 'none';
+  if (sampleBanner) sampleBanner.style.display = statsSampleMode ? 'flex' : 'none';
+
+  const pctFill = Math.min(100, Math.round((lock.spanDays / STATS_LOCK_DAYS) * 100));
+  const progText = document.getElementById('statsLockProgressText');
+  const daysLeft = document.getElementById('statsLockDaysLeft');
+  const progBar = document.getElementById('statsLockProgressBar');
+  const progTrack = document.getElementById('statsLockProgressTrack');
+  const unlockDateEl = document.getElementById('statsLockUnlockDate');
+  const entryCountEl = document.getElementById('statsLockEntryCount');
+  if (progText) progText.textContent = `สะสมระยะเวลา ${Math.min(lock.spanDays, STATS_LOCK_DAYS)} / ${STATS_LOCK_DAYS} วัน (${pctFill}%)`;
+  if (daysLeft) daysLeft.textContent = lock.isUnlocked ? 'ครบ 1 เดือนแล้ว' : `เหลืออีก ${lock.daysRemaining} วัน`;
+  if (progBar) progBar.style.width = `${pctFill}%`;
+  if (progTrack) progTrack.setAttribute('aria-valuenow', String(Math.min(lock.spanDays, STATS_LOCK_DAYS)));
+  if (unlockDateEl) unlockDateEl.textContent = `วันที่ปลดล็อก: ${lock.unlockDateStr}`;
+  if (entryCountEl) entryCountEl.textContent = `บันทึกอารมณ์แล้ว ${lock.moodCount} ครั้ง · แบบประเมิน 35 ข้อ ${lock.testCount} ครั้ง`;
+
+  if (!canViewFull) return;
+
+  const dataSource = getActiveStatsDataSource();
+  const analytics = computeRangeAnalytics(dataSource, statsRangeMonths, statsMonthFilter);
+
+  document.querySelectorAll('.stats-range-btn').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.statsRange) === analytics.rangeMonths);
+  });
+
+  const monthSelect = document.getElementById('statsMonthSelect');
+  if (monthSelect) {
+    const opts = ['<option value="all">ภาพรวมทั้งช่วงเวลา</option>']
+      .concat([...analytics.monthKeys].reverse().map(mk => `<option value="${mk}">${escapeHtml(formatThaiMonthBE(mk, true))}</option>`));
+    monthSelect.innerHTML = opts.join('');
+    monthSelect.value = analytics.monthFilter;
+  }
+
+  const kpiGrid = document.getElementById('statsKpiGrid');
+  if (kpiGrid) {
+    kpiGrid.innerHTML = `
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label">แนวโน้มอาการในช่วงที่เลือก</div>
+        <div class="stats-kpi-value is-sm"><span class="stats-trend-pill trend-${analytics.trend.code}">${escapeHtml(analytics.trend.badge)}</span></div>
+        <div class="stats-kpi-sub">${escapeHtml(analytics.periodLabel)}</div>
+      </div>
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label">คะแนนอารมณ์เฉลี่ย</div>
+        <div class="stats-kpi-value">${analytics.avgMood !== null ? analytics.avgMood.toFixed(2) : '-'}</div>
+        <div class="stats-kpi-sub">เต็ม 5.00 · วันที่อารมณ์ต่ำ (≤2): ${analytics.lowMoodDays} ครั้ง</div>
+      </div>
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label">ความหนักใจเฉลี่ย (35 ข้อ)</div>
+        <div class="stats-kpi-value">${analytics.avgTestPct !== null ? `${Math.round(analytics.avgTestPct)}%` : '-'}</div>
+        <div class="stats-kpi-sub">ยิ่งต่ำยิ่งผ่อนคลาย · ทำทั้งหมด ${analytics.tests.length} ครั้ง</div>
+      </div>
+      <div class="stats-kpi-card">
+        <div class="stats-kpi-label">จำนวนข้อมูลที่ติดตาม</div>
+        <div class="stats-kpi-value">${analytics.moods.length}</div>
+        <div class="stats-kpi-sub">ครั้ง · ครอบคลุม ${analytics.activeMonths}/${analytics.rangeMonths} เดือน (สูงสุด 12 เดือน)</div>
+      </div>
+    `;
+  }
+
+  const chartWrap = document.getElementById('statsChartWrap');
+  if (chartWrap) chartWrap.innerHTML = buildStatsTrendSvg(analytics, false);
+
+  const distBox = document.getElementById('statsMoodDistBox');
+  if (distBox) {
+    const barsHtml = analytics.dist.map(d => `
+      <div class="stats-dist-row">
+        <span>${escapeHtml(d.label)}</span>
+        <div class="stats-dist-track"><div class="stats-dist-bar" style="width:${d.pct}%;background:${d.color};"></div></div>
+        <span class="stats-dist-num">${d.count} ครั้ง (${d.pct}%)</span>
+      </div>
+    `).join('');
+    const tagsHtml = analytics.topTags.length
+      ? `<div class="stats-top-tags">${analytics.topTags.map(t => `<span class="stats-tag-stat"><strong>${escapeHtml(t.tag)}</strong><span>${t.count} ครั้ง</span></span>`).join('')}</div>`
+      : '<p style="font-size:0.8rem;color:var(--text-muted);margin-top:10px;">ยังไม่มีแท็กอาการที่ระบุเพิ่มเติมในช่วงเวลานี้</p>';
+    distBox.innerHTML = barsHtml + tagsHtml;
+  }
+
+  const assessBox = document.getElementById('statsAssessSummaryBox');
+  if (assessBox) {
+    if (!analytics.tests.length) {
+      assessBox.innerHTML = '<p style="color:var(--text-muted);font-size:0.86rem;">ยังไม่มีผลการล่องเรือประเมิน 35 ข้อในช่วงเวลาที่เลือก</p>';
+    } else {
+      assessBox.innerHTML = analytics.tests.slice(0, 6).map(t => `
+        <div class="stats-assess-item">
+          <div class="stats-assess-head">
+            <strong>${escapeHtml(t.date)}</strong>
+            <strong style="color:var(--primary);">${t.pct}%</strong>
+          </div>
+          <div style="font-size:0.79rem;color:var(--text-muted);">${escapeHtml(t.stage || t.title)}</div>
+        </div>
+      `).join('');
+    }
+  }
+
+  const tableWrap = document.getElementById('statsMonthlyTableWrap');
+  if (tableWrap) {
+    const rowsHtml = [...analytics.monthlyRows].reverse().map(r => `
+      <tr>
+        <td><strong>${escapeHtml(r.labelFull)}</strong></td>
+        <td class="num">${r.moodCount}</td>
+        <td class="num">${r.avgMood !== null ? r.avgMood.toFixed(2) : '-'}</td>
+        <td class="num">${r.minMood !== null ? `${r.minMood}–${r.maxMood}` : '-'}</td>
+        <td class="num">${r.lowMoodCount}</td>
+        <td class="num">${r.avgTestPct !== null ? `${Math.round(r.avgTestPct)}% (${r.testCount})` : '-'}</td>
+        <td><span class="stats-trend-pill trend-${r.momCode === 'baseline' || r.momCode === 'no_data' ? 'pending' : r.momCode}" style="padding:3px 9px;font-size:0.74rem;">${escapeHtml(r.momLabel)}</span></td>
+      </tr>
+    `).join('');
+    tableWrap.innerHTML = `
+      <table class="stats-table">
+        <thead>
+          <tr>
+            <th>เดือน / ปี (พ.ศ.)</th>
+            <th class="num">จำนวนบันทึก</th>
+            <th class="num">เฉลี่ย (เต็ม 5)</th>
+            <th class="num">ต่ำ–สูง</th>
+            <th class="num">วันที่ต่ำ (≤2)</th>
+            <th class="num">แบบประเมิน 35 ข้อ</th>
+            <th>เทียบเดือนก่อนหน้า</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+  }
+}
+
+function buildOfficialReportHtml(analytics, opts = {}) {
+  const isSample = !!opts.isSample;
+  const subjectName = (opts.subjectName || '').trim() || 'ไม่ระบุชื่อ (Confidential)';
+  const subjectInfo = (opts.subjectInfo || '').trim() || '-';
+  const doctorNote = (opts.doctorNote || '').trim();
+  const refCode = opts.refCode || statsLastReportRef || generateOfficialReportRef();
+  const issueDateStr = formatThaiDateBE(new Date(), true);
+
+  const firstKey = analytics.monthKeys[0];
+  const lastKey = analytics.monthKeys[analytics.monthKeys.length - 1];
+  const spanDesc = analytics.monthFilter === 'all'
+    ? `${analytics.rangeMonths} เดือน (${formatThaiMonthBE(firstKey, true)} – ${formatThaiMonthBE(lastKey, true)})`
+    : `ประจำเดือน ${formatThaiMonthBE(analytics.monthFilter, true)}`;
+
+  const verdictClass = analytics.trend.code === 'improving'
+    ? 'verdict-improving'
+    : analytics.trend.code === 'worsening'
+      ? 'verdict-worsening'
+      : analytics.trend.code === 'stable'
+        ? 'verdict-stable'
+        : '';
+
+  const moodDistRows = analytics.dist.map(d => `
+    <tr>
+      <td>ระดับ ${d.score}: ${escapeHtml(d.label)}</td>
+      <td class="num">${d.count}</td>
+      <td class="num">${d.pct}%</td>
+    </tr>
+  `).join('');
+
+  const topTagRows = analytics.topTags.length
+    ? analytics.topTags.slice(0, 6).map(t => `
+      <tr>
+        <td>${escapeHtml(t.tag)}</td>
+        <td class="num">${t.count} ครั้ง</td>
+      </tr>
+    `).join('')
+    : `<tr><td colspan="2" style="color:#64748B;text-align:center;">ไม่มีการระบุแท็กอาการเพิ่มเติม</td></tr>`;
+
+  const monthlyTableRows = analytics.monthlyRows.map(r => `
+    <tr>
+      <td>${escapeHtml(r.labelFull)}</td>
+      <td class="num">${r.moodCount}</td>
+      <td class="num">${r.avgMood !== null ? r.avgMood.toFixed(2) : '-'}</td>
+      <td class="num">${r.minMood !== null ? `${r.minMood}–${r.maxMood}` : '-'}</td>
+      <td class="num">${r.lowMoodCount}</td>
+      <td class="num">${r.avgTestPct !== null ? `${Math.round(r.avgTestPct)}%` : '-'}</td>
+      <td>${escapeHtml(r.momLabel)}</td>
+    </tr>
+  `).join('');
+
+  const testRowsHtml = analytics.tests.length
+    ? analytics.tests.slice(0, 12).map(t => {
+      const domText = t.domains
+        ? Object.entries(t.domains).map(([k, v]) => `${k}: ${v}%`).join(' | ')
+        : '-';
+      return `
+        <tr>
+          <td style="white-space:nowrap;">${escapeHtml(t.date)}</td>
+          <td class="num"><strong>${t.pct}%</strong></td>
+          <td>${escapeHtml(t.stage || t.title)}</td>
+          <td style="font-size:10px;color:#475569;">${escapeHtml(domText)}</td>
+        </tr>
+      `;
+    }).join('')
+    : `<tr><td colspan="4" style="text-align:center;color:#64748B;">ไม่มีประวัติการทำแบบประเมินล่องเรือ 35 ข้อในช่วงเวลานี้</td></tr>`;
+
+  const watermarkHtml = isSample
+    ? `<div class="report-sample-watermark">เอกสารตัวอย่างจำลอง (SAMPLE PREVIEW) — ข้อมูลในเอกสารนี้ถูกสร้างขึ้นเพื่อสาธิตเท่านั้น ไม่ใช่ข้อมูลผู้ป่วยจริง</div>`
+    : '';
+
+  const doctorNoteHtml = doctorNote
+    ? `<div class="report-doctor-note"><strong>หมายเหตุจากผู้บันทึกถึงแพทย์ / ผู้เชี่ยวชาญ:</strong> ${escapeHtml(doctorNote)}</div>`
+    : '';
+
+  return `
+    <article class="official-report-sheet" lang="th">
+      ${watermarkHtml}
+      <header class="report-header">
+        <div class="report-brand-row">
+          <div class="report-crest" aria-hidden="true">
+            <svg viewBox="0 0 36 36" width="28" height="28" fill="none" stroke="#1B365D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 4v28M8 14h20"/>
+              <path d="M6 26c4-3 8-3 12 0s8 3 12 0"/>
+            </svg>
+          </div>
+          <div>
+            <div class="report-doc-kicker">LONGITUDINAL MOOD &amp; SELF-MONITORING SUMMARY REPORT</div>
+            <h1 class="report-doc-title">รายงานสรุปสถิติอารมณ์และการติดตามสุขภาพใจ</h1>
+            <div class="report-doc-sub">จัดทำจากระบบบันทึกความรู้สึกส่วนบุคคล “ใจอุ่น (Jai-Oon)” · สำหรับใช้ประกอบการปรึกษาแพทย์/ผู้เชี่ยวชาญ</div>
+          </div>
+        </div>
+        <div class="report-ref-box">
+          <div>เลขที่เอกสาร: <strong>${escapeHtml(refCode)}</strong></div>
+          <div>วันที่ออกรายงาน: ${escapeHtml(issueDateStr)}</div>
+          <div>ขอบเขตข้อมูล: <strong>${analytics.rangeMonths} เดือน (สูงสุด 12 เดือน)</strong></div>
+          <div>สถานะข้อมูล: <strong>${isSample ? 'ตัวอย่างจำลอง' : 'ข้อมูลบันทึกจริง'}</strong></div>
+        </div>
+      </header>
+
+      <section class="report-section">
+        <h2 class="report-section-title">1. ข้อมูลผู้บันทึกและช่วงเวลาการติดตาม</h2>
+        <table class="report-meta-table">
+          <tbody>
+            <tr>
+              <td class="meta-k">ชื่อ-สกุล / รหัส</td>
+              <td>${escapeHtml(subjectName)}</td>
+              <td class="meta-k">อายุ / ระดับชั้น</td>
+              <td>${escapeHtml(subjectInfo)}</td>
+            </tr>
+            <tr>
+              <td class="meta-k">ช่วงเวลารายงาน</td>
+              <td>${escapeHtml(spanDesc)}</td>
+              <td class="meta-k">ปริมาณข้อมูล</td>
+              <td>อารมณ์ ${analytics.moods.length} ครั้ง · ประเมิน 35 ข้อ ${analytics.tests.length} ครั้ง</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="report-section">
+        <h2 class="report-section-title">2. สรุปแนวโน้มอาการโดยรวม</h2>
+        <div class="report-verdict-box ${verdictClass}">
+          <div class="report-verdict-title">ผลการวิเคราะห์ทิศทาง: ${escapeHtml(analytics.trend.badge)} — ${escapeHtml(analytics.trend.title)}</div>
+          <p class="report-verdict-text">${escapeHtml(analytics.trend.detail)}</p>
+        </div>
+        <div class="report-kpi-row">
+          <div class="report-kpi-box">
+            <div class="rk-label">คะแนนอารมณ์เฉลี่ย</div>
+            <div class="rk-val">${analytics.avgMood !== null ? analytics.avgMood.toFixed(2) : '-'}</div>
+            <div class="rk-sub">จากคะแนนเต็ม 5.00</div>
+          </div>
+          <div class="report-kpi-box">
+            <div class="rk-label">วันที่อารมณ์ต่ำ (≤ 2/5)</div>
+            <div class="rk-val">${analytics.lowMoodDays}</div>
+            <div class="rk-sub">ครั้ง ในช่วงรายงาน</div>
+          </div>
+          <div class="report-kpi-box">
+            <div class="rk-label">ความหนักใจ 35 ข้อเฉลี่ย</div>
+            <div class="rk-val">${analytics.avgTestPct !== null ? `${Math.round(analytics.avgTestPct)}%` : '-'}</div>
+            <div class="rk-sub">ร้อยละความรุนแรง (ต่ำ=ดี)</div>
+          </div>
+          <div class="report-kpi-box">
+            <div class="rk-label">ความต่อเนื่องการบันทึก</div>
+            <div class="rk-val">${analytics.activeMonths}/${analytics.rangeMonths}</div>
+            <div class="rk-sub">เดือนที่มีการบันทึกข้อมูล</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="report-section">
+        <h2 class="report-section-title">3. แผนภูมิแนวโน้มอารมณ์และความหนักใจรายเดือน</h2>
+        <div class="report-chart-box">
+          ${buildStatsTrendSvg(analytics, true)}
+          <div class="report-chart-legend">
+            <span>━━ อารมณ์เฉลี่ยรายเดือน (1–5)</span>
+            <span style="color:#B91C1C;">■ - - แบบประเมินความหนักใจ 35 ข้อ (%)</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="report-section">
+        <h2 class="report-section-title">4. การกระจายตัวของระดับอารมณ์และอาการที่พบบ่อย</h2>
+        <div class="report-two-col">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>ระดับอารมณ์</th>
+                <th class="num" style="width:72px;">จำนวน</th>
+                <th class="num" style="width:68px;">ร้อยละ</th>
+              </tr>
+            </thead>
+            <tbody>${moodDistRows}</tbody>
+          </table>
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>อาการ / ความรู้สึกที่พบบ่อย</th>
+                <th class="num" style="width:88px;">ความถี่</th>
+              </tr>
+            </thead>
+            <tbody>${topTagRows}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="report-section report-page-break">
+        <h2 class="report-section-title">5. ตารางสรุปสถิติรายเดือน (${analytics.rangeMonths} เดือน)</h2>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>เดือน / ปี (พ.ศ.)</th>
+              <th class="num">จำนวนบันทึก</th>
+              <th class="num">เฉลี่ย (5.00)</th>
+              <th class="num">ต่ำ–สูง</th>
+              <th class="num">วันที่ต่ำ (≤2)</th>
+              <th class="num">35 ข้อ (%)</th>
+              <th>แนวโน้มเทียบเดือนก่อน</th>
+            </tr>
+          </thead>
+          <tbody>${monthlyTableRows}</tbody>
+        </table>
+      </section>
+
+      <section class="report-section">
+        <h2 class="report-section-title">6. บันทึกผลการประเมินตนเองแบบล่องเรือ 35 ข้อ</h2>
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th style="width:92px;">วันที่</th>
+              <th class="num" style="width:62px;">ร้อยละ</th>
+              <th style="width:36%;">ระดับแนวโน้ม</th>
+              <th>คะแนนแยกด้าน (ถ้ามี)</th>
+            </tr>
+          </thead>
+          <tbody>${testRowsHtml}</tbody>
+        </table>
+      </section>
+
+      <section class="report-section">
+        <h2 class="report-section-title">7. หมายเหตุเพิ่มเติมและส่วนบันทึกสำหรับแพทย์ / ผู้เชี่ยวชาญ</h2>
+        ${doctorNoteHtml}
+        <div class="report-clinician-box">
+          <div style="font-size:11.5px;font-weight:700;color:#1B365D;margin-bottom:4px;">ความเห็น / ข้อเสนอแนะจากแพทย์ นักจิตวิทยา หรือครูแนะแนว</div>
+          <div class="report-clinician-line"></div>
+          <div class="report-clinician-line"></div>
+          <div class="report-clinician-line"></div>
+          <div class="report-sign-grid">
+            <div>
+              <div class="report-sign-line"></div>
+              <div>ลงชื่อผู้บันทึก / ผู้ปกครอง</div>
+              <div style="color:#64748B;font-size:10.5px;">วันที่ ........ / ........ / ............</div>
+            </div>
+            <div>
+              <div class="report-sign-line"></div>
+              <div>ลงชื่อแพทย์ / ผู้เชี่ยวชาญผู้ตรวจประเมิน</div>
+              <div style="color:#64748B;font-size:10.5px;">วันที่ ........ / ........ / ............</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="report-disclaimer">
+        <strong>คำชี้แจงทางการแพทย์ (Disclaimer):</strong> เอกสารฉบับนี้เป็นเพียงรายงานสรุปข้อมูลการบันทึกความรู้สึกและการประเมินตนเองเบื้องต้นของผู้ใช้งานเท่านั้น ไม่ใช่ผลการวินิจฉัยโรค ไม่สามารถทดแทนการตรวจประเมินโดยแพทย์หรือนักจิตวิทยาได้ ข้อมูลทั้งหมดควรได้รับการตีความร่วมกับการซักประวัติและดุลยพินิจของผู้เชี่ยวชาญทางการแพทย์ · หากพบความเสี่ยงเร่งด่วนต่อความปลอดภัย โปรดติดต่อสายด่วนสุขภาพจิต 1323 (ฟรี 24 ชั่วโมง) หรือหน่วยบริการฉุกเฉินใกล้บ้านทันที
+      </footer>
+    </article>
+  `;
+}
+
+function generateOfficialReportRef() {
+  const key = getBangkokDateKey().replace(/-/g, '');
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  statsLastReportRef = `DOC-JO-${key}-${rand}`;
+  return statsLastReportRef;
+}
+
+function openOfficialPdfModal() {
+  const lock = computeStatsLockStatus(loadUserData());
+  if (!lock.isUnlocked && !statsSampleMode) {
+    showToast(`รายงาน PDF จะปลดล็อกเมื่อบันทึกครบ 1 เดือน (เหลืออีก ${lock.daysRemaining} วัน)`);
+    return;
+  }
+  generateOfficialReportRef();
+  const nameInput = document.getElementById('pdfSubjectName');
+  if (nameInput && !nameInput.value && currentUser && !statsSampleMode) {
+    nameInput.value = currentUser.name || '';
+  }
+  const rangeSel = document.getElementById('pdfRangeSelect');
+  if (rangeSel) rangeSel.value = String(statsRangeMonths);
+  refreshOfficialPdfPreview();
+  openModal('officialPdfModal');
+}
+
+function onPdfRangeChange(val) {
+  statsRangeMonths = Math.max(1, Math.min(STATS_MAX_MONTHS, Number(val) || 12));
+  statsMonthFilter = 'all';
+  renderStats();
+  refreshOfficialPdfPreview();
+}
+
+function refreshOfficialPdfPreview() {
+  const previewBody = document.getElementById('officialPdfPreviewBody');
+  if (!previewBody) return;
+  const rangeSel = document.getElementById('pdfRangeSelect');
+  const rangeVal = rangeSel ? Number(rangeSel.value) : statsRangeMonths;
+  const dataSource = getActiveStatsDataSource();
+  const analytics = computeRangeAnalytics(dataSource, rangeVal, statsMonthFilter);
+  const html = buildOfficialReportHtml(analytics, {
+    isSample: statsSampleMode,
+    subjectName: document.getElementById('pdfSubjectName')?.value || '',
+    subjectInfo: document.getElementById('pdfSubjectInfo')?.value || '',
+    doctorNote: document.getElementById('pdfDoctorNote')?.value || '',
+    refCode: statsLastReportRef || generateOfficialReportRef()
+  });
+  previewBody.innerHTML = html;
+}
+
+function printOfficialPdfReport() {
+  const lock = computeStatsLockStatus(loadUserData());
+  if (!lock.isUnlocked && !statsSampleMode) {
+    showToast('รายงาน PDF จะปลดล็อกเมื่อบันทึกครบ 1 เดือน (30 วัน)');
+    return;
+  }
+  const printRoot = document.getElementById('officialPrintRoot');
+  if (!printRoot) return;
+  const rangeSel = document.getElementById('pdfRangeSelect');
+  const rangeVal = rangeSel ? Number(rangeSel.value) : statsRangeMonths;
+  const dataSource = getActiveStatsDataSource();
+  const analytics = computeRangeAnalytics(dataSource, rangeVal, statsMonthFilter);
+  printRoot.innerHTML = buildOfficialReportHtml(analytics, {
+    isSample: statsSampleMode,
+    subjectName: document.getElementById('pdfSubjectName')?.value || '',
+    subjectInfo: document.getElementById('pdfSubjectInfo')?.value || '',
+    doctorNote: document.getElementById('pdfDoctorNote')?.value || '',
+    refCode: statsLastReportRef || generateOfficialReportRef()
+  });
+
+  const prevTitle = document.title;
+  const fileSuffix = statsSampleMode ? '_SAMPLE' : '';
+  document.title = `รายงานสถิติอารมณ์_${getBangkokDateKey()}${fileSuffix}`;
+  const restoreTitle = () => {
+    document.title = prevTitle;
+    window.removeEventListener('afterprint', restoreTitle);
+  };
+  window.addEventListener('afterprint', restoreTitle);
+  setTimeout(restoreTitle, 2500);
+  window.print();
 }
 

@@ -28,6 +28,19 @@
     cloudImgUrl: '',
     mascotImgUrl: '',
     sections: { hero: true, mood: true, sound: true, dailyCard: true, quickTests: true },
+    systemControl: {
+      maintenanceMode: false,
+      maintenanceMessage: 'เว็บไซต์กำลังปิดปรับปรุงระบบชั่วคราว กรุณากลับมาใช้งานใหม่ภายหลัง',
+      bannerEnabled: false,
+      bannerLevel: 'info',
+      bannerText: '',
+      allowRegistration: true,
+      enableAi: true,
+      enableSupport: true,
+      enableGames: true,
+      enableStats: true,
+      statsLockDays: 30
+    },
     aiName: 'น้องใจอุ่น AI',
     aiPersona: 'คุณคือเพื่อนรับฟังที่อบอุ่น อ่อนโยน เข้าใจวัยเรียน ไม่ตัดสิน ใช้ภาษาสุภาพเป็นกันเอง และคอยให้กำลังใจพร้อมคำแนะนำที่ทำได้จริง',
     aiSafetyEmail: '',
@@ -102,6 +115,12 @@
       primaryColor: (!src.primaryColor || src.primaryColor === '#6FA88B' || src.primaryColor === '#448268') ? def.primaryColor : src.primaryColor,
       aiProxyUrl: src.aiProxyUrl || def.aiProxyUrl,
       sections: { ...def.sections, ...(src.sections && typeof src.sections === 'object' ? src.sections : {}) },
+      systemControl: (() => {
+        const sc = { ...def.systemControl, ...(src.systemControl && typeof src.systemControl === 'object' ? src.systemControl : {}) };
+        sc.statsLockDays = Math.max(1, Math.min(365, Math.round(Number(sc.statsLockDays) || 30)));
+        if (!['info', 'warn', 'good'].includes(sc.bannerLevel)) sc.bannerLevel = 'info';
+        return sc;
+      })(),
       customQuotes: Array.isArray(src.customQuotes) ? src.customQuotes : JSON.parse(JSON.stringify(def.customQuotes)),
       customArticles: Array.isArray(src.customArticles) ? src.customArticles : JSON.parse(JSON.stringify(def.customArticles)),
       customGames: Array.isArray(src.customGames) ? src.customGames : [],

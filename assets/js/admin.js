@@ -30,6 +30,11 @@ let adminSessionReady = false;
 let siteConfig = loadConfig();
 let adminMembersCache = [];
 let adminCasesCache = [];
+let adminAuditCache = [];
+let activeExcelSheet = 'members';
+let excelSortCol = null;
+let excelSortDir = 'asc';
+let excelLoadedOnce = false;
 let publishConfigTimer = null;
 let unsubscribeSiteConfig = null;
 let cloudStatusText = '';
@@ -318,6 +323,8 @@ async function logoutAdmin() {
   }
   adminMembersCache = [];
   adminCasesCache = [];
+  adminAuditCache = [];
+  excelLoadedOnce = false;
   adminSessionReady = false;
   if (firebaseAuth?.currentUser) {
     try { await firebaseAuth.signOut(); }
@@ -551,8 +558,9 @@ async function exportGuardianCasesExcel() {
 
 const ADMIN_TAB_META = {
   dashboard: ['แดชบอร์ด', 'สถานะระบบและภาพรวมสิ่งที่จัดการได้'],
+  control: ['ควบคุมระบบ', 'เปิด–ปิดฟีเจอร์ โหมดปิดปรับปรุง และประกาศด่วนไปยังหน้าเว็บหลักแบบเรียลไทม์'],
   appearance: ['หน้าตาและธีม', 'ปรับชื่อ สี รูปแบบการ์ด และภาพประกอบของเว็บไซต์'],
-  layout: ['จัดการหน้าแรก', 'ควบคุมประกาศและส่วนที่แสดงบนหน้าแรก'],
+  excel: ['ตารางข้อมูล & Excel', 'ดู ค้นหา เรียงลำดับ และส่งออกข้อมูลทั้งหมดเป็นไฟล์ Excel (.xlsx) แบบหลายชีต'],
   content: ['บทความและคำคม', 'จัดการบทความดูแลใจและข้อความกำลังใจที่แสดงบนเว็บไซต์'],
   games: ['เกมและการ์ด', 'จัดการกิจกรรม เกม และการ์ดเพิ่มเติม'],
   ai: ['ผู้ช่วย AI', 'ตั้งค่าบุคลิกและเชื่อมต่อ AI Backend ที่โรงเรียนอนุมัติ'],
@@ -581,6 +589,7 @@ function switchAdminTab(tab) {
   if (tab === 'security') updateAdminSecurityStatus();
   if (tab === 'members') loadAdminMembers();
   if (tab === 'care') loadAdminCases();
+  if (tab === 'excel') loadExcelWorkbookData(false);
 }
 
 function toggleAdminSidebar() {
@@ -763,12 +772,19 @@ function populateAdminForm() {
   setVal('admCloudImgUrl', siteConfig.cloudImgUrl || '');
   setVal('admMascotImgUrl', siteConfig.mascotImgUrl || '');
 
+  const sc = { ...DEFAULT_CONFIG.systemControl, ...(siteConfig.systemControl || {}) };
   setVal('admAnnouncement', siteConfig.announcement);
-  setChk('visHero', siteConfig.sections.hero);
-  setChk('visMood', siteConfig.sections.mood);
-  setChk('visSound', siteConfig.sections.sound);
-  setChk('visCard', siteConfig.sections.dailyCard);
-  setChk('visQuick', siteConfig.sections.quickTests);
+  setChk('ctrlMaintenanceMode', sc.maintenanceMode);
+  setVal('ctrlMaintenanceMsg', sc.maintenanceMessage || '');
+  setChk('ctrlBannerEnabled', sc.bannerEnabled);
+  setVal('ctrlBannerLevel', sc.bannerLevel || 'info');
+  setVal('ctrlBannerText', sc.bannerText || '');
+  setChk('ctrlAllowReg', sc.allowRegistration !== false);
+  setChk('ctrlEnableAi', sc.enableAi !== false);
+  setChk('ctrlEnableSupport', sc.enableSupport !== false);
+  setChk('ctrlEnableGames', sc.enableGames !== false);
+  setChk('ctrlEnableStats', sc.enableStats !== false);
+  setVal('ctrlStatsLockDays', sc.statsLockDays || 30);
 
   setVal('admAiName', siteConfig.aiName);
   setVal('admAiPersona', siteConfig.aiPersona);
@@ -803,17 +819,300 @@ function saveAdminAppearance() {
   showToast('บันทึกและกำลังซิงก์การตกแต่งไปยังหน้าเว็บหลัก');
 }
 
-function saveAdminLayout() {
-  siteConfig.announcement = document.getElementById('admAnnouncement').value.trim();
-  siteConfig.sections = {
-    hero: document.getElementById('visHero').checked,
-    mood: document.getElementById('visMood').checked,
-    sound: document.getElementById('visSound').checked,
-    dailyCard: document.getElementById('visCard').checked,
-    quickTests: document.getElementById('visQuick').checked
+function saveAdminSystemControl() {
+  const lockDaysRaw = Number(document.getElementById('ctrlStatsLockDays')?.value || 30);
+  const statsLockDays = Math.max(1, Math.min(365, Math.round(lockDaysRaw || 30)));
+  const bannerLevel = document.getElementById('ctrlBannerLevel')?.value || 'info';
+  siteConfig.announcement = (document.getElementById('admAnnouncement')?.value || '').trim();
+  siteConfig.systemControl = {
+    maintenanceMode: Boolean(document.getElementById('ctrlMaintenanceMode')?.checked),
+    maintenanceMessage: (document.getElementById('ctrlMaintenanceMsg')?.value || '').trim() || DEFAULT_CONFIG.systemControl.maintenanceMessage,
+    bannerEnabled: Boolean(document.getElementById('ctrlBannerEnabled')?.checked),
+    bannerLevel: ['info', 'warn', 'good'].includes(bannerLevel) ? bannerLevel : 'info',
+    bannerText: (document.getElementById('ctrlBannerText')?.value || '').trim(),
+    allowRegistration: Boolean(document.getElementById('ctrlAllowReg')?.checked),
+    enableAi: Boolean(document.getElementById('ctrlEnableAi')?.checked),
+    enableSupport: Boolean(document.getElementById('ctrlEnableSupport')?.checked),
+    enableGames: Boolean(document.getElementById('ctrlEnableGames')?.checked),
+    enableStats: Boolean(document.getElementById('ctrlEnableStats')?.checked),
+    statsLockDays
   };
   saveConfig();
-  showToast('อัปเดตและกำลังซิงก์โครงสร้างหน้าแรก');
+  if (activeExcelSheet === 'summary') renderExcelSheet();
+  showToast('บันทึกการควบคุมระบบและกำลังซิงก์ไปยังหน้าเว็บหลักแล้ว');
+}
+
+const AUDIT_ACTION_LABELS = {
+  view_admin_dashboard: 'เปิดแดชบอร์ด / ตารางข้อมูล',
+  view_member_directory: 'ดูรายชื่อสมาชิก',
+  view_support_case_queue: 'เปิดดูรายการคำขอช่วยเหลือ',
+  view_support_case_detail: 'เปิดรายละเอียดคำขอ',
+  update_support_case_status: 'อัปเดตสถานะคำขอ',
+  export_consent_based_support_cases: 'ส่งออก Excel เคสทีมดูแล / รวม',
+  export_guardian_consented_cases: 'ส่งออก Excel เคสปรึกษาผู้ปกครอง'
+};
+
+async function loadExcelWorkbookData(force = false) {
+  const container = document.getElementById('excelGridContainer');
+  const statusEl = document.getElementById('excelStatusBar');
+  if (excelLoadedOnce && !force) {
+    renderExcelSheet();
+    return;
+  }
+  if (container) container.innerHTML = '<p class="section-desc" style="padding:28px;text-align:center;">กำลังโหลดข้อมูลตารางแบบ Excel จาก Firebase…</p>';
+  if (statusEl) statusEl.textContent = 'กำลังโหลดข้อมูล…';
+  try {
+    await requireAdminClaim();
+    await writeAdminAudit('view_admin_dashboard');
+    const [usersSnap, casesSnap, auditSnap] = await Promise.all([
+      firestore.collection('users').orderBy('createdAt', 'desc').limit(500).get().catch(() => null),
+      firestore.collection('supportCases').where('shareWithCareTeam', '==', true).orderBy('createdAt', 'desc').limit(1000).get().catch(() => null),
+      firestore.collection('adminAuditLogs').orderBy('createdAt', 'desc').limit(300).get().catch(() => null)
+    ]);
+    if (usersSnap) adminMembersCache = usersSnap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
+    if (casesSnap) adminCasesCache = casesSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    if (auditSnap) adminAuditCache = auditSnap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    excelLoadedOnce = true;
+
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+    setTxt('admStatMembers', adminMembersCache.length);
+    setTxt('admStatCases', adminCasesCache.length);
+    renderExcelSheet();
+  } catch (error) {
+    console.error('Load Excel workbook:', error);
+    if (container) container.innerHTML = `<p class="section-desc" style="padding:24px;text-align:center;color:#B94455;">${escapeHtml(error?.message || 'ไม่สามารถโหลดข้อมูลได้')}</p>`;
+    if (statusEl) statusEl.textContent = 'โหลดข้อมูลไม่สำเร็จ';
+  }
+}
+
+function buildExcelSheetModel(sheetName) {
+  if (sheetName === 'members') {
+    return {
+      sheetTitle: 'รายชื่อสมาชิก',
+      fileSlug: 'Members',
+      columns: [
+        { key: 'name', label: 'ชื่อที่ใช้ในเว็บ', width: 22 },
+        { key: 'username', label: 'ชื่อผู้ใช้', width: 18 },
+        { key: 'uid', label: 'UID', width: 28 },
+        { key: 'createdAtText', label: 'วันที่สมัคร', width: 20 },
+        { key: 'privacyAck', label: 'รับทราบนโยบายส่วนตัว', width: 18 },
+        { key: 'guardianAck', label: 'ยืนยันผู้ปกครอง', width: 16 }
+      ],
+      rows: adminMembersCache.map(m => ({
+        name: m.name || 'ไม่ระบุชื่อ',
+        username: m.username || '',
+        uid: m.uid || '',
+        createdAtText: formatCareDate(m.createdAt),
+        privacyAck: m.dataStorageAcknowledged ? 'ใช่' : 'ไม่ใช่',
+        guardianAck: m.guardianConsentAcknowledged ? 'ใช่' : 'ไม่ใช่'
+      }))
+    };
+  }
+  if (sheetName === 'cases') {
+    return {
+      sheetTitle: 'คำขอช่วยเหลือ',
+      fileSlug: 'Care-Cases',
+      columns: [
+        { key: 'caseNumber', label: 'เลขที่เคส', width: 18 },
+        { key: 'ownerName', label: 'ชื่อผู้ส่ง', width: 18 },
+        { key: 'ownerUsername', label: 'ชื่อผู้ใช้', width: 16 },
+        { key: 'category', label: 'หมวดหมู่', width: 18 },
+        { key: 'summary', label: 'สรุปปัญหา', width: 32 },
+        { key: 'statusText', label: 'สถานะ', width: 15 },
+        { key: 'discussGuardian', label: 'คุยผู้ปกครอง', width: 14 },
+        { key: 'shareGuardian', label: 'แชร์ผู้ปกครอง', width: 14 },
+        { key: 'createdAtText', label: 'วันที่ส่ง', width: 20 }
+      ],
+      rows: adminCasesCache.map(c => ({
+        _id: c.id,
+        _status: c.status || 'new',
+        caseNumber: c.caseNumber || c.id,
+        ownerName: c.ownerName || 'สมาชิก',
+        ownerUsername: c.ownerUsername || '',
+        category: c.category || '',
+        summary: c.summary || '',
+        statusText: statusLabel(c.status),
+        discussGuardian: c.consentDiscussGuardian ? 'ยินยอม' : 'ไม่ได้เลือก',
+        shareGuardian: c.consentShareWithGuardian ? 'ยินยอม' : 'ไม่อนุญาต',
+        createdAtText: formatCareDate(c.createdAt)
+      }))
+    };
+  }
+  if (sheetName === 'audit') {
+    return {
+      sheetTitle: 'ประวัติแอดมิน',
+      fileSlug: 'Audit-Logs',
+      columns: [
+        { key: 'createdAtText', label: 'วันเวลา', width: 22 },
+        { key: 'actorEmail', label: 'ผู้ดำเนินการ', width: 26 },
+        { key: 'actionLabel', label: 'กิจกรรม', width: 28 },
+        { key: 'targetId', label: 'รหัสเป้าหมาย', width: 26 }
+      ],
+      rows: adminAuditCache.map(a => ({
+        createdAtText: formatCareDate(a.createdAt),
+        actorEmail: a.actorEmail || a.actorUid || '-',
+        actionLabel: AUDIT_ACTION_LABELS[a.action] || a.action || '-',
+        targetId: a.targetId || '-'
+      }))
+    };
+  }
+  const sc = { ...DEFAULT_CONFIG.systemControl, ...(siteConfig.systemControl || {}) };
+  const cnt = st => adminCasesCache.filter(c => (c.status || 'new') === st).length;
+  return {
+    sheetTitle: 'สรุปภาพรวม',
+    fileSlug: 'Summary',
+    columns: [
+      { key: 'metric', label: 'รายการ / ตัวชี้วัด', width: 32 },
+      { key: 'value', label: 'ค่าปัจจุบัน', width: 20 },
+      { key: 'note', label: 'รายละเอียด', width: 40 }
+    ],
+    rows: [
+      { metric: 'สมาชิกทั้งหมด', value: `${adminMembersCache.length} บัญชี`, note: 'แสดงเฉพาะข้อมูลโปรไฟล์พื้นฐาน' },
+      { metric: 'คำขอช่วยเหลือทั้งหมด (ที่ยินยอมแชร์)', value: `${adminCasesCache.length} เคส`, note: `รับเรื่อง ${cnt('new')} · ตรวจสอบ ${cnt('reviewing')} · ประสานต่อ ${cnt('referred')} · ปิดเคส ${cnt('closed')}` },
+      { metric: 'ประวัติการทำงานแอดมิน (Audit)', value: `${adminAuditCache.length} รายการ`, note: 'ดึงล่าสุดสูงสุด 300 รายการ' },
+      { metric: 'บทความในคลัง', value: `${(siteConfig.customArticles || []).length} เรื่อง`, note: 'เผยแพร่บนหน้าเว็บหลัก' },
+      { metric: 'ข้อความกำลังใจ', value: `${(siteConfig.customQuotes || []).length} ข้อความ`, note: 'ใช้ในการ์ดกำลังใจ' },
+      { metric: 'เกมที่แอดมินเพิ่มเอง', value: `${(siteConfig.customGames || []).length} เกม`, note: 'แสดงในหน้าพักใจและเกม' },
+      { metric: 'การ์ดจับคู่ที่เพิ่มเอง', value: `${(siteConfig.customMemoryCards || []).length} การ์ด`, note: 'ใช้ในเกมจับคู่' },
+      { metric: 'โหมดปิดปรับปรุงเว็บไซต์', value: sc.maintenanceMode ? 'เปิดอยู่ (ปิดเว็บชั่วคราว)' : 'ปิด (เปิดใช้งานปกติ)', note: sc.maintenanceMessage || '-' },
+      { metric: 'แถบประกาศด่วน', value: sc.bannerEnabled ? 'แสดงอยู่' : 'ซ่อนอยู่', note: sc.bannerText || '-' },
+      { metric: 'เปิดรับสมัครสมาชิกใหม่', value: sc.allowRegistration !== false ? 'เปิด' : 'ปิดชั่วคราว', note: 'ควบคุมจากเมนูควบคุมระบบ' },
+      { metric: 'เปิดใช้งานเพื่อน AI', value: sc.enableAi !== false ? 'เปิด' : 'ปิดชั่วคราว', note: siteConfig.aiProxyUrl || 'ยังไม่ได้เชื่อม URL' },
+      { metric: 'จำนวนวันปลดล็อกสถิติ 1–12 เดือน', value: `${sc.statsLockDays || 30} วัน`, note: 'ค่ามาตรฐาน 30 วัน (1 เดือน)' }
+    ]
+  };
+}
+
+function getFilteredExcelRows(model) {
+  const q = String(document.getElementById('excelSearchInput')?.value || '').trim().toLowerCase();
+  const statusFilter = document.getElementById('excelCaseStatusFilter')?.value || 'all';
+  let rows = model.rows.slice();
+  if (activeExcelSheet === 'cases' && statusFilter !== 'all') {
+    rows = rows.filter(r => r._status === statusFilter);
+  }
+  if (q) {
+    rows = rows.filter(r => model.columns.some(col => String(r[col.key] || '').toLowerCase().includes(q)));
+  }
+  if (excelSortCol) {
+    const dir = excelSortDir === 'desc' ? -1 : 1;
+    rows.sort((a, b) => String(a[excelSortCol] || '').localeCompare(String(b[excelSortCol] || ''), 'th') * dir);
+  }
+  return rows;
+}
+
+function switchExcelSheet(sheetName) {
+  activeExcelSheet = ['members', 'cases', 'audit', 'summary'].includes(sheetName) ? sheetName : 'members';
+  excelSortCol = null;
+  excelSortDir = 'asc';
+  document.querySelectorAll('.excel-sheet-tab[data-excel-sheet]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.excelSheet === activeExcelSheet);
+  });
+  const filterEl = document.getElementById('excelCaseStatusFilter');
+  if (filterEl) filterEl.style.display = activeExcelSheet === 'cases' ? 'block' : 'none';
+  renderExcelSheet();
+}
+
+function sortExcelBy(colKey) {
+  if (excelSortCol === colKey) {
+    excelSortDir = excelSortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    excelSortCol = colKey;
+    excelSortDir = 'asc';
+  }
+  renderExcelSheet();
+}
+
+function renderExcelSheet() {
+  const container = document.getElementById('excelGridContainer');
+  const statusEl = document.getElementById('excelStatusBar');
+  if (!container) return;
+  const model = buildExcelSheetModel(activeExcelSheet);
+  const rows = getFilteredExcelRows(model);
+  const colCount = model.columns.length + (activeExcelSheet === 'cases' ? 1 : 0);
+
+  if (!rows.length) {
+    container.innerHTML = `<table class="excel-table"><thead><tr><th class="excel-row-num">#</th>${model.columns.map(c => `<th>${escapeHtml(c.label)}</th>`).join('')}${activeExcelSheet === 'cases' ? '<th>จัดการ</th>' : ''}</tr></thead><tbody><tr><td colspan="${colCount + 1}" style="text-align:center;padding:28px;color:var(--text-muted);">ไม่พบข้อมูลที่ตรงกับเงื่อนไข</td></tr></tbody></table>`;
+    if (statusEl) statusEl.textContent = `ชีต: ${model.sheetTitle} · 0 แถว`;
+    return;
+  }
+
+  const headHtml = model.columns.map(col => {
+    const arrow = excelSortCol === col.key ? (excelSortDir === 'asc' ? ' ▲' : ' ▼') : '';
+    return `<th onclick="sortExcelBy('${escapeHtml(col.key)}')" title="คลิกเพื่อเรียงลำดับ">${escapeHtml(col.label)}${arrow}</th>`;
+  }).join('') + (activeExcelSheet === 'cases' ? '<th style="width:92px;text-align:center;">เปิดดู</th>' : '');
+
+  const bodyHtml = rows.map((row, idx) => `
+    <tr>
+      <td class="excel-row-num">${idx + 1}</td>
+      ${model.columns.map(col => `<td>${escapeHtml(row[col.key] ?? '-')}</td>`).join('')}
+      ${activeExcelSheet === 'cases' ? `<td style="text-align:center;"><button type="button" class="admin-mini-btn" onclick="openAdminCase('${escapeHtml(row._id)}')">เปิดเคส</button></td>` : ''}
+    </tr>`).join('');
+
+  container.innerHTML = `<table class="excel-table"><thead><tr><th class="excel-row-num">#</th>${headHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`;
+  if (statusEl) statusEl.textContent = `ชีต: ${model.sheetTitle} · แสดง ${rows.length} / ${model.rows.length} แถว`;
+}
+
+function sheetModelToWorksheet(model, filteredRows) {
+  const rows = filteredRows || model.rows;
+  const plainRows = rows.map((row, idx) => {
+    const obj = { 'ลำดับ': idx + 1 };
+    model.columns.forEach(col => { obj[col.label] = row[col.key] ?? ''; });
+    return obj;
+  });
+  const ws = XLSX.utils.json_to_sheet(plainRows.length ? plainRows : [{ 'หมายเหตุ': 'ไม่มีข้อมูล' }]);
+  ws['!cols'] = [{ wch: 7 }, ...model.columns.map(col => ({ wch: col.width || 18 }))];
+  return ws;
+}
+
+async function exportCurrentExcelSheet() {
+  if (!window.XLSX) return showToast('โหลดเครื่องมือ Excel ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ');
+  if (!excelLoadedOnce) await loadExcelWorkbookData(true);
+  const model = buildExcelSheetModel(activeExcelSheet);
+  const rows = getFilteredExcelRows(model);
+  if (activeExcelSheet === 'cases') {
+    try { await writeAdminAudit('export_consent_based_support_cases'); } catch (_) {}
+  } else if (activeExcelSheet === 'members') {
+    try { await writeAdminAudit('view_member_directory'); } catch (_) {}
+  }
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheetModelToWorksheet(model, rows), model.sheetTitle.slice(0, 31));
+  XLSX.writeFile(wb, `Jai-Oon_${model.fileSlug}_${getBangkokDateKey()}.xlsx`);
+  showToast(`ดาวน์โหลดไฟล์ Excel ชีต "${model.sheetTitle}" แล้ว`);
+}
+
+async function exportMembersExcel() {
+  if (!window.XLSX) return showToast('โหลดเครื่องมือ Excel ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ');
+  try {
+    await writeAdminAudit('view_member_directory');
+    if (!adminMembersCache.length) {
+      const snap = await firestore.collection('users').orderBy('createdAt', 'desc').limit(500).get();
+      adminMembersCache = snap.docs.map(doc => ({ uid: doc.id, ...doc.data() }));
+    }
+    const model = buildExcelSheetModel('members');
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheetModelToWorksheet(model, model.rows), model.sheetTitle);
+    XLSX.writeFile(wb, `Jai-Oon_Members_${getBangkokDateKey()}.xlsx`);
+    showToast(`ส่งออกรายชื่อสมาชิก ${model.rows.length} บัญชีเป็น Excel แล้ว`);
+  } catch (error) {
+    showToast(error?.message || 'ส่งออกรายชื่อสมาชิกไม่สำเร็จ');
+  }
+}
+
+async function exportFullAdminWorkbook() {
+  if (!window.XLSX) return showToast('โหลดเครื่องมือ Excel ไม่สำเร็จ กรุณารีเฟรชหน้าเว็บ');
+  try {
+    await loadExcelWorkbookData(true);
+    try { await writeAdminAudit('export_consent_based_support_cases'); } catch (_) {}
+    const wb = XLSX.utils.book_new();
+    ['summary', 'members', 'cases', 'audit'].forEach(sheetKey => {
+      const model = buildExcelSheetModel(sheetKey);
+      XLSX.utils.book_append_sheet(wb, sheetModelToWorksheet(model, model.rows), model.sheetTitle.slice(0, 31));
+    });
+    XLSX.writeFile(wb, `Jai-Oon_Admin-Report_${getBangkokDateKey()}.xlsx`);
+    showToast('ดาวน์โหลดรายงาน Excel รวมครบทั้ง 4 ชีตแล้ว');
+  } catch (error) {
+    showToast(error?.message || 'ส่งออกไฟล์ Excel รวมไม่สำเร็จ');
+  }
 }
 
 function addAdminArticle() {

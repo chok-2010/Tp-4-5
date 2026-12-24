@@ -1120,7 +1120,20 @@ function openGamesHub() {
   switchView('games');
 }
 
+function isViewEnabledByControl(viewName) {
+  const sc = getSystemControl();
+  if (viewName === 'ai' && sc.enableAi === false) return false;
+  if (viewName === 'games' && sc.enableGames === false) return false;
+  if (viewName === 'stats' && sc.enableStats === false) return false;
+  if (viewName === 'support' && sc.enableSupport === false) return false;
+  return true;
+}
+
 function switchView(viewName, fromHistory = false) {
+  if (!isViewEnabledByControl(viewName)) {
+    showToast('ฟีเจอร์นี้ถูกปิดใช้งานชั่วคราวโดยผู้ดูแลระบบ');
+    return;
+  }
   const targetView = document.getElementById(`view-${viewName}`);
   if (!targetView) return;
   if (!fromHistory && currentViewName !== viewName) viewHistory.push(currentViewName);
@@ -4814,6 +4827,7 @@ async function handleRegister() {
     return showToast('กรุณากรอกชื่อผู้ใช้ 3–24 ตัว และรหัสผ่านอย่างน้อย 8 ตัวอักษร');
   }
   if (!PRIVACY_NOTICE_PUBLISHED) return showToast('ผู้ดูแลยังไม่ได้เผยแพร่ประกาศความเป็นส่วนตัวฉบับสมบูรณ์ จึงยังเปิดรับสมัครไม่ได้');
+  if (getSystemControl().allowRegistration === false) return showToast('ผู้ดูแลระบบปิดรับสมัครสมาชิกชั่วคราว');
   if (!dataConsent) return showToast('กรุณาอ่านและยืนยันประกาศความเป็นส่วนตัวก่อนสมัคร');
   if (!guardianConsent) return showToast('กรุณายืนยันว่าได้ดำเนินการเรื่องความยินยอมของผู้ปกครองเมื่อจำเป็นแล้ว');
   if (!CLOUD_CONFIGURED || !firebaseAuth || !firestore) {
@@ -4926,6 +4940,7 @@ function statusLabel(status) {
 
 async function submitSupportCase() {
   if (!PRIVACY_NOTICE_PUBLISHED) return showToast('ผู้ดูแลยังไม่ได้เผยแพร่ประกาศความเป็นส่วนตัวฉบับสมบูรณ์');
+  if (getSystemControl().enableSupport === false) return showToast('ระบบส่งคำขอช่วยเหลือปิดปรับปรุงชั่วคราว');
   if (!currentUser?.uid || !firebaseAuth?.currentUser || !firestore || !CLOUD_CONFIGURED) {
     document.getElementById('supportLoginNotice')?.style && (document.getElementById('supportLoginNotice').style.display = 'block');
     return showToast('กรุณาเข้าสู่ระบบด้วยบัญชีที่เชื่อม Firebase ก่อน');
@@ -4996,6 +5011,28 @@ async function renderMySupportCases() {
   }
 }
 
+function getSystemControl() {
+  const def = (DEFAULT_CONFIG && DEFAULT_CONFIG.systemControl) || {
+    maintenanceMode: false,
+    maintenanceMessage: 'เว็บไซต์กำลังปิดปรับปรุงระบบชั่วคราว กรุณากลับมาใช้งานใหม่ภายหลัง',
+    bannerEnabled: false,
+    bannerLevel: 'info',
+    bannerText: '',
+    allowRegistration: true,
+    enableAi: true,
+    enableSupport: true,
+    enableGames: true,
+    enableStats: true,
+    statsLockDays: 30
+  };
+  return { ...def, ...(siteConfig && siteConfig.systemControl ? siteConfig.systemControl : {}) };
+}
+
+function getStatsLockDays() {
+  const raw = Number(getSystemControl().statsLockDays);
+  return Math.max(1, Math.min(365, Math.round(raw || 30)));
+}
+
 function applySiteConfig() {
   const root = document.documentElement;
   root.style.setProperty('--primary', siteConfig.primaryColor);
@@ -5030,6 +5067,36 @@ function applySiteConfig() {
     const el = document.querySelector(`[data-section-id="${secId}"]`);
     if (el) el.style.display = visible ? '' : 'none';
   });
+
+  // Live System Controls from admin.html
+  const sc = getSystemControl();
+  const maintOverlay = document.getElementById('siteMaintenanceOverlay');
+  const maintMsg = document.getElementById('siteMaintenanceMessage');
+  if (maintOverlay) maintOverlay.style.display = sc.maintenanceMode === true ? 'flex' : 'none';
+  if (maintMsg) maintMsg.textContent = sc.maintenanceMessage || 'เว็บไซต์กำลังปิดปรับปรุงระบบชั่วคราว กรุณากลับมาใช้งานใหม่ภายหลัง';
+
+  const banner = document.getElementById('siteAlertBanner');
+  if (banner) {
+    const text = String(sc.bannerText || '').trim();
+    if (sc.bannerEnabled && text) {
+      banner.style.display = 'block';
+      banner.className = `site-alert-banner level-${['info', 'warn', 'good'].includes(sc.bannerLevel) ? sc.bannerLevel : 'info'}`;
+      banner.textContent = text;
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+
+  const moduleMap = { ai: sc.enableAi !== false, games: sc.enableGames !== false, stats: sc.enableStats !== false, support: sc.enableSupport !== false };
+  Object.entries(moduleMap).forEach(([viewName, enabled]) => {
+    document.querySelectorAll(`[data-view="${viewName}"]`).forEach(btn => {
+      btn.style.display = enabled ? '' : 'none';
+    });
+    if (!enabled && typeof currentViewName !== 'undefined' && currentViewName === viewName) {
+      switchView('home', true);
+    }
+  });
+  if (typeof renderStats === 'function') renderStats();
 
   renderSkyBackdrop();
   renderMascot(false);
@@ -6040,14 +6107,15 @@ function computeStatsLockStatus(rawData) {
   const totalEntries = moods.length + tests.length;
   const todayTs = getBangkokMidnightTs(getBangkokDateKey());
 
+  const lockDays = typeof getStatsLockDays === 'function' ? getStatsLockDays() : STATS_LOCK_DAYS;
   if (totalEntries === 0 || allTs.length === 0) {
     return {
       isUnlocked: false,
       spanDays: 0,
-      daysRemaining: STATS_LOCK_DAYS,
+      daysRemaining: lockDays,
       firstDateKey: null,
       firstDateStr: 'ยังไม่เริ่มบันทึก',
-      unlockDateStr: 'ครบ 30 วันนับจากวันที่บันทึกครั้งแรก',
+      unlockDateStr: `ครบ ${lockDays} วันนับจากวันที่บันทึกครั้งแรก`,
       monthsSpan: 0,
       moodCount: 0,
       testCount: 0,
@@ -6057,9 +6125,9 @@ function computeStatsLockStatus(rawData) {
 
   const firstTs = Math.min(...allTs);
   const spanDays = Math.max(0, Math.floor((todayTs - firstTs) / 86400000));
-  const isUnlocked = spanDays >= STATS_LOCK_DAYS;
-  const daysRemaining = Math.max(0, STATS_LOCK_DAYS - spanDays);
-  const unlockTs = firstTs + STATS_LOCK_DAYS * 86400000;
+  const isUnlocked = spanDays >= lockDays;
+  const daysRemaining = Math.max(0, lockDays - spanDays);
+  const unlockTs = firstTs + lockDays * 86400000;
 
   return {
     isUnlocked,
@@ -6619,17 +6687,18 @@ function renderStats() {
   if (unlockedPanel) unlockedPanel.style.display = canViewFull ? 'block' : 'none';
   if (sampleBanner) sampleBanner.style.display = statsSampleMode ? 'flex' : 'none';
 
-  const pctFill = Math.min(100, Math.round((lock.spanDays / STATS_LOCK_DAYS) * 100));
+  const lockDays = typeof getStatsLockDays === 'function' ? getStatsLockDays() : STATS_LOCK_DAYS;
+  const pctFill = Math.min(100, Math.round((lock.spanDays / lockDays) * 100));
   const progText = document.getElementById('statsLockProgressText');
   const daysLeft = document.getElementById('statsLockDaysLeft');
   const progBar = document.getElementById('statsLockProgressBar');
   const progTrack = document.getElementById('statsLockProgressTrack');
   const unlockDateEl = document.getElementById('statsLockUnlockDate');
   const entryCountEl = document.getElementById('statsLockEntryCount');
-  if (progText) progText.textContent = `สะสมระยะเวลา ${Math.min(lock.spanDays, STATS_LOCK_DAYS)} / ${STATS_LOCK_DAYS} วัน (${pctFill}%)`;
-  if (daysLeft) daysLeft.textContent = lock.isUnlocked ? 'ครบ 1 เดือนแล้ว' : `เหลืออีก ${lock.daysRemaining} วัน`;
+  if (progText) progText.textContent = `สะสมระยะเวลา ${Math.min(lock.spanDays, lockDays)} / ${lockDays} วัน (${pctFill}%)`;
+  if (daysLeft) daysLeft.textContent = lock.isUnlocked ? `ครบ ${lockDays} วันแล้ว` : `เหลืออีก ${lock.daysRemaining} วัน`;
   if (progBar) progBar.style.width = `${pctFill}%`;
-  if (progTrack) progTrack.setAttribute('aria-valuenow', String(Math.min(lock.spanDays, STATS_LOCK_DAYS)));
+  if (progTrack) { progTrack.setAttribute('aria-valuemax', String(lockDays)); progTrack.setAttribute('aria-valuenow', String(Math.min(lock.spanDays, lockDays))); }
   if (unlockDateEl) unlockDateEl.textContent = `วันที่ปลดล็อก: ${lock.unlockDateStr}`;
   if (entryCountEl) entryCountEl.textContent = `บันทึกอารมณ์แล้ว ${lock.moodCount} ครั้ง · แบบประเมิน 35 ข้อ ${lock.testCount} ครั้ง`;
 

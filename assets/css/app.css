@@ -6871,3 +6871,387 @@ textarea.input-field:focus {
     display: none;
   }
 }
+
+/* =========================================================
+   ADMIN SYSTEM CONTROL & EXCEL SPREADSHEET WORKBENCH
+   ========================================================= */
+.admin-toggle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.admin-toggle-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.admin-toggle-row input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--primary);
+}
+
+.admin-toggle-row span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.admin-toggle-row strong {
+  font-size: 0.86rem;
+  color: var(--text);
+}
+
+.admin-toggle-row small {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.excel-workbench {
+  background: var(--surface-solid);
+  border: 1px solid #94A3B8;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+}
+
+.excel-top-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  background: linear-gradient(90deg, #1D6F42, #217E4C);
+  color: #FFFFFF;
+}
+
+.excel-brand-tag {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.excel-icon-box {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #FFFFFF;
+}
+
+.excel-brand-tag strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #FFFFFF;
+}
+
+.excel-brand-tag small {
+  display: block;
+  font-size: 0.73rem;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.excel-top-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.excel-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.excel-search {
+  flex: 1 1 240px;
+  min-width: 190px;
+  padding: 7px 12px;
+  font-size: 0.83rem;
+}
+
+.excel-filter {
+  width: auto;
+  min-width: 150px;
+  padding: 7px 10px;
+  font-size: 0.82rem;
+}
+
+.excel-privacy-pill {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-solid);
+  border: 1px solid var(--border);
+}
+
+.excel-grid-wrap {
+  overflow: auto;
+  max-height: 58vh;
+  background: #FFFFFF;
+}
+
+.excel-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 720px;
+  font-size: 0.8rem;
+  color: #111827;
+  font-family: 'Sarabun', 'Kodchasan', sans-serif;
+}
+
+.excel-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #F1F5F9;
+  color: #0F172A;
+  font-weight: 700;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid #CBD5E1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.excel-table thead th:hover {
+  background: #E2E8F0;
+}
+
+.excel-table tbody td {
+  padding: 7px 10px;
+  border: 1px solid #CBD5E1;
+  vertical-align: top;
+  background: #FFFFFF;
+}
+
+.excel-table tbody tr:nth-child(even) td {
+  background: #F8FAFC;
+}
+
+.excel-table tbody tr:hover td {
+  background: #ECFDF5;
+}
+
+.excel-table th.excel-row-num,
+.excel-table td.excel-row-num {
+  width: 42px;
+  min-width: 42px;
+  text-align: center;
+  background: #F1F5F9 !important;
+  color: #475569;
+  font-weight: 700;
+  font-size: 0.75rem;
+  cursor: default;
+}
+
+.excel-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: #E5E7EB;
+  border-top: 1px solid #CBD5E1;
+  padding: 0 12px 0 0;
+}
+
+.excel-sheet-tabs {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+}
+
+.excel-sheet-tab {
+  padding: 8px 16px;
+  border: none;
+  border-right: 1px solid #CBD5E1;
+  background: transparent;
+  color: #334155;
+  font-family: inherit;
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.excel-sheet-tab:hover {
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.excel-sheet-tab.active {
+  background: #FFFFFF;
+  color: #1D6F42;
+  font-weight: 800;
+  box-shadow: inset 0 -3px 0 #1D6F42;
+}
+
+.excel-status-bar {
+  font-size: 0.74rem;
+  color: #334155;
+  padding: 6px 4px;
+  white-space: nowrap;
+}
+
+[data-theme="dark"] .excel-workbench {
+  border-color: rgba(226, 212, 240, 0.25);
+}
+
+[data-theme="dark"] .excel-grid-wrap,
+[data-theme="dark"] .excel-table tbody td {
+  background: #141824;
+  color: #E2E8F0;
+}
+
+[data-theme="dark"] .excel-table tbody tr:nth-child(even) td {
+  background: #1A2030;
+}
+
+[data-theme="dark"] .excel-table tbody tr:hover td {
+  background: #1C352A;
+}
+
+[data-theme="dark"] .excel-table thead th,
+[data-theme="dark"] .excel-table th.excel-row-num,
+[data-theme="dark"] .excel-table td.excel-row-num {
+  background: #232A3B !important;
+  color: #E2E8F0;
+  border-color: rgba(226, 212, 240, 0.16);
+}
+
+[data-theme="dark"] .excel-table tbody td {
+  border-color: rgba(226, 212, 240, 0.14);
+}
+
+[data-theme="dark"] .excel-bottom-bar {
+  background: #1F2535;
+  border-top-color: rgba(226, 212, 240, 0.16);
+}
+
+[data-theme="dark"] .excel-sheet-tab {
+  color: #CBD5E1;
+  border-right-color: rgba(226, 212, 240, 0.14);
+}
+
+[data-theme="dark"] .excel-sheet-tab.active {
+  background: #141824;
+  color: #6EE7B7;
+  box-shadow: inset 0 -3px 0 #34D399;
+}
+
+[data-theme="dark"] .excel-status-bar {
+  color: #CBD5E1;
+}
+
+/* Public Site Live Broadcast Banner & Maintenance Overlay */
+.site-alert-banner {
+  max-width: 1120px;
+  margin: 10px auto 0;
+  padding: 10px 16px;
+  border-radius: 14px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid transparent;
+}
+
+.site-alert-banner.level-info {
+  background: #EBF4FF;
+  color: #1E40AF;
+  border-color: #BFDBFE;
+}
+
+.site-alert-banner.level-warn {
+  background: #FEF3C7;
+  color: #92400E;
+  border-color: #FCD34D;
+}
+
+.site-alert-banner.level-good {
+  background: #DCFCE7;
+  color: #166534;
+  border-color: #86EFAC;
+}
+
+.site-maintenance-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(25, 22, 32, 0.68);
+  backdrop-filter: blur(8px);
+}
+
+.site-maintenance-card {
+  width: min(100%, 460px);
+  padding: 32px 26px;
+  border-radius: 26px;
+  background: var(--surface-solid);
+  color: var(--text);
+  text-align: center;
+  border: 1px solid var(--border);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.28);
+}
+
+.site-maintenance-icon {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 14px;
+  border-radius: 20px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+}
+
+.site-maintenance-card h2 {
+  font-size: 1.32rem;
+  margin-bottom: 8px;
+}
+
+.site-maintenance-card p {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 16px;
+}
+
+.site-maintenance-hotline {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 760px) {
+  .admin-toggle-grid {
+    grid-template-columns: 1fr;
+  }
+}

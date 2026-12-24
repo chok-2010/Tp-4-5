@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;500;600;700&family=Mali:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#f6f2eb">
-  <link rel="stylesheet" href="./assets/css/app.css?v=29">
+  <link rel="stylesheet" href="./assets/css/app.css?v=30">
 </head>
 <body class="admin-standalone-body">
   <!-- Full-Page Secure Admin Auth Gate -->
@@ -68,12 +68,13 @@
           <button type="button" class="admin-side-link active" data-admin-tab="dashboard" onclick="switchAdminTab('dashboard', this)"><span class="admin-side-icon">▦</span>แดชบอร์ด</button>
         </div>
         <div class="admin-side-group">
-          <div class="admin-side-label">เว็บไซต์</div>
+          <div class="admin-side-label">เว็บไซต์และระบบ</div>
+          <button type="button" class="admin-side-link" data-admin-tab="control" onclick="switchAdminTab('control', this)"><span class="admin-side-icon">⚙</span>ควบคุมระบบ</button>
           <button type="button" class="admin-side-link" data-admin-tab="appearance" onclick="switchAdminTab('appearance', this)"><span class="admin-side-icon">◈</span>หน้าตาและธีม</button>
-          <button type="button" class="admin-side-link" data-admin-tab="layout" onclick="switchAdminTab('layout', this)"><span class="admin-side-icon">▤</span>จัดการหน้าแรก</button>
         </div>
         <div class="admin-side-group">
-          <div class="admin-side-label">จัดการเนื้อหา</div>
+          <div class="admin-side-label">จัดการเนื้อหาและข้อมูล</div>
+          <button type="button" class="admin-side-link" data-admin-tab="excel" onclick="switchAdminTab('excel', this)"><span class="admin-side-icon">⊞</span>ตารางข้อมูล &amp; Excel</button>
           <button type="button" class="admin-side-link" data-admin-tab="content" onclick="switchAdminTab('content', this)"><span class="admin-side-icon">▧</span>บทความและคำคม</button>
           <button type="button" class="admin-side-link" data-admin-tab="games" onclick="switchAdminTab('games', this)"><span class="admin-side-icon">◇</span>เกมและการ์ด</button>
           <button type="button" class="admin-side-link" data-admin-tab="members" onclick="switchAdminTab('members', this)"><span class="admin-side-icon">♙</span>สมาชิก</button>
@@ -139,7 +140,9 @@
               <p id="admDashboardCloud">กำลังตรวจสอบการตั้งค่า Cloud…</p>
               <p id="admDashboardAi" style="margin-top:5px;">สถานะ AI: ยังไม่ได้ตรวจสอบ</p>
               <div class="admin-action-row">
-                <button type="button" class="btn btn-primary btn-sm" onclick="switchAdminTab('ai')">ตั้งค่า AI</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="switchAdminTab('control')">ควบคุมระบบ</button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="switchAdminTab('excel')">ดูข้อมูลแบบ Excel</button>
+                <button type="button" class="btn btn-soft btn-sm" onclick="switchAdminTab('ai')">ตั้งค่า AI</button>
                 <button type="button" class="btn btn-soft btn-sm" onclick="switchAdminTab('data')">สำรองข้อมูลเว็บไซต์</button>
                 <button type="button" class="btn btn-soft btn-sm" onclick="switchAdminTab('content')">จัดการบทความ</button>
               </div>
@@ -216,23 +219,129 @@
             <button type="button" class="btn btn-primary" onclick="saveAdminAppearance()">บันทึกการตกแต่งและซิงก์หน้าเว็บ</button>
           </div>
 
-          <!-- Layout -->
-          <div class="admin-panel" id="admin-tab-layout">
-            <div class="form-group">
-              <label class="form-label">แถบประกาศด้านบนเว็บ</label>
-              <input type="text" class="input-field" id="admAnnouncement">
-            </div>
-            <div class="form-group">
-              <label class="form-label">เปิด/ปิด ส่วนประกอบหน้าแรก</label>
-              <div style="display:grid;gap:8px;">
-                <label class="choice-btn"><input type="checkbox" id="visHero" checked> ส่วนต้อนรับและน้องอุ่นใจ (Hero)</label>
-                <label class="choice-btn"><input type="checkbox" id="visMood" checked> กล่องเช็กอินอารมณ์ประจำวัน</label>
-                <label class="choice-btn"><input type="checkbox" id="visSound" checked> เครื่องเล่นเสียงบำบัด</label>
-                <label class="choice-btn"><input type="checkbox" id="visCard" checked> การ์ดพลิกสุ่มกำลังใจ</label>
-                <label class="choice-btn"><input type="checkbox" id="visQuick" checked> ปุ่มลัดลงเรือตรวจสุขภาพจิตตามหมวด</label>
+          <!-- System Control (replaces Layout tab) -->
+          <div class="admin-panel" id="admin-tab-control">
+            <div class="admin-section-card">
+              <h3>โหมดปิดปรับปรุงเว็บไซต์ (Maintenance Mode)</h3>
+              <p>เมื่อเปิดใช้งาน หน้าเว็บหลักสำหรับนักเรียนจะแสดงหน้าแจ้งปิดปรับปรุงชั่วคราวทันที ส่วนหน้าแอดมินนี้ยังเข้าจัดการได้ตามปกติ</p>
+              <label class="admin-toggle-row" style="margin-top:12px;">
+                <input type="checkbox" id="ctrlMaintenanceMode">
+                <span><strong>เปิดโหมดปิดปรับปรุงหน้าเว็บหลักชั่วคราว</strong><small>ผู้ใช้ทั่วไปจะเห็นหน้าแจ้งเตือนและเบอร์สายด่วน 1323</small></span>
+              </label>
+              <div class="form-group" style="margin-top:12px;">
+                <label class="form-label" for="ctrlMaintenanceMsg">ข้อความแจ้งเตือนขณะปิดปรับปรุง</label>
+                <input type="text" class="input-field" id="ctrlMaintenanceMsg" maxlength="200" placeholder="เว็บไซต์กำลังปิดปรับปรุงระบบชั่วคราว กรุณากลับมาใช้งานใหม่ภายหลัง">
               </div>
             </div>
-            <button type="button" class="btn btn-primary" onclick="saveAdminLayout()">บันทึกโครงสร้างหน้าแรกและซิงก์</button>
+
+            <div class="admin-section-card">
+              <h3>แถบประกาศด่วนด้านบนเว็บไซต์ (Live Broadcast Banner)</h3>
+              <p>ส่งข้อความแจ้งข่าวหรือคำเตือนด่วนไปยังหน้าเว็บหลักของทุกคนแบบเรียลไทม์</p>
+              <label class="admin-toggle-row" style="margin-top:12px;">
+                <input type="checkbox" id="ctrlBannerEnabled">
+                <span><strong>แสดงแถบประกาศด่วนด้านบนหน้าเว็บหลัก</strong><small>เหมาะสำหรับแจ้งกำหนดการ ปิดปรับปรุงล่วงหน้า หรือกิจกรรมพิเศษ</small></span>
+              </label>
+              <div class="form-grid" style="margin-top:12px;">
+                <div class="form-group">
+                  <label class="form-label" for="ctrlBannerLevel">ระดับสีของประกาศ</label>
+                  <select class="input-field" id="ctrlBannerLevel">
+                    <option value="info">ข้อมูลทั่วไป (ฟ้าอ่อน)</option>
+                    <option value="warn">แจ้งเตือนสำคัญ (เหลืองอำพัน)</option>
+                    <option value="good">ข่าวดี / กิจกรรม (เขียวอ่อน)</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="ctrlBannerText">ข้อความประกาศด่วน</label>
+                  <input type="text" class="input-field" id="ctrlBannerText" maxlength="220" placeholder="เช่น พรุ่งนี้ระบบจะปิดปรับปรุงเวลา 22:00–22:30 น.">
+                </div>
+              </div>
+              <div class="form-group" style="margin-top:8px;">
+                <label class="form-label" for="admAnnouncement">ข้อความคำแนะนำใต้หัวข้อหน้าแรก</label>
+                <input type="text" class="input-field" id="admAnnouncement" maxlength="200">
+              </div>
+            </div>
+
+            <div class="admin-section-card">
+              <h3>สวิตช์เปิด–ปิดฟีเจอร์แบบเรียลไทม์</h3>
+              <p>ควบคุมได้ว่าต้องการเปิดหรือพักการใช้งานโมดูลไหนบนหน้าเว็บหลักทันที</p>
+              <div class="admin-toggle-grid" style="margin-top:12px;">
+                <label class="admin-toggle-row">
+                  <input type="checkbox" id="ctrlAllowReg" checked>
+                  <span><strong>เปิดรับสมัครสมาชิกใหม่</strong><small>ปิดได้ทันทีหากต้องการหยุดรับบัญชีใหม่ชั่วคราว</small></span>
+                </label>
+                <label class="admin-toggle-row">
+                  <input type="checkbox" id="ctrlEnableAi" checked>
+                  <span><strong>เปิดใช้งานเพื่อน AI</strong><small>ซ่อนหรือพักเมนู AI บนหน้าเว็บหลักชั่วคราว</small></span>
+                </label>
+                <label class="admin-toggle-row">
+                  <input type="checkbox" id="ctrlEnableSupport" checked>
+                  <span><strong>เปิดใช้งานส่งคำขอช่วยเหลือ</strong><small>ควบคุมปุ่มและฟอร์มขอความช่วยเหลือจากทีมดูแล</small></span>
+                </label>
+                <label class="admin-toggle-row">
+                  <input type="checkbox" id="ctrlEnableGames" checked>
+                  <span><strong>เปิดใช้งานมินิเกมพักใจ</strong><small>เปิด–ปิดการเข้าเล่นเกมพักใจทั้ง 8 เกม</small></span>
+                </label>
+                <label class="admin-toggle-row">
+                  <input type="checkbox" id="ctrlEnableStats" checked>
+                  <span><strong>เปิดใช้งานเมนูสถิติและ PDF</strong><small>ควบคุมแท็บสถิติและระบบรายงาน A4</small></span>
+                </label>
+                <div class="admin-toggle-row" style="align-items:center;">
+                  <div style="flex:1;min-width:0;">
+                    <label class="form-label" for="ctrlStatsLockDays" style="margin-bottom:2px;">จำนวนวันก่อนปลดล็อกสถิติ 1–12 เดือน</label>
+                    <small style="color:var(--text-muted);font-size:.76rem;">ค่ามาตรฐาน: 30 วัน (1 เดือน)</small>
+                  </div>
+                  <input type="number" class="input-field" id="ctrlStatsLockDays" min="1" max="365" value="30" style="width:92px;text-align:center;">
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary" onclick="saveAdminSystemControl()">บันทึกการควบคุมระบบและซิงก์ทันที</button>
+          </div>
+
+          <!-- Excel-Style Data Viewer & Multi-Sheet Exporter -->
+          <div class="admin-panel" id="admin-tab-excel">
+            <div class="excel-workbench">
+              <div class="excel-top-strip">
+                <div class="excel-brand-tag">
+                  <span class="excel-icon-box" aria-hidden="true">X</span>
+                  <div>
+                    <strong>มุมมองตารางข้อมูลแบบ Excel (Spreadsheet)</strong>
+                    <small>ดู ค้นหา เรียงลำดับ และส่งออกเป็นไฟล์ .xlsx ได้ทั้งชีตเดียวและรวมทุกชีต</small>
+                  </div>
+                </div>
+                <div class="excel-top-actions">
+                  <button type="button" class="btn btn-soft btn-sm" onclick="loadExcelWorkbookData(true)">รีเฟรชข้อมูล Cloud</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="exportCurrentExcelSheet()">ดาวน์โหลดชีตนี้ (.xlsx)</button>
+                  <button type="button" class="btn btn-primary btn-sm" onclick="exportFullAdminWorkbook()">ดาวน์โหลดรวมทุกชีต (.xlsx)</button>
+                </div>
+              </div>
+
+              <div class="excel-toolbar">
+                <input type="text" class="input-field excel-search" id="excelSearchInput" placeholder="ค้นหาข้อมูลในตารางปัจจุบัน…" oninput="renderExcelSheet()">
+                <select class="input-field excel-filter" id="excelCaseStatusFilter" onchange="renderExcelSheet()" style="display:none;">
+                  <option value="all">ทุกสถานะเคส</option>
+                  <option value="new">รับเรื่องแล้ว</option>
+                  <option value="reviewing">กำลังตรวจสอบ</option>
+                  <option value="referred">ประสานต่อ</option>
+                  <option value="closed">ปิดเคส</option>
+                </select>
+                <span class="excel-privacy-pill">เฉพาะโปรไฟล์พื้นฐาน &amp; เคสที่ยินยอมแชร์ (ไม่รวมไดอารี่/แชต AI)</span>
+              </div>
+
+              <div class="excel-grid-wrap" id="excelGridContainer">
+                <p class="section-desc" style="padding:24px;text-align:center;">กดเปิดแท็บนี้เพื่อโหลดข้อมูลตารางแบบ Excel จาก Firebase…</p>
+              </div>
+
+              <div class="excel-bottom-bar">
+                <div class="excel-sheet-tabs" role="tablist" aria-label="เลือกชีตข้อมูล">
+                  <button type="button" class="excel-sheet-tab active" data-excel-sheet="members" onclick="switchExcelSheet('members')">รายชื่อสมาชิก</button>
+                  <button type="button" class="excel-sheet-tab" data-excel-sheet="cases" onclick="switchExcelSheet('cases')">คำขอช่วยเหลือ</button>
+                  <button type="button" class="excel-sheet-tab" data-excel-sheet="audit" onclick="switchExcelSheet('audit')">ประวัติแอดมิน (Audit)</button>
+                  <button type="button" class="excel-sheet-tab" data-excel-sheet="summary" onclick="switchExcelSheet('summary')">สรุปภาพรวมระบบ</button>
+                </div>
+                <div class="excel-status-bar" id="excelStatusBar">พร้อมใช้งาน</div>
+              </div>
+            </div>
           </div>
 
           <!-- Articles & Quotes -->
@@ -356,6 +465,8 @@
             <div class="admin-member-toolbar">
               <input class="input-field" id="adminMemberSearch" placeholder="ค้นหาชื่อหรือชื่อผู้ใช้" oninput="filterAdminMembers()">
               <button type="button" class="btn btn-soft btn-sm" onclick="loadAdminMembers()">โหลดรายชื่อ</button>
+              <button type="button" class="btn btn-soft btn-sm" onclick="switchAdminTab('excel'); switchExcelSheet('members');">ดูแบบตาราง Excel</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportMembersExcel()">Export สมาชิก (.xlsx)</button>
             </div>
             <p class="section-desc" id="adminMembersStatus">กำลังเตรียมข้อมูลสมาชิก…</p>
             <div class="admin-record-list" id="adminMembersList"></div>
@@ -447,7 +558,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <script src="./assets/js/site-config-defaults.js?v=1"></script>
-  <script src="./assets/js/admin.js?v=1"></script>
+  <script src="./assets/js/site-config-defaults.js?v=2"></script>
+  <script src="./assets/js/admin.js?v=2"></script>
 </body>
 </html>

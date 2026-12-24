@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;500;600;700&family=Mali:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#f6f2eb">
   <meta name="description" content="พื้นที่บันทึกความรู้สึกส่วนตัวสำหรับวัยเรียน">
-  <link rel="stylesheet" href="./assets/css/app.css?v=29">
+  <link rel="stylesheet" href="./assets/css/app.css?v=30">
 </head>
 <body>
   <!-- Floating Cute Sky Clouds (Customizable in Admin Studio) -->
@@ -39,6 +39,9 @@
       </div>
     </div>
   </header>
+
+  <!-- Live Broadcast Banner (controlled via admin.html System Control) -->
+  <div id="siteAlertBanner" class="site-alert-banner" role="status" style="display:none;"></div>
 
   <!-- Main Content -->
   <main class="container">
@@ -1482,6 +1485,18 @@
   <!-- Toast Notification -->
   <div class="toast" id="toast"></div>
 
+  <!-- Maintenance Mode Overlay (controlled via admin.html System Control) -->
+  <div id="siteMaintenanceOverlay" class="site-maintenance-overlay" role="dialog" aria-modal="true" style="display:none;">
+    <div class="site-maintenance-card">
+      <div class="site-maintenance-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      </div>
+      <h2>กำลังปิดปรับปรุงระบบชั่วคราว</h2>
+      <p id="siteMaintenanceMessage">เว็บไซต์กำลังปิดปรับปรุงระบบชั่วคราว กรุณากลับมาใช้งานใหม่ภายหลัง</p>
+      <div class="site-maintenance-hotline">หากต้องการความช่วยเหลือเร่งด่วน สามารถโทรสายด่วนสุขภาพจิต <strong>1323</strong> (ฟรี 24 ชั่วโมง)</div>
+    </div>
+  </div>
+
   <!-- Dedicated Formal A4 Print Container -->
   <div id="officialPrintRoot" aria-hidden="true"></div>
 
@@ -1489,8 +1504,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="./assets/js/site-config-defaults.js?v=1"></script>
-  <script src="./assets/js/app.js?v=29"></script>
+  <script src="./assets/js/site-config-defaults.js?v=2"></script>
+  <script src="./assets/js/app.js?v=30"></script>
   <script src="./assets/js/ui-icons.js?v=27"></script>
 
 </body>

@@ -1,0 +1,9 @@
+node_modules/
+**/node_modules/
+.env*
+*service-account*.json
+*.zip
+.wrangler/
+.firebase/
+firebase-debug*.log
+firestore-debug*.log

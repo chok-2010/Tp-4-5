@@ -1,0 +1,22 @@
+name = "jai-oon-ai"
+main = "worker-openai-jai-oon.js"
+compatibility_date = "2026-12-22"
+
+[vars]
+ALLOWED_ORIGIN = "https://chok-2010.github.io"
+OPENAI_MODEL = "gpt-6-luna"
+AI_PERSONA = "คุณคือเพื่อนรับฟังที่อบอุ่น อ่อนโยน เข้าใจวัยเรียน ไม่ตัดสิน ใช้ภาษาสุภาพเป็นกันเอง และคอยให้กำลังใจพร้อมคำแนะนำที่ทำได้จริง"
+
+[[ratelimits]]
+name = "CHAT_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 10
+period = 60
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

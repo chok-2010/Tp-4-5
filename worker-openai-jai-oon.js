@@ -1,24 +1,37 @@
 /**
  * Jai-Oon OpenAI Gateway — Cloudflare Worker
  * No API key is exposed to the browser.
- * Configure:
+ * Configure (via wrangler.toml and secrets):
  *   Secret: OPENAI_API_KEY
  *   Variable: ALLOWED_ORIGIN (origin only, e.g. https://chok-2010.github.io)
  *   Variable: OPENAI_MODEL (optional; defaults to gpt-6-luna)
+ *   Variable: AI_PERSONA (optional; admin-configured persona instructions)
+ *   Binding: CHAT_LIMITER (optional; Cloudflare Workers Rate Limiting binding)
  */
 const OPENAI_BASE = "https://api.openai.com/v1";
 const DEFAULT_MODEL = "gpt-6-luna";
+const MAX_BODY_BYTES = 24000;
+const TOPICS = {
+  study: "เรียนหนัก / หมดไฟ",
+  sad: "เศร้า / เหงา / ใจดิ่ง",
+  anxious: "วิตกกังวล / คิดมาก",
+  friends: "เพื่อน / ความสัมพันธ์",
+  family: "ครอบครัว / ความกดดัน",
+  chill: "คุยเรื่อยเปื่อย / ระบาย"
+};
 const SYSTEM_INSTRUCTIONS = [
   "คุณคือ น้องใจอุ่น ผู้ช่วยรับฟังที่เป็นมิตรสำหรับวัยเรียน ไม่ใช่แพทย์หรือนักบำบัด",
   "อ่านประวัติข้อความที่ได้รับให้ครบและตอบตรงประเด็น โดยสะท้อนรายละเอียดจริงจากสิ่งที่ผู้ใช้เล่า ห้ามใช้คำปลอบใจสำเร็จรูปที่ไม่เกี่ยวข้อง",
+  "ก่อนให้คำแนะนำ ให้สะท้อนสิ่งที่ผู้ใช้พูดอย่างเฉพาะเจาะจง 1 ประเด็น",
   "ถ้าผู้ใช้ต้องการระบาย ให้รับฟังก่อน ไม่รีบยัดเยียดคำแนะนำ ถ้ามีประโยชน์ให้เสนอทางเลือกที่ทำได้จริงอย่างไม่กดดัน",
   "ถามต่อไม่เกินหนึ่งคำถาม และไม่จำเป็นต้องลงท้ายด้วยคำถามทุกครั้ง",
   "ตอบภาษาเดียวกับผู้ใช้ โดยปกติใช้ภาษาไทยที่เป็นธรรมชาติ กระชับ และไม่ตัดสิน",
+  "ตอบประมาณ 2-6 ประโยคตามความจำเป็น",
   "ไม่วินิจฉัยโรค ไม่แนะนำการรักษา ไม่รับประกันความลับ และไม่ขอข้อมูลระบุตัวตน",
   "หากมีความเสี่ยงเร่งด่วนต่อความปลอดภัย ให้บอกผู้ใช้ไปอยู่กับผู้ใหญ่หรือคนที่ไว้ใจได้ในบริเวณใกล้เคียงทันที และติดต่อบริการฉุกเฉินในพื้นที่ อย่าให้ AI เป็นความช่วยเหลือเพียงทางเดียว"
 ].join("\n");
 
-function json(data, status, origin) {
+function json(data, status, origin, extraHeaders) {
   const headers = {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
@@ -30,6 +43,9 @@ function json(data, status, origin) {
     headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
     headers["Access-Control-Allow-Headers"] = "Content-Type";
     headers["Access-Control-Max-Age"] = "86400";
+  }
+  if (extraHeaders && typeof extraHeaders === "object") {
+    Object.assign(headers, extraHeaders);
   }
   return new Response(JSON.stringify(data), { status: status, headers: headers });
 }
@@ -47,6 +63,22 @@ async function openai(path, key, payload) {
       "Content-Type": "application/json"
     },
     body: JSON.stringify(payload)
+  });
+  const data = await response.json().catch(function () { return {}; });
+  if (!response.ok) {
+    const err = new Error("provider_error");
+    err.status = response.status;
+    throw err;
+  }
+  return data;
+}
+
+async function openaiGet(path, key) {
+  const response = await fetch(OPENAI_BASE + path, {
+    method: "GET",
+    headers: {
+      "Authorization": "Bearer " + key
+    }
   });
   const data = await response.json().catch(function () { return {}; });
   if (!response.ok) {
@@ -136,29 +168,42 @@ export default {
     }
     if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405, origin);
 
+    if (env.CHAT_LIMITER) {
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.CHAT_LIMITER.limit({ key: ip });
+      if (!success) {
+        return json({ ok: false, error: "rate_limited" }, 429, origin, { "Retry-After": "60" });
+      }
+    }
+
     const size = Number(request.headers.get("Content-Length") || 0);
-    if (size > 24000) return json({ ok: false, error: "request_too_large" }, 413, origin);
+    if (size > MAX_BODY_BYTES) return json({ ok: false, error: "request_too_large" }, 413, origin);
+    const text = await request.text();
+    if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) {
+      return json({ ok: false, error: "request_too_large" }, 413, origin);
+    }
+
     let body;
-    try { body = await request.json(); }
+    try { body = JSON.parse(text); }
     catch (_) { return json({ ok: false, error: "invalid_json" }, 400, origin); }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return json({ ok: false, error: "invalid_json" }, 400, origin);
+    }
     if (!env.OPENAI_API_KEY) return json({ ok: false, error: "backend_not_configured" }, 503, origin);
 
     const model = String(env.OPENAI_MODEL || DEFAULT_MODEL).trim();
     if (body.action === "health") {
       try {
-        const results = await Promise.all([
-          openai("/responses", env.OPENAI_API_KEY, {
-            model: model,
-            instructions: "ตอบคำว่า พร้อม เท่านั้น",
-            input: "ทดสอบการเชื่อมต่อ",
-            max_output_tokens: 16,
-            store: false
-          }),
-          moderate("ทดสอบการเชื่อมต่อ", env.OPENAI_API_KEY)
-        ]);
-        if (!extractText(results[0]) || !results[1]) throw new Error("health_failed");
-        return json({ ok: true, configured: true, provider: "OpenAI", model: model }, 200, origin);
-      } catch (_) {
+        await openaiGet("/models/" + encodeURIComponent(model), env.OPENAI_API_KEY);
+        return json({
+          ok: true,
+          configured: true,
+          provider: "OpenAI",
+          model: model,
+          rateLimited: !!env.CHAT_LIMITER
+        }, 200, origin);
+      } catch (err) {
+        console.error(JSON.stringify({ event: "ai_error", status: err && err.status || null }));
         return json({ ok: false, configured: true, error: "openai_key_or_model_unavailable" }, 503, origin);
       }
     }
@@ -181,10 +226,15 @@ export default {
         }, 200, origin);
       }
 
-      const extra = typeof body.systemInstruction === "string" ? body.systemInstruction.slice(0, 2500) : "";
+      const topicName = TOPICS[String(body.topic || "")] || TOPICS.chill;
+      const persona = String(env.AI_PERSONA || "").trim().slice(0, 1000);
+      const instructions = SYSTEM_INSTRUCTIONS +
+        (persona ? "\n\nบุคลิกที่ผู้ดูแลกำหนด:\n" + persona : "") +
+        "\n\nหมวดสนทนาที่ผู้ใช้เลือก: " + topicName;
+
       const responseData = await openai("/responses", env.OPENAI_API_KEY, {
         model: model,
-        instructions: SYSTEM_INSTRUCTIONS + "\n\nแนวทางของเว็บไซต์:\n" + extra,
+        instructions: instructions,
         input: messages,
         max_output_tokens: 420,
         store: false
@@ -204,6 +254,7 @@ export default {
       }
       return json({ ok: true, reply: reply, crisis: false }, 200, origin);
     } catch (err) {
+      console.error(JSON.stringify({ event: "ai_error", status: err && err.status || null }));
       return json({
         ok: false,
         error: err && err.status === 429 ? "ai_rate_limited" : "ai_provider_unavailable"

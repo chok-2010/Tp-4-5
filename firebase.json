@@ -3,10 +3,6 @@
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },
-  "functions": {
-    "source": "functions",
-    "runtime": "nodejs22"
-  },
   "hosting": {
     "public": ".",
     "ignore": [
@@ -21,6 +17,8 @@
       "SETUP*",
       "*.zip",
       "worker-openai-jai-oon.js",
+      "wrangler.toml",
+      ".wrangler/**",
       "**/*service-account*.json",
       "**/.env*"
     ]

@@ -96,6 +96,20 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    match /siteConfig/{docId} {
+      allow get: if docId == 'public';
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && docId == 'public'
+        && request.resource.data.keys().hasOnly(['config','updatedAt','updatedBy'])
+        && request.resource.data.config is map
+        && !('staffHash' in request.resource.data.config)
+        && !('geminiApiKey' in request.resource.data.config)
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

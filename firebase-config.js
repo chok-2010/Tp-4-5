@@ -16,3 +16,7 @@ window.JAIOON_FIREBASE_CONFIG = {
 
 // Keep false until the privacy notice and consent flow are completed and reviewed.
 window.JAIOON_PRIVACY_NOTICE_PUBLISHED = false;
+
+// ใส่ URL ของ Cloudflare Worker ที่ deploy แล้ว (เช่น https://jai-oon-ai.<subdomain>.workers.dev)
+// ค่านี้จะเป็นค่าเริ่มต้นสำหรับผู้เข้าชมทุกคน
+window.JAIOON_AI_PROXY_URL = "";

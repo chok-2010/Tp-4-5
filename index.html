@@ -3726,6 +3726,207 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
       .home-secondary-links { gap:6px; }
       .home-secondary-links button { flex:1 1 calc(50% - 6px); font-size:.71rem; }
     }
+
+/* =========================================================
+   INNER PAGES — matching the warm, illustrated home dashboard
+   ========================================================= */
+#view-assess { --view-tint: var(--lavender-tint); }
+#view-jar { --view-tint: var(--mint-tint); }
+#view-games { --view-tint: var(--butter); }
+#view-ai { --view-tint: var(--lavender-tint); }
+#view-journey { --view-tint: var(--mint-tint); }
+#view-articles { --view-tint: var(--butter); }
+#view-support { --view-tint: var(--peach-tint); }
+.view-section:not(#view-home) {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(12px, 2vw, 22px);
+  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);
+  border-radius: 30px;
+  background:
+    radial-gradient(circle at 3% 2%, color-mix(in srgb, var(--primary-soft) 72%, transparent), transparent 30%),
+    radial-gradient(circle at 98% 16%, color-mix(in srgb, var(--secondary-soft) 65%, transparent), transparent 28%),
+    color-mix(in srgb, var(--surface-solid) 34%, transparent);
+}
+.view-section:not(#view-home) > .section-header,
+#view-assess #assessLobby > .section-header,
+#view-games > .games-intro {
+  position: relative;
+  isolation: isolate;
+  padding: clamp(17px, 2.4vw, 25px);
+  margin: 0 0 20px;
+  border: 1px solid color-mix(in srgb, var(--outline-soft) 72%, var(--border));
+  border-radius: 25px;
+  background: linear-gradient(135deg,
+    color-mix(in srgb, var(--surface-solid) 96%, white),
+    color-mix(in srgb, var(--view-tint, var(--peach-tint)) 74%, var(--surface-solid)));
+  box-shadow: 0 8px 22px rgba(86, 62, 72, .055), 0 2px 4px rgba(86, 62, 72, .035);
+  overflow: hidden;
+}
+.view-section:not(#view-home) > .section-header::after,
+#view-assess #assessLobby > .section-header::after,
+#view-games > .games-intro::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 148px;
+  height: 148px;
+  right: -34px;
+  top: -58px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--primary-soft) 82%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.view-section:not(#view-home) .section-title {
+  color: var(--text);
+  text-wrap: balance;
+}
+.view-section:not(#view-home) .section-desc {
+  max-width: 760px;
+  line-height: 1.75;
+}
+.view-section:not(#view-home) .card {
+  border: 1px solid color-mix(in srgb, var(--outline-soft) 78%, var(--border));
+  border-radius: 25px;
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--surface-solid) 98%, white),
+    color-mix(in srgb, var(--view-tint, var(--peach-tint)) 28%, var(--surface-solid)));
+  box-shadow: 0 10px 26px rgba(74, 54, 65, .055), 0 2px 5px rgba(74, 54, 65, .035);
+}
+.view-section:not(#view-home) .card.hoverable:hover,
+.view-section:not(#view-home) .game-lobby-card:hover {
+  border-color: color-mix(in srgb, var(--primary) 58%, var(--border));
+  box-shadow: 0 15px 30px rgba(74, 54, 65, .09);
+}
+.view-section:not(#view-home) .btn {
+  border-radius: 15px;
+  letter-spacing: .005em;
+}
+.view-section:not(#view-home) .btn-primary {
+  background: linear-gradient(135deg, var(--primary), color-mix(in srgb, var(--secondary) 68%, var(--primary)));
+  border-color: color-mix(in srgb, var(--primary) 72%, var(--outline));
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--outline) 72%, #A64F78), 0 7px 16px rgba(198, 103, 145, .12);
+}
+.view-section:not(#view-home) .btn-primary:hover {
+  filter: saturate(1.06) brightness(1.025);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--outline) 72%, #A64F78), 0 10px 20px rgba(198, 103, 145, .16);
+}
+.view-section:not(#view-home) .btn-soft {
+  background: color-mix(in srgb, var(--surface-solid) 92%, var(--view-tint, white));
+  border-color: color-mix(in srgb, var(--outline-soft) 80%, var(--border));
+  box-shadow: 0 3px 0 var(--shadow-solid), 0 5px 13px rgba(74, 54, 65, .035);
+}
+.view-section:not(#view-home) .input-field,
+.view-section:not(#view-home) input:not([type="checkbox"]):not([type="radio"]),
+.view-section:not(#view-home) textarea,
+.view-section:not(#view-home) select {
+  border-radius: 15px;
+  border-color: color-mix(in srgb, var(--outline-soft) 84%, var(--border));
+  background: color-mix(in srgb, var(--surface-solid) 96%, white);
+  box-shadow: inset 0 1px 2px rgba(74, 54, 65, .025);
+}
+.view-section:not(#view-home) .input-field:focus,
+.view-section:not(#view-home) textarea:focus,
+.view-section:not(#view-home) select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px var(--primary-soft);
+}
+.view-section:not(#view-home) .choice-btn {
+  border-radius: 17px;
+  border-color: color-mix(in srgb, var(--outline-soft) 82%, var(--border));
+  background: linear-gradient(145deg, var(--surface-solid), color-mix(in srgb, var(--view-tint, white) 42%, var(--surface-solid)));
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease;
+}
+.view-section:not(#view-home) .choice-btn:hover {
+  border-color: color-mix(in srgb, var(--primary) 65%, var(--border));
+  box-shadow: 0 5px 14px rgba(74, 54, 65, .06);
+  transform: translateY(-1px);
+}
+.view-section:not(#view-home) .choice-btn.selected {
+  border-color: var(--primary);
+  background: linear-gradient(145deg, var(--primary-soft), var(--surface-solid));
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+.view-section:not(#view-home) .badge {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
+  background: color-mix(in srgb, var(--primary-soft) 78%, var(--surface-solid));
+}
+.view-section:not(#view-home) .filter-bar,
+.view-section:not(#view-home) .games-tabs,
+.view-section:not(#view-home) .game-back-actions {
+  padding: 8px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface-solid) 78%, var(--view-tint, transparent));
+  border: 1px solid var(--border);
+}
+.view-back-row {
+  margin: 0 0 16px;
+}
+.view-back-button {
+  min-height: 40px !important;
+  padding: 8px 15px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--surface-solid) 88%, var(--primary-soft)) !important;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border)) !important;
+  box-shadow: 0 3px 10px rgba(74, 54, 65, .055) !important;
+  color: var(--text) !important;
+  font-weight: 700;
+}
+.view-back-button:hover {
+  transform: translateX(-3px) !important;
+  background: var(--surface-solid) !important;
+  border-color: var(--primary) !important;
+  box-shadow: 0 5px 14px rgba(74, 54, 65, .09) !important;
+}
+#view-games .game-back-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+#view-games .game-lobby-card {
+  border: 1px solid color-mix(in srgb, var(--outline-soft) 78%, var(--border));
+  border-radius: 23px;
+  background: linear-gradient(150deg, var(--surface-solid), color-mix(in srgb, var(--butter) 32%, var(--surface-solid)));
+  box-shadow: 0 8px 20px rgba(74, 54, 65, .055);
+  transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+#view-games .game-lobby-card:hover { transform: translateY(-4px); }
+#view-ai .chat-box, #view-ai .chat-messages {
+  border-radius: 20px;
+}
+#view-ai .chat-messages {
+  background: color-mix(in srgb, var(--surface-solid) 82%, var(--lavender-tint));
+}
+#view-jar .jar-stage,
+#view-jar .jar-notes-list,
+#view-journey #moodChartContainer {
+  border-radius: 23px;
+}
+@media (max-width: 760px) {
+  .view-section:not(#view-home) {
+    padding: 10px;
+    border-radius: 23px;
+  }
+  .view-section:not(#view-home) > .section-header,
+  #view-assess #assessLobby > .section-header,
+  #view-games > .games-intro {
+    padding: 15px 16px;
+    margin-bottom: 15px;
+    border-radius: 21px;
+  }
+  .view-section:not(#view-home) .card {
+    border-radius: 21px;
+  }
+  .view-back-row { margin-bottom: 12px; }
+  .view-back-button { min-height: 38px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .view-section:not(#view-home) .card,
+  .view-section:not(#view-home) .choice-btn,
+  #view-games .game-lobby-card { transition: none !important; }
+}
 </style>
 </head>
 <body>
@@ -3882,7 +4083,6 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <div class="home-quick-tools-actions">
             <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('memory')">🃏 เกมจับคู่ภาพ</button>
             <button class="btn btn-soft btn-sm" onclick="switchView('games'); switchGameTab('doodle')">🎨 สตูดิโอวาดรูป</button>
-            <button class="btn btn-danger btn-sm" onclick="wipeAllSessionData()">🧹 ล้างข้อมูลด่วน</button>
           </div>
         </div>
         <!-- 3D Flip Encouragement Card -->
@@ -4285,7 +4485,6 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
           <div style="display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px;">
             <button class="btn btn-primary" onclick="switchView('ai')">คุยกับเพื่อน AI ต่อ</button>
             <button class="btn btn-soft" onclick="resetAssessView()">ลงเรือสำรวจหมวดอื่น</button>
-            <button class="btn btn-danger" onclick="wipeAllSessionData()">ล้างข้อมูลทั้งหมดและกลับหน้าแรก</button>
           </div>
         </div>
       </div>
@@ -4378,7 +4577,7 @@ button[disabled], .btn[disabled] { cursor: not-allowed !important; opacity: .58 
         </div>
         <div class="game-back-actions">
           <button class="btn btn-soft btn-sm" id="backToGameLobbyBtn" style="display:none;" onclick="showGameLobby()">← กลับไปหน้ารวมเกม</button>
-          <button class="btn btn-soft btn-sm" id="backToHomeFromGameBtn" style="display:none;" onclick="leaveGameToHome()">⌂ กลับหน้าหลัก</button>
+          <button class="btn btn-soft btn-sm" id="backToHomeFromGameBtn" style="display:none;" onclick="leaveGameToHome()">← ย้อนกลับหน้าก่อน</button>
         </div>
       </div>
 
@@ -6397,8 +6596,10 @@ let currentViewName = 'home';
 const viewHistory = [];
 
 function goBackView() {
-  const previousView = viewHistory.pop() || 'home';
-  switchView(previousView, true);
+  // Leaving a mini-game should stop it before returning to the previous section.
+  if (currentViewName === 'games' && activeGameTab) showGameLobby();
+  const previousView = viewHistory.pop();
+  switchView(previousView || 'home', true);
 }
 
 function ensureViewBackButton(viewName) {
@@ -6410,8 +6611,8 @@ function ensureViewBackButton(viewName) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'btn btn-soft btn-sm view-back-button';
-  button.textContent = '← ย้อนกลับ';
-  button.setAttribute('aria-label', 'ย้อนกลับไปหน้าก่อนหน้า');
+  button.textContent = '← ย้อนกลับหน้าก่อน';
+  button.setAttribute('aria-label', 'ย้อนกลับไปหน้าที่เข้ามาก่อนหน้านี้');
   button.addEventListener('click', goBackView);
   row.appendChild(button);
   view.insertBefore(row, view.firstChild);
@@ -8159,7 +8360,7 @@ function showGameLobby() {
 
 function leaveGameToHome() {
   showGameLobby();
-  switchView('home');
+  goBackView();
 }
 
 function updateGameTabUI() {
@@ -11547,6 +11748,7 @@ function initJaiOonApp() {
       setTimeout(() => {
         if (safeGetStorage('jaioon_first_reflection_started_v1') !== '1') {
           safeSetStorage('jaioon_first_reflection_started_v1', '1');
+          switchView('assess');
           pendingQuizCatId = 'combined35';
           launchBoatVoyage();
         } else if (safeGetStorage(TOUR_SEEN_KEY) === '1' && safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) !== '1') {

@@ -4938,7 +4938,9 @@ function syncAvatarPresetSelectionUI() {
     preview.outerHTML = `<div id="userSettingsAvatarPreview" class="user-avatar-holder is-lg">${buildUserAvatarHtml(nameVal, { avatarPreset: draftUserAvatarPreset, avatarImage: draftUserAvatarImage }, true).replace(/^<span class="user-avatar-holder is-lg">|<\/span>$/g, '')}</div>`;
   }
   const clearBtn = document.getElementById('clearUserAvatarBtn');
-  if (clearBtn) clearBtn.disabled = !draftUserAvatarImage;
+  if (clearBtn) clearBtn.style.display = draftUserAvatarImage ? 'inline-flex' : 'none';
+  const photoLabel = document.getElementById('userAvatarBtnLabel');
+  if (photoLabel) photoLabel.textContent = draftUserAvatarImage ? 'เปลี่ยนรูปภาพอื่น' : 'เปลี่ยนรูปภาพ';
 }
 
 function selectUserAvatarPreset(preset) {
@@ -5072,27 +5074,6 @@ async function changeUserPassword() {
         : 'เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองอีกครั้ง';
     showToast(msg);
   }
-}
-
-function exportMyPersonalData() {
-  const payload = {
-    app: 'Jai-Oon',
-    type: 'personal-backup',
-    exportedAt: new Date().toISOString(),
-    account: currentUser ? { name: currentUser.name, username: currentUser.username } : null,
-    preferences: loadUserPreferences(),
-    data: loadUserData()
-  };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `jai-oon-my-data-${getBangkokDateKey()}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-  showToast('ดาวน์โหลดข้อมูลส่วนตัวเรียบร้อยแล้ว');
 }
 
 function refreshAuthModal() {

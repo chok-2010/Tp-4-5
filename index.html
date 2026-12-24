@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;500;600;700&family=Mali:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#f6f2eb">
   <meta name="description" content="พื้นที่บันทึกความรู้สึกส่วนตัวสำหรับวัยเรียน">
-  <link rel="stylesheet" href="./assets/css/app.css?v=31">
+  <link rel="stylesheet" href="./assets/css/app.css?v=32">
 </head>
 <body>
   <!-- Floating Cute Sky Clouds (Customizable in Admin Studio) -->
@@ -1344,10 +1344,14 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="userAvatarFileInput">หรืออัปโหลดรูปโปรไฟล์ของคุณเอง</label>
-            <div class="user-avatar-upload-row">
-              <input type="file" id="userAvatarFileInput" class="input-field" accept="image/*" style="font-size:0.8rem;padding:7px;" onchange="handleUserAvatarUpload(event)">
-              <button type="button" class="btn btn-soft btn-sm" id="clearUserAvatarBtn" onclick="clearUserCustomAvatar()" style="white-space:nowrap;">ลบรูป</button>
+            <label class="form-label">รูปโปรไฟล์ของคุณเอง</label>
+            <input type="file" id="userAvatarFileInput" accept="image/*" class="sr-only-file" onchange="handleUserAvatarUpload(event)">
+            <div class="user-photo-action-row">
+              <button type="button" class="btn btn-soft user-photo-trigger" onclick="document.getElementById('userAvatarFileInput').click()">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h2.2l1.3-2h5l1.3 2H18a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z"/><circle cx="12" cy="12.5" r="3.2"/></svg>
+                <span id="userAvatarBtnLabel">เปลี่ยนรูปภาพ</span>
+              </button>
+              <button type="button" class="btn btn-soft btn-sm" id="clearUserAvatarBtn" onclick="clearUserCustomAvatar()" style="display:none;white-space:nowrap;">ลบรูป</button>
             </div>
           </div>
 
@@ -1375,17 +1379,35 @@
           </div>
 
           <div class="user-pref-checks">
-            <label class="admin-toggle-row">
-              <input type="checkbox" id="userPrefSfx">
-              <span><strong>เปิดเสียงเอฟเฟกต์ (SFX)</strong><small>เสียงคลิกและเสียงประกอบเบาๆ ในเว็บและมินิเกม</small></span>
+            <label class="ui-switch-row" for="userPrefSfx">
+              <span class="ui-switch-text">
+                <strong>เปิดเสียงเอฟเฟกต์ (SFX)</strong>
+                <small>เสียงคลิกและเสียงประกอบเบาๆ ในเว็บและมินิเกม</small>
+              </span>
+              <span class="ui-switch">
+                <input type="checkbox" id="userPrefSfx">
+                <span class="ui-switch-slider" aria-hidden="true"></span>
+              </span>
             </label>
-            <label class="admin-toggle-row">
-              <input type="checkbox" id="userPrefReduceMotion">
-              <span><strong>ลดภาพเคลื่อนไหว / แอนิเมชัน</strong><small>ช่วยให้หน้าจอนิ่งและสบายตาขึ้น</small></span>
+            <label class="ui-switch-row" for="userPrefReduceMotion">
+              <span class="ui-switch-text">
+                <strong>ลดภาพเคลื่อนไหว / แอนิเมชัน</strong>
+                <small>ช่วยให้หน้าจอนิ่งและสบายตาขึ้น</small>
+              </span>
+              <span class="ui-switch">
+                <input type="checkbox" id="userPrefReduceMotion">
+                <span class="ui-switch-slider" aria-hidden="true"></span>
+              </span>
             </label>
-            <label class="admin-toggle-row">
-              <input type="checkbox" id="userPrefAutoGuideOff">
-              <span><strong>ไม่ต้องแสดงคำแนะนำหน้าเว็บอัตโนมัติ</strong><small>ยังเปิดคู่มือจากปุ่มด้านบนได้ทุกเมื่อ</small></span>
+            <label class="ui-switch-row" for="userPrefAutoGuideOff">
+              <span class="ui-switch-text">
+                <strong>ไม่ต้องแสดงคำแนะนำหน้าเว็บอัตโนมัติ</strong>
+                <small>ยังเปิดคู่มือจากปุ่มด้านบนได้ทุกเมื่อ</small>
+              </span>
+              <span class="ui-switch">
+                <input type="checkbox" id="userPrefAutoGuideOff">
+                <span class="ui-switch-slider" aria-hidden="true"></span>
+              </span>
             </label>
           </div>
 
@@ -1416,7 +1438,6 @@
           </div>
 
           <div class="user-account-actions">
-            <button type="button" class="btn btn-soft btn-sm" onclick="exportMyPersonalData()">ดาวน์โหลดข้อมูลส่วนตัว (.json)</button>
             <button type="button" class="btn btn-danger btn-sm" onclick="logoutUser()">ออกจากระบบ</button>
           </div>
         </div>
@@ -1632,7 +1653,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="./assets/js/site-config-defaults.js?v=2"></script>
-  <script src="./assets/js/app.js?v=31"></script>
+  <script src="./assets/js/app.js?v=32"></script>
   <script src="./assets/js/ui-icons.js?v=28"></script>
 
 </body>

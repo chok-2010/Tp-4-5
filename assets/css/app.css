@@ -7255,3 +7255,342 @@ textarea.input-field:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* =========================================================
+   LOGGED-IN USER AVATAR PILL & PROFILE SETTINGS MODAL
+   ========================================================= */
+.auth-avatar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 11px 4px 5px !important;
+  border-radius: 999px !important;
+  background: var(--surface-solid) !important;
+  color: var(--text) !important;
+  border: 1.5px solid color-mix(in srgb, var(--primary) 38%, var(--border)) !important;
+  box-shadow: 0 4px 12px rgba(217, 99, 147, 0.14);
+  font-weight: 700;
+  max-width: 190px;
+}
+
+.auth-avatar-pill:hover {
+  border-color: var(--primary) !important;
+  box-shadow: 0 6px 16px rgba(217, 99, 147, 0.22);
+}
+
+.auth-avatar-name {
+  max-width: 108px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.82rem;
+}
+
+.auth-avatar-caret {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-left: -2px;
+}
+
+.user-avatar-holder {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.user-avatar-circle {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #FCE7F0, #FFEBD6);
+  border: 1.5px solid color-mix(in srgb, var(--primary) 42%, transparent);
+  color: #B43F73;
+  font-weight: 800;
+  font-size: 0.84rem;
+}
+
+.user-avatar-circle img,
+.user-avatar-circle svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.user-avatar-circle.is-lg {
+  width: 64px;
+  height: 64px;
+  border-width: 2.5px;
+  font-size: 1.65rem;
+  box-shadow: 0 8px 18px rgba(217, 99, 147, 0.18);
+}
+
+.user-online-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #22C55E;
+  border: 2px solid #FFFFFF;
+}
+
+.user-avatar-holder.is-lg .user-online-dot {
+  width: 14px;
+  height: 14px;
+  right: 2px;
+  bottom: 2px;
+  border-width: 2.5px;
+}
+
+#authModalCard.is-settings-mode {
+  max-width: 560px;
+}
+
+.user-profile-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, var(--primary-soft), var(--surface-2));
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
+  margin-bottom: 14px;
+}
+
+.user-profile-hero-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.user-profile-hero-info strong {
+  display: block;
+  font-size: 1.08rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-profile-handle {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.user-online-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #E8F8EE;
+  color: #166534;
+  border: 1px solid #BBF7D0;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.user-online-dot-inline {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22C55E;
+}
+
+.user-settings-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.user-settings-tab {
+  padding: 8px 6px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.user-settings-tab:hover {
+  color: var(--text);
+}
+
+.user-settings-tab.active {
+  background: var(--surface-solid);
+  color: var(--primary);
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(102, 68, 82, 0.1);
+}
+
+.user-settings-panel {
+  display: none;
+}
+
+.user-settings-panel.active {
+  display: block;
+}
+
+.user-avatar-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.user-avatar-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.user-avatar-option:hover {
+  border-color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.user-avatar-option.selected {
+  background: var(--surface-solid);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.user-avatar-initial-demo {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #F8B4D0, #F7C7A5);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.user-avatar-upload-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.user-theme-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.user-theme-row .theme-btn {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: var(--surface-2);
+}
+
+.user-theme-row .theme-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.user-pref-checks {
+  display: grid;
+  gap: 8px;
+}
+
+.user-account-summary {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.84rem;
+  margin-bottom: 14px;
+  line-height: 1.55;
+}
+
+.user-pass-box {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+
+.user-pass-box h4 {
+  font-size: 0.92rem;
+}
+
+.user-account-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* Global User Preferences: Font Scale & Reduce Motion */
+html[data-font-scale="lg"] {
+  font-size: 17.3px;
+}
+
+html[data-font-scale="xl"] {
+  font-size: 18.6px;
+}
+
+html[data-reduce-motion="true"] *,
+html[data-reduce-motion="true"] *::before,
+html[data-reduce-motion="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+[data-theme="dark"] .auth-avatar-pill {
+  background: rgba(30, 36, 54, 0.92) !important;
+  color: #F1F5F9 !important;
+  border-color: rgba(242, 155, 192, 0.42) !important;
+}
+
+[data-theme="dark"] .user-online-dot {
+  border-color: #1E2436;
+}
+
+[data-theme="dark"] .user-online-badge {
+  background: rgba(22, 101, 52, 0.35);
+  color: #86EFAC;
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+@media (max-width: 600px) {
+  .auth-avatar-name {
+    max-width: 68px;
+    font-size: 0.76rem;
+  }
+  .user-avatar-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

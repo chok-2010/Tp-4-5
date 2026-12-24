@@ -100,7 +100,7 @@
   function transformTextNode(node) {
     const parent = node.parentElement;
     if (!parent || !node.nodeValue || !emojiPattern.test(node.nodeValue)) return;
-    if (parent.closest('script,style,textarea,code,pre,.jo-icon-wrap,.mem-card,.jar-marble,.cartoon-tour-floater,.tour-spot-tag,.tour-spotlight-ring,.official-report-sheet,#officialPdfModal,#officialPrintRoot,.stats-no-icon-rewrite')) return;
+    if (parent.closest('script,style,textarea,code,pre,.jo-icon-wrap,.mem-card,.jar-marble,.cartoon-tour-floater,.tour-spot-tag,.tour-spotlight-ring,.official-report-sheet,#officialPdfModal,#officialPrintRoot,.stats-no-icon-rewrite,.auth-avatar-pill,.user-avatar-picker,#authLoggedInBox')) return;
     const inSvg = !!parent.closest('svg');
     const pieces = graphemes(node.nodeValue);
     const emojiPieces = pieces.filter(part => emojiPattern.test(part));

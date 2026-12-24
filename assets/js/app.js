@@ -79,13 +79,15 @@ function initFirebaseV4() {
           const profile = await firestore.collection("users").doc(user.uid).get();
           // Never manufacture consent records for legacy accounts; only registration writes them.
           const profileData = profile.exists ? profile.data() : {};
+          const fallbackHandle = (user.email || '').split('@')[0] || 'ผู้ใช้';
           currentUser = {
             uid: user.uid,
-            name: profileData.name || user.displayName || "สมาชิก",
-            username: profileData.username || (user.email || '').split("@")[0]
+            name: profileData.name || user.displayName || fallbackHandle,
+            username: profileData.username || fallbackHandle
           };
           safeSetStorage(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
           await loadCloudUserData();
+          if (typeof loadCloudUserPreferences === 'function') await loadCloudUserPreferences();
           await loadCloudDrawingGallery();
         } catch (error) {
           console.error('Firebase profile load:', error);
@@ -98,6 +100,7 @@ function initFirebaseV4() {
         renderDrawingGallery();
       }
       updateAuthButton();
+    if (typeof applyUserPreferences === 'function') applyUserPreferences();
       refreshAuthModal();
       renderJar();
       renderJourney();
@@ -4797,23 +4800,361 @@ function switchAuthTab(tab) {
   document.getElementById('tabRegBtn').className = tab === 'register' ? 'btn btn-primary btn-sm' : 'btn btn-soft btn-sm';
 }
 
+const USER_PREFS_DEFAULT = {
+  avatarPreset: 'cloud',
+  avatarImage: '',
+  fontScale: 'normal',
+  reduceMotion: false
+};
+
+const USER_AVATAR_SVGS = {
+  cloud: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#FCE7F0"/><path d="M11 26c-3 0-5-2.2-5-5s2.2-5 5-5c1.1-3.5 4.2-5.5 7.8-5.5 4.1 0 7.4 2.8 8 6.8 3 0 5.2 2 5.2 4.7s-2.4 4-5.4 4H11Z" fill="#FFFDF9" stroke="#D96393" stroke-width="1.8"/><circle cx="16.5" cy="21" r="1.4" fill="#664452"/><circle cx="23.5" cy="21" r="1.4" fill="#664452"/><path d="M18 23.8q2 1.6 4 0" fill="none" stroke="#664452" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  cat: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#FEF2DC"/><path d="M12 18 14 10l6 4 6-4 2 8a9 9 0 0 1-16 0Z" fill="#FFFDF9" stroke="#C98A42" stroke-width="1.8" stroke-linejoin="round"/><circle cx="16.5" cy="21" r="1.4" fill="#5A4230"/><circle cx="23.5" cy="21" r="1.4" fill="#5A4230"/><path d="M18 24q2 1.5 4 0" fill="none" stroke="#5A4230" stroke-width="1.4" stroke-linecap="round"/></svg>',
+  bear: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#F2EAE4"/><circle cx="13" cy="14" r="3.6" fill="#C9A081"/><circle cx="27" cy="14" r="3.6" fill="#C9A081"/><circle cx="20" cy="22" r="9.5" fill="#D9B496" stroke="#8C6248" stroke-width="1.6"/><circle cx="16.5" cy="20.5" r="1.3" fill="#4E3524"/><circle cx="23.5" cy="20.5" r="1.3" fill="#4E3524"/><ellipse cx="20" cy="24.2" rx="3.4" ry="2.4" fill="#F8E9DC"/><circle cx="20" cy="23.4" r="1.2" fill="#4E3524"/></svg>',
+  bunny: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#EEE7FB"/><ellipse cx="15.5" cy="13" rx="3.2" ry="7" fill="#FFFDF9" stroke="#8D6BC4" stroke-width="1.6"/><ellipse cx="24.5" cy="13" rx="3.2" ry="7" fill="#FFFDF9" stroke="#8D6BC4" stroke-width="1.6"/><circle cx="20" cy="24" r="8.5" fill="#FFFDF9" stroke="#8D6BC4" stroke-width="1.6"/><circle cx="17" cy="23" r="1.3" fill="#523E70"/><circle cx="23" cy="23" r="1.3" fill="#523E70"/><circle cx="20" cy="25.8" r="1.2" fill="#F39AB8"/></svg>',
+  star: '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#E6F2FD"/><path d="M20 8l3.5 7 7.7 1.1-5.6 5.4 1.3 7.7-6.9-3.6-6.9 3.6 1.3-7.7-5.6-5.4 7.7-1.1Z" fill="#FFE082" stroke="#D19A22" stroke-width="1.6" stroke-linejoin="round"/><circle cx="17.3" cy="20" r="1.2" fill="#5E4612"/><circle cx="22.7" cy="20" r="1.2" fill="#5E4612"/></svg>'
+};
+
+let draftUserAvatarPreset = 'cloud';
+let draftUserAvatarImage = '';
+
+function getUserPrefsKey() {
+  return `jaioon_user_prefs_${currentUser?.uid || 'guest'}`;
+}
+
+function loadUserPreferences() {
+  try {
+    const raw = JSON.parse(safeGetStorage(getUserPrefsKey()));
+    if (raw && typeof raw === 'object') {
+      return {
+        avatarPreset: Object.prototype.hasOwnProperty.call(USER_AVATAR_SVGS, raw.avatarPreset) || raw.avatarPreset === 'initial' ? raw.avatarPreset : 'cloud',
+        avatarImage: typeof raw.avatarImage === 'string' && raw.avatarImage.startsWith('data:image/') ? raw.avatarImage : '',
+        fontScale: ['normal', 'lg', 'xl'].includes(raw.fontScale) ? raw.fontScale : 'normal',
+        reduceMotion: Boolean(raw.reduceMotion)
+      };
+    }
+  } catch (e) {}
+  return { ...USER_PREFS_DEFAULT };
+}
+
+function saveUserPreferencesLocal(prefs) {
+  safeSetStorage(getUserPrefsKey(), JSON.stringify(prefs));
+}
+
+async function saveUserPreferencesCloud(prefs) {
+  if (!currentUser?.uid || !firebaseAuth?.currentUser || !firestore || !CLOUD_CONFIGURED) return;
+  try {
+    await firestore.collection('users').doc(firebaseAuth.currentUser.uid)
+      .collection('private').doc('preferences').set({
+        avatarPreset: prefs.avatarPreset,
+        avatarImage: prefs.avatarImage || '',
+        fontScale: prefs.fontScale,
+        reduceMotion: Boolean(prefs.reduceMotion),
+        theme: currentTheme,
+        sfxEnabled: Boolean(sfxEnabled),
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+  } catch (err) {
+    console.warn('Cloud prefs write failed:', err?.code || err);
+  }
+}
+
+async function loadCloudUserPreferences() {
+  if (!currentUser?.uid || !firebaseAuth?.currentUser || !firestore || !CLOUD_CONFIGURED) return;
+  try {
+    const snap = await firestore.collection('users').doc(firebaseAuth.currentUser.uid)
+      .collection('private').doc('preferences').get();
+    if (!snap.exists) {
+      applyUserPreferences();
+      return;
+    }
+    const cloud = snap.data() || {};
+    const merged = {
+      avatarPreset: Object.prototype.hasOwnProperty.call(USER_AVATAR_SVGS, cloud.avatarPreset) || cloud.avatarPreset === 'initial' ? cloud.avatarPreset : 'cloud',
+      avatarImage: typeof cloud.avatarImage === 'string' && cloud.avatarImage.startsWith('data:image/') ? cloud.avatarImage : '',
+      fontScale: ['normal', 'lg', 'xl'].includes(cloud.fontScale) ? cloud.fontScale : 'normal',
+      reduceMotion: Boolean(cloud.reduceMotion)
+    };
+    saveUserPreferencesLocal(merged);
+    if (['light', 'warm', 'dark'].includes(cloud.theme)) setTheme(cloud.theme);
+    if (typeof cloud.sfxEnabled === 'boolean') {
+      sfxEnabled = cloud.sfxEnabled;
+      safeSetStorage(STORAGE_KEYS.SFX, sfxEnabled);
+      const sfxBtn = document.getElementById('sfxToggleBtn');
+      if (sfxBtn) sfxBtn.innerText = sfxEnabled ? '🔔' : '🔕';
+    }
+    applyUserPreferences();
+  } catch (err) {
+    console.warn('Cloud prefs read failed:', err?.code || err);
+  }
+}
+
+function applyUserPreferences(prefsOverride = null) {
+  const prefs = prefsOverride || loadUserPreferences();
+  document.documentElement.dataset.fontScale = ['normal', 'lg', 'xl'].includes(prefs.fontScale) ? prefs.fontScale : 'normal';
+  document.documentElement.dataset.reduceMotion = prefs.reduceMotion ? 'true' : 'false';
+  updateAuthButton();
+}
+
+function getInitialChar(name) {
+  const cleaned = String(name || 'U').trim();
+  return cleaned ? Array.from(cleaned)[0].toUpperCase() : 'U';
+}
+
+function buildUserAvatarHtml(name, prefs, isLarge = false) {
+  const safeImg = prefs && typeof prefs.avatarImage === 'string' && prefs.avatarImage.startsWith('data:image/') ? prefs.avatarImage : '';
+  const preset = prefs?.avatarPreset || 'cloud';
+  let inner = '';
+  if (safeImg) {
+    inner = `<img src="${escapeHtml(safeImg)}" alt="${escapeHtml(name || 'avatar')}">`;
+  } else if (preset === 'initial') {
+    inner = `<span>${escapeHtml(getInitialChar(name))}</span>`;
+  } else {
+    inner = USER_AVATAR_SVGS[preset] || USER_AVATAR_SVGS.cloud;
+  }
+  const sz = isLarge ? ' is-lg' : '';
+  return `<span class="user-avatar-holder${sz}"><span class="user-avatar-circle${sz}">${inner}</span><span class="user-online-dot" aria-hidden="true"></span></span>`;
+}
+
+function switchUserSettingsTab(tab) {
+  const valid = ['profile', 'prefs', 'account'].includes(tab) ? tab : 'profile';
+  document.querySelectorAll('.user-settings-tab[data-uset-tab]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.usetTab === valid);
+  });
+  document.querySelectorAll('#authLoggedInBox .user-settings-panel').forEach(panel => {
+    panel.classList.toggle('active', panel.id === `uset-tab-${valid}`);
+  });
+}
+
+function syncAvatarPresetSelectionUI() {
+  document.querySelectorAll('.user-avatar-option[data-avatar-preset]').forEach(btn => {
+    btn.classList.toggle('selected', !draftUserAvatarImage && btn.dataset.avatarPreset === draftUserAvatarPreset);
+  });
+  const demo = document.getElementById('userAvatarInitialDemo');
+  const nameVal = document.getElementById('userPrefNameInput')?.value || currentUser?.name || 'U';
+  if (demo) demo.textContent = getInitialChar(nameVal);
+  const preview = document.getElementById('userSettingsAvatarPreview');
+  if (preview) {
+    preview.outerHTML = `<div id="userSettingsAvatarPreview" class="user-avatar-holder is-lg">${buildUserAvatarHtml(nameVal, { avatarPreset: draftUserAvatarPreset, avatarImage: draftUserAvatarImage }, true).replace(/^<span class="user-avatar-holder is-lg">|<\/span>$/g, '')}</div>`;
+  }
+  const clearBtn = document.getElementById('clearUserAvatarBtn');
+  if (clearBtn) clearBtn.disabled = !draftUserAvatarImage;
+}
+
+function selectUserAvatarPreset(preset) {
+  draftUserAvatarPreset = Object.prototype.hasOwnProperty.call(USER_AVATAR_SVGS, preset) || preset === 'initial' ? preset : 'cloud';
+  draftUserAvatarImage = '';
+  syncAvatarPresetSelectionUI();
+}
+
+function handleUserAvatarUpload(event) {
+  const file = event?.target?.files?.[0];
+  if (!file) return;
+  if (file.size > 5000000) return showToast('ไฟล์รูปใหญ่เกินไป กรุณาเลือกไฟล์ไม่เกิน 5 MB');
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const size = 160;
+      const c = document.createElement('canvas');
+      c.width = size;
+      c.height = size;
+      const ctx = c.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      draftUserAvatarImage = c.toDataURL('image/webp', 0.85);
+      syncAvatarPresetSelectionUI();
+      showToast('อัปโหลดรูปแล้ว กด "บันทึกโปรไฟล์และรูปประจำตัว" เพื่อยืนยัน');
+    };
+    img.onerror = () => showToast('ไม่สามารถอ่านไฟล์รูปนี้ได้ กรุณาเลือกรูปอื่น');
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearUserCustomAvatar() {
+  draftUserAvatarImage = '';
+  const input = document.getElementById('userAvatarFileInput');
+  if (input) input.value = '';
+  syncAvatarPresetSelectionUI();
+}
+
+async function saveUserProfileSettings() {
+  if (!currentUser) return;
+  const newName = (document.getElementById('userPrefNameInput')?.value || '').trim();
+  if (!newName || newName.length > 80) return showToast('กรุณากรอกชื่อที่แสดง 1–80 ตัวอักษร');
+
+  const prefs = {
+    ...loadUserPreferences(),
+    avatarPreset: draftUserAvatarPreset,
+    avatarImage: draftUserAvatarImage
+  };
+  saveUserPreferencesLocal(prefs);
+
+  currentUser.name = newName;
+  safeSetStorage(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
+
+  if (firebaseAuth?.currentUser) {
+    try { await firebaseAuth.currentUser.updateProfile({ displayName: newName }); } catch (_) {}
+    if (firestore && CLOUD_CONFIGURED) {
+      try {
+        await firestore.collection('users').doc(firebaseAuth.currentUser.uid).update({
+          name: newName,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (err) {
+        console.warn('Profile doc update skipped:', err?.code || err);
+      }
+    }
+    await saveUserPreferencesCloud(prefs);
+  }
+
+  updateAuthButton();
+  refreshAuthModal();
+  renderJourney();
+  if (typeof renderStats === 'function') renderStats();
+  showToast('บันทึกโปรไฟล์และรูปประจำตัวเรียบร้อยแล้ว');
+}
+
+function previewUserFontScale(scale) {
+  document.documentElement.dataset.fontScale = ['normal', 'lg', 'xl'].includes(scale) ? scale : 'normal';
+}
+
+function markUserPrefChanged() {}
+
+async function saveUserAppPreferences() {
+  const fontScale = document.getElementById('userPrefFontScale')?.value || 'normal';
+  const reduceMotion = Boolean(document.getElementById('userPrefReduceMotion')?.checked);
+  const nextSfx = Boolean(document.getElementById('userPrefSfx')?.checked);
+  const autoOff = Boolean(document.getElementById('userPrefAutoGuideOff')?.checked);
+
+  sfxEnabled = nextSfx;
+  safeSetStorage(STORAGE_KEYS.SFX, sfxEnabled);
+  const sfxBtn = document.getElementById('sfxToggleBtn');
+  if (sfxBtn) sfxBtn.innerText = sfxEnabled ? '🔔' : '🔕';
+  setPageGuideAutoOff(autoOff);
+
+  const prefs = {
+    ...loadUserPreferences(),
+    fontScale: ['normal', 'lg', 'xl'].includes(fontScale) ? fontScale : 'normal',
+    reduceMotion
+  };
+  saveUserPreferencesLocal(prefs);
+  applyUserPreferences(prefs);
+  await saveUserPreferencesCloud(prefs);
+  showToast('บันทึกการตั้งค่าการใช้งานแล้ว');
+}
+
+async function changeUserPassword() {
+  const currPass = document.getElementById('userCurrPass')?.value || '';
+  const newPass = document.getElementById('userNewPass')?.value || '';
+  const confirmPass = document.getElementById('userConfirmPass')?.value || '';
+  if (!currPass || newPass.length < 8) return showToast('กรอกรหัสผ่านเดิม และรหัสผ่านใหม่อย่างน้อย 8 ตัวอักษร');
+  if (newPass !== confirmPass) return showToast('รหัสผ่านใหม่ทั้งสองช่องไม่ตรงกัน');
+  const user = firebaseAuth?.currentUser;
+  if (!user || !user.email) return showToast('กรุณาเข้าสู่ระบบด้วยบัญชี Firebase ก่อนเปลี่ยนรหัสผ่าน');
+  try {
+    const cred = firebase.auth.EmailAuthProvider.credential(user.email, currPass);
+    await user.reauthenticateWithCredential(cred);
+    await user.updatePassword(newPass);
+    document.getElementById('userCurrPass').value = '';
+    document.getElementById('userNewPass').value = '';
+    document.getElementById('userConfirmPass').value = '';
+    showToast('เปลี่ยนรหัสผ่านเรียบร้อยแล้ว');
+  } catch (error) {
+    const code = error?.code || '';
+    const msg = (code === 'auth/wrong-password' || code === 'auth/invalid-credential')
+      ? 'รหัสผ่านปัจจุบันไม่ถูกต้อง'
+      : code === 'auth/weak-password'
+        ? 'รหัสผ่านใหม่ไม่ปลอดภัยพอ (ควรยาวอย่างน้อย 8 ตัวอักษร)'
+        : 'เปลี่ยนรหัสผ่านไม่สำเร็จ กรุณาลองอีกครั้ง';
+    showToast(msg);
+  }
+}
+
+function exportMyPersonalData() {
+  const payload = {
+    app: 'Jai-Oon',
+    type: 'personal-backup',
+    exportedAt: new Date().toISOString(),
+    account: currentUser ? { name: currentUser.name, username: currentUser.username } : null,
+    preferences: loadUserPreferences(),
+    data: loadUserData()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `jai-oon-my-data-${getBangkokDateKey()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  showToast('ดาวน์โหลดข้อมูลส่วนตัวเรียบร้อยแล้ว');
+}
+
 function refreshAuthModal() {
   const loggedIn = !!currentUser;
   const registrationStatus = document.getElementById('registrationStatus');
   if (registrationStatus) registrationStatus.innerHTML = PRIVACY_NOTICE_PUBLISHED
     ? '<strong>ก่อนสมัคร:</strong> ตรวจอ่านประกาศความเป็นส่วนตัวและทำตามขั้นตอนความยินยอมที่ผู้รับผิดชอบกำหนด บัญชีนี้ยังไม่มีระบบกู้รหัสผ่านทางอีเมล โปรดเก็บข้อมูลเข้าสู่ระบบไว้ให้ปลอดภัย'
     : '<strong>ปิดรับสมัครชั่วคราว:</strong> ประกาศความเป็นส่วนตัวยังเป็นฉบับร่าง ต้องให้ผู้รับผิดชอบตรวจสอบและเผยแพร่ก่อน จึงจะสมัครสมาชิกได้ บัญชีนี้ยังไม่มีระบบกู้รหัสผ่านทางอีเมล โปรดจำชื่อผู้ใช้และรหัสผ่านไว้';
+
+  const card = document.getElementById('authModalCard');
+  if (card) card.classList.toggle('is-settings-mode', loggedIn);
+  const title = document.getElementById('authModalTitle');
+  if (title) title.textContent = loggedIn ? 'โปรไฟล์และการตั้งค่าของฉัน' : '👤 บัญชีพื้นที่ส่วนตัว (ใจอุ่น)';
+  const sub = document.getElementById('authModalSubtitle');
+  if (sub) sub.style.display = loggedIn ? 'none' : 'block';
+
   document.getElementById('authLoggedInBox').style.display = loggedIn ? 'block' : 'none';
   document.getElementById('authFormsBox').style.display = loggedIn ? 'none' : 'block';
   if (loggedIn) {
-    document.getElementById('currentUserDisplay').innerText = `สวัสดีคุณ ${currentUser.name} 🌱`;
-    document.getElementById('currentUserEmail').innerText = `บัญชี: @${currentUser.username}`;
+    const prefs = loadUserPreferences();
+    draftUserAvatarPreset = prefs.avatarPreset;
+    draftUserAvatarImage = prefs.avatarImage;
+    document.getElementById('currentUserDisplay').textContent = currentUser.name;
+    document.getElementById('currentUserEmail').textContent = `@${currentUser.username}`;
+    const nameInput = document.getElementById('userPrefNameInput');
+    if (nameInput) nameInput.value = currentUser.name || '';
+    const fontSel = document.getElementById('userPrefFontScale');
+    if (fontSel) fontSel.value = prefs.fontScale || 'normal';
+    const sfxChk = document.getElementById('userPrefSfx');
+    if (sfxChk) sfxChk.checked = Boolean(sfxEnabled);
+    const motionChk = document.getElementById('userPrefReduceMotion');
+    if (motionChk) motionChk.checked = Boolean(prefs.reduceMotion);
+    const guideChk = document.getElementById('userPrefAutoGuideOff');
+    if (guideChk) guideChk.checked = safeGetStorage(PAGE_GUIDE_AUTO_OFF_KEY) === '1';
+    const sumEl = document.getElementById('userAccountStatsSummary');
+    if (sumEl) {
+      const d = loadUserData();
+      sumEl.innerHTML = `<strong>สรุปข้อมูลในบัญชีของฉัน</strong><br>เช็กอินอารมณ์ ${d.moods.length} ครั้ง · ล่องเรือประเมิน ${d.tests.length} ครั้ง · โน้ตในขวดใจ ${d.jar.length} แผ่น<br><span style="font-size:0.78rem;color:var(--text-muted);">ข้อมูลส่วนตัวถูกแยกเก็บเฉพาะบัญชีของคุณเท่านั้น</span>`;
+    }
+    syncAvatarPresetSelectionUI();
   }
 }
 
 function updateAuthButton() {
   const btn = document.getElementById('authBtn');
-  btn.innerText = currentUser ? `👤 ${currentUser.name}` : 'เข้าสู่ระบบ';
+  if (btn) {
+    if (currentUser) {
+      const prefs = loadUserPreferences();
+      const displayName = currentUser.name || currentUser.username || 'บัญชีของฉัน';
+      btn.className = 'icon-pill auth-avatar-pill stats-no-icon-rewrite';
+      btn.innerHTML = `${buildUserAvatarHtml(displayName, prefs, false)}<span class="auth-avatar-name">${escapeHtml(displayName)}</span><span class="auth-avatar-caret" aria-hidden="true">▾</span>`;
+      btn.title = 'โปรไฟล์และการตั้งค่าของฉัน';
+      btn.setAttribute('aria-label', `เข้าสู่ระบบแล้วในชื่อ ${displayName} — กดเพื่อตั้งค่าบัญชี`);
+    } else {
+      btn.className = 'icon-pill primary';
+      btn.textContent = 'เข้าสู่ระบบ';
+      btn.title = 'เข้าสู่ระบบหรือสมัครสมาชิก';
+      btn.setAttribute('aria-label', 'เข้าสู่ระบบ');
+    }
+  }
+  const jBtn = document.getElementById('journeyAccountBtn');
+  if (jBtn) jBtn.textContent = currentUser ? 'ตั้งค่าบัญชี' : 'เข้าสู่ระบบ / บัญชี';
 }
 
 async function handleRegister() {
@@ -4853,6 +5194,7 @@ async function handleRegister() {
       await loadCloudUserData();
       document.getElementById('regPass').value = '';
       updateAuthButton();
+    if (typeof applyUserPreferences === 'function') applyUserPreferences();
       closeModal('authModal');
       renderJar();
       renderJourney();
@@ -4887,6 +5229,7 @@ async function handleLogin() {
       await loadCloudUserData();
       document.getElementById('loginPass').value = '';
       updateAuthButton();
+    if (typeof applyUserPreferences === 'function') applyUserPreferences();
       closeModal('authModal');
       renderJar();
       renderJourney();
@@ -4912,6 +5255,7 @@ async function logoutUser() {
   if (registerPass) registerPass.value = '';
   currentUser = null;
   safeRemoveStorage(STORAGE_KEYS.SESSION);
+  if (typeof applyUserPreferences === 'function') applyUserPreferences({ ...USER_PREFS_DEFAULT });
   updateAuthButton();
   refreshAuthModal();
   renderJar();
@@ -5936,6 +6280,7 @@ function initJaiOonApp() {
     setTheme(currentTheme);
     applySiteConfig();
     updateAuthButton();
+    if (typeof applyUserPreferences === 'function') applyUserPreferences();
     renderAssessmentCatalog();
     renderJar();
     renderGameTabs();

@@ -14,9 +14,9 @@ window.JAIOON_FIREBASE_CONFIG = {
   measurementId: "G-D4RL5ZH7SK"
 };
 
-// Keep false until the privacy notice and consent flow are completed and reviewed.
-window.JAIOON_PRIVACY_NOTICE_PUBLISHED = false;
+// Privacy notice completed and published on 2026-12-24.
+window.JAIOON_PRIVACY_NOTICE_PUBLISHED = true;
 
-// ใส่ URL ของ Cloudflare Worker ที่ deploy แล้ว (เช่น https://jai-oon-ai.<subdomain>.workers.dev)
+// ใส่ URL ของ Cloudflare Worker ที่ deploy แล้ว (เช่น https://tp-2568.thaweechok411.workers.dev)
 // ค่านี้จะเป็นค่าเริ่มต้นสำหรับผู้เข้าชมทุกคน
-window.JAIOON_AI_PROXY_URL = "";
+window.JAIOON_AI_PROXY_URL = "https://tp-2568.thaweechok411.workers.dev";

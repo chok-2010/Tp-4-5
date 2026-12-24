@@ -1,4 +1,4 @@
-name = "jai-oon-ai"
+name = "tp-2568"
 main = "worker-openai-jai-oon.js"
 compatibility_date = "2026-12-22"
 

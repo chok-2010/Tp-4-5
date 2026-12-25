@@ -1754,20 +1754,86 @@ function finishQuiz() {
     domainChart.style.display = 'none';
   }
 
-  const topDomain = Object.entries(domainMap).sort((a,b) => (b[1].score / b[1].max) - (a[1].score / a[1].max))[0]?.[0] || '';
-  const nextSteps = {
-    'ภาวะซึมเศร้า': { title:'เริ่มจากระบายสิ่งที่ค้างอยู่ในใจ', text:'กดเปิดขวดโหลระบายใจ เลือกสีแทนอารมณ์ แล้วเขียนว่าเกิดอะไรขึ้นและตอนนี้อยากให้ใครช่วยอะไร ไม่ต้องเขียนให้สวย หากความรู้สึกหนักต่อเนื่องหรือกระทบชีวิตประจำวัน ให้บอกคนที่ไว้ใจและขอให้ช่วยพาไปพบผู้เชี่ยวชาญ', view:'jar', actions:['เปิดขวดโหลระบายใจ','เลือกสีแทนอารมณ์ที่ตรงกับตอนนี้','เขียนเหตุการณ์และสิ่งที่อยากได้รับความช่วยเหลือ'] },
-    'ความวิตกกังวล': { title:'ค่อยๆ แยกเรื่องที่กังวลออกจากกัน', text:'เปิดขวดโหลระบายใจ เขียนเรื่องที่กำลังกังวลทีละเรื่อง แยกว่าเรื่องไหนทำอะไรได้ในวันนี้ แล้วเลือกทำเพียงหนึ่งอย่างที่ใช้เวลาไม่เกิน 10 นาที หากความกังวลรบกวนชีวิตมาก ให้ติดต่อคนที่ไว้ใจหรือโทร 1323', view:'jar', actions:['เปิดขวดโหลระบายใจ','เขียนเรื่องที่วนอยู่ในหัวทีละเรื่อง','เลือกหนึ่งเรื่องเล็กๆ ที่จัดการได้วันนี้'] },
-    'เครียด/หมดไฟเรียน': { title:'พักสมองก่อน แล้วค่อยจัดการงานทีละชิ้น', text:'กดไปหน้าเกม เลือกเกมสั้นๆ หรือวาดรูปเพื่อพักประมาณ 5–10 นาที จากนั้นกลับมาเขียนงานที่ค้างและเลือกงานที่จำเป็นที่สุดเพียงหนึ่งงาน เริ่มจากทำ 10 นาทีแรก', view:'games', actions:['เปิดหน้าเกมเพื่อพักสมอง','เลือกเกมหรือกิจกรรมวาดรูปสั้นๆ','กลับมาจัดลำดับงานและเริ่มทีละอย่าง'] },
-    'เพื่อน/ความมั่นใจ': { title:'เริ่มจากฟังเสียงตัวเองโดยไม่ตัดสิน', text:'เปิดขวดโหลระบายใจ เขียนเหตุการณ์ที่ทำให้ไม่สบายใจ ต่อด้วยสิ่งที่อยากพูดหรืออยากให้เปลี่ยน หากพร้อม ลองเล่าให้คนที่ไว้ใจฟังและขอให้เขารับฟังก่อน', view:'jar', actions:['เปิดขวดโหลระบายใจ','เขียนสิ่งที่อยากพูดออกมา','เลือกคนที่ไว้ใจได้หนึ่งคนเพื่อเล่าให้ฟัง'] },
-    'การนอน/พลังชีวิต': { title:'ทำช่วงก่อนนอนให้เบาลง', text:'จดสิ่งที่ค้างในหัวลงขวดโหล พักจากหน้าจอก่อนนอน แล้วเลือกกิจกรรมสงบๆ เช่น อ่านหนังสือเบาๆ หรือฟังเสียงธรรมชาติ พยายามเข้านอนและตื่นให้ใกล้เคียงเวลาเดิม', view:'jar', actions:['จดเรื่องค้างใจลงในขวดโหล','พักจากหน้าจอก่อนนอน','จัดเวลานอนและตื่นให้สม่ำเสมอ'] }
+  const quizIdToDomain = {
+    depression: 'ภาวะซึมเศร้า',
+    anxiety: 'ความวิตกกังวล',
+    burnout: 'เครียด/หมดไฟเรียน',
+    social: 'เพื่อน/ความมั่นใจ',
+    selfesteem: 'เพื่อน/ความมั่นใจ',
+    sleep: 'การนอน/พลังชีวิต'
   };
-  const next = nextSteps[topDomain] || { title:'เริ่มจากสิ่งที่ทำได้ในตอนนี้', text:'เปิดขวดโหลระบายใจ เขียนสิ่งที่กำลังรู้สึก แล้วเลือกหนึ่งเรื่องเล็กๆ ที่อยากดูแลตัวเองในวันนี้', view:'jar', actions:['เปิดขวดโหลระบายใจ','เขียนความรู้สึกในตอนนี้','เลือกหนึ่งสิ่งเล็กๆ ที่จะทำเพื่อตัวเอง'] };
+  const topDomain = Object.entries(domainMap).sort((a,b) => (b[1].score / b[1].max) - (a[1].score / a[1].max))[0]?.[0]
+    || quizIdToDomain[activeQuiz.id]
+    || '';
+  const nextSteps = {
+    'ภาวะซึมเศร้า': {
+      title: 'เริ่มจากระบายสิ่งที่ค้างอยู่ในใจ',
+      text: 'กดเปิดขวดโหลระบายใจ เลือกสีแทนอารมณ์ แล้วเขียนว่าเกิดอะไรขึ้นและตอนนี้อยากให้ใครช่วยอะไร ไม่ต้องเขียนให้สวย หากความรู้สึกหนักต่อเนื่องหรือกระทบชีวิตประจำวัน ให้บอกคนที่ไว้ใจและขอให้ช่วยพาไปพบผู้เชี่ยวชาญ',
+      view: 'jar',
+      actions: [
+        { label: 'เปิดขวดโหลระบายใจ เลือกสีแทนอารมณ์ตอนนี้', dest: 'ขวดระบายใจ', view: 'jar', jarTag: 'เศร้า' },
+        { label: 'เล่าสิ่งที่ค้างในใจกับเพื่อน AI ใจอุ่น', dest: 'เพื่อน AI', view: 'ai', aiTopic: 'sad' },
+        { label: 'ส่งคำขอพูดคุยหรือขอความช่วยเหลือกับทีมดูแล', dest: 'ช่วยเหลือ', view: 'support' }
+      ]
+    },
+    'ความวิตกกังวล': {
+      title: 'ค่อยๆ แยกเรื่องที่กังวลออกจากกัน',
+      text: 'เปิดขวดโหลระบายใจ เขียนเรื่องที่กำลังกังวลทีละเรื่อง แยกว่าเรื่องไหนทำอะไรได้ในวันนี้ แล้วเลือกทำเพียงหนึ่งอย่างที่ใช้เวลาไม่เกิน 10 นาที หากความกังวลรบกวนชีวิตมาก ให้ติดต่อคนที่ไว้ใจหรือโทร 1323',
+      view: 'jar',
+      actions: [
+        { label: 'เปิดขวดโหลระบายใจ แยกเรื่องที่กังวลทีละเรื่อง', dest: 'ขวดระบายใจ', view: 'jar', jarTag: 'กังวล' },
+        { label: 'ปล่อยโคมลอยทิ้งความกังวลให้ใจเบาลง', dest: 'ปล่อยโคมลอย', view: 'games', gameTab: 'lantern' },
+        { label: 'คุยเรียงลำดับความคิดกับเพื่อน AI', dest: 'เพื่อน AI', view: 'ai', aiTopic: 'anxious' }
+      ]
+    },
+    'เครียด/หมดไฟเรียน': {
+      title: 'พักสมองก่อน แล้วค่อยจัดการงานทีละชิ้น',
+      text: 'กดไปหน้าเกม เลือกเกมสั้นๆ หรือวาดรูปเพื่อพักประมาณ 5–10 นาที จากนั้นกลับมาเขียนงานที่ค้างและเลือกงานที่จำเป็นที่สุดเพียงหนึ่งงาน เริ่มจากทำ 10 นาทีแรก',
+      view: 'games',
+      actions: [
+        { label: 'เปิดหน้าเกมเพื่อพักสมอง 5–10 นาที', dest: 'เกมพักใจ', view: 'games' },
+        { label: 'ผ่อนคลายด้วยกระดานวาดเมฆระบายใจ', dest: 'เกมวาดรูป', view: 'games', gameTab: 'doodle' },
+        { label: 'ปรึกษาเรื่องเรียนหนักหรือหมดไฟกับเพื่อน AI', dest: 'เพื่อน AI', view: 'ai', aiTopic: 'study' }
+      ]
+    },
+    'เพื่อน/ความมั่นใจ': {
+      title: 'เริ่มจากฟังเสียงตัวเองโดยไม่ตัดสิน',
+      text: 'เปิดขวดโหลระบายใจ เขียนเหตุการณ์ที่ทำให้ไม่สบายใจ ต่อด้วยสิ่งที่อยากพูดหรืออยากให้เปลี่ยน หากพร้อม ลองเล่าให้คนที่ไว้ใจฟังและขอให้เขารับฟังก่อน',
+      view: 'jar',
+      actions: [
+        { label: 'เปิดขวดโหลระบายใจ เขียนสิ่งที่อยากพูดออกมา', dest: 'ขวดระบายใจ', view: 'jar', jarTag: 'หงุดหงิด' },
+        { label: 'เล่าเรื่องเพื่อนหรือความสัมพันธ์กับเพื่อน AI', dest: 'เพื่อน AI', view: 'ai', aiTopic: 'friends' },
+        { label: 'ส่งข้อความขอคำแนะนำจากทีมดูแล', dest: 'ช่วยเหลือ', view: 'support' }
+      ]
+    },
+    'การนอน/พลังชีวิต': {
+      title: 'ทำช่วงก่อนนอนให้เบาลง',
+      text: 'จดสิ่งที่ค้างในหัวลงขวดโหล พักจากหน้าจอก่อนนอน แล้วเลือกกิจกรรมสงบๆ เช่น อ่านหนังสือเบาๆ หรือฟังเสียงธรรมชาติ พยายามเข้านอนและตื่นให้ใกล้เคียงเวลาเดิม',
+      view: 'jar',
+      actions: [
+        { label: 'จดเรื่องค้างใจลงขวดโหลก่อนพักผ่อน', dest: 'ขวดระบายใจ', view: 'jar', jarTag: 'เหนื่อย' },
+        { label: 'ดีดคาลิมบาเสียงนุ่มๆ ช่วยให้ผ่อนคลายก่อนนอน', dest: 'คาลิมบาใจอุ่น', view: 'games', gameTab: 'kalimba' },
+        { label: 'เช็กอินอารมณ์และอาการนอนไม่หลับในหน้าสถิติ', dest: 'สถิติอารมณ์', view: 'stats' }
+      ]
+    }
+  };
+  const next = nextSteps[topDomain] || {
+    title: 'เริ่มจากสิ่งที่ทำได้ในตอนนี้',
+    text: 'เปิดขวดโหลระบายใจ เขียนสิ่งที่กำลังรู้สึก แล้วเลือกหนึ่งเรื่องเล็กๆ ที่อยากดูแลตัวเองในวันนี้',
+    view: 'jar',
+    actions: [
+      { label: 'เปิดขวดโหลระบายใจ เขียนความรู้สึกตอนนี้', dest: 'ขวดระบายใจ', view: 'jar', jarTag: 'เรื่องดีๆ' },
+      { label: 'บันทึกอารมณ์วันนี้ลงในหน้าสถิติ', dest: 'สถิติอารมณ์', view: 'stats' },
+      { label: 'พักใจสั้นๆ ด้วยมินิเกมเบาใจ', dest: 'เกมพักใจ', view: 'games' }
+    ]
+  };
+  window.jaiOonRecommendedActions = next.actions;
   document.getElementById('resultAdviceList').innerHTML = next.actions.map((item, index) => `
-    <div class="choice-btn" style="display:flex;align-items:flex-start;gap:12px;cursor:default;">
-      <span aria-hidden="true" style="flex:0 0 28px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--butter);font-weight:700;">${index + 1}</span>
-      <span>${item}</span>
-    </div>
+    <button type="button" class="choice-btn result-advice-btn" onclick="openRecommendedAction(${index})">
+      <span class="result-advice-num" aria-hidden="true">${index + 1}</span>
+      <span class="result-advice-label">${escapeHtml(item.label)}</span>
+      <span class="result-advice-dest">${escapeHtml(item.dest)} →</span>
+    </button>
   `).join('');
   const nextTitle = document.getElementById('resultNextTitle');
   const nextText = document.getElementById('resultNextText');
@@ -1781,6 +1847,45 @@ function finishQuiz() {
   setTimeout(() => playTone(659.25, 0.16), 90);
   setTimeout(() => playTone(783.99, 0.22), 190);
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function openRecommendedAction(index) {
+  const action = (window.jaiOonRecommendedActions || [])[index];
+  if (!action) return;
+  if (!isViewEnabledByControl(action.view)) {
+    showToast('ฟีเจอร์นี้ถูกปิดใช้งานชั่วคราวโดยผู้ดูแลระบบ');
+    return;
+  }
+  if (action.view === 'games') {
+    if (action.gameTab) {
+      switchView('games');
+      switchGameTab(action.gameTab);
+    } else {
+      openGamesHub();
+    }
+    return;
+  }
+  if (action.view === 'jar') {
+    switchView('jar');
+    renderJar();
+    if (action.jarTag) {
+      const tagBtn = document.querySelector(`#jarTagSelector .jar-tag-btn[data-tag="${action.jarTag}"]`);
+      if (tagBtn && typeof selectJarTag === 'function') selectJarTag(tagBtn);
+    }
+    setTimeout(() => {
+      const input = document.getElementById('jarNoteInput');
+      if (input) {
+        try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
+      }
+    }, 180);
+    return;
+  }
+  if (action.view === 'ai') {
+    switchView('ai');
+    if (action.aiTopic && typeof selectAiTopic === 'function') selectAiTopic(action.aiTopic);
+    return;
+  }
+  switchView(action.view || 'jar');
 }
 
 function goToRecommendedSupport() {

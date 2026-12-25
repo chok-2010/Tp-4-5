@@ -8,14 +8,41 @@ service cloud.firestore {
     function validProfile() {
       return request.resource.data.keys().hasOnly([
         'name','username','privacyNoticeVersion','dataStorageAcknowledged',
-        'guardianConsentAcknowledged','consentAt','createdAt','updatedAt'
+        'guardianConsentAcknowledged','guardianAiConsentStatus',
+        'consentAt','createdAt','updatedAt'
       ])
       && request.resource.data.name is string
       && request.resource.data.name.size() <= 80
       && request.resource.data.username is string
       && request.resource.data.username.size() <= 24
       && request.resource.data.dataStorageAcknowledged == true
-      && request.resource.data.guardianConsentAcknowledged is bool;
+      && request.resource.data.guardianConsentAcknowledged is bool
+      && request.resource.data.guardianAiConsentStatus == 'pending';
+    }
+
+    function validAiConsent() {
+      let consent = request.resource.data.aiConsent;
+      return consent is map
+        && consent.keys().hasOnly(['version','enabled','context','updatedAt'])
+        && consent.version == 'jaioon-ai-v1'
+        && consent.enabled is bool
+        && consent.context is map
+        && consent.context.keys().hasOnly(['moods','tests','jar'])
+        && consent.context.moods is bool
+        && consent.context.tests is bool
+        && consent.context.jar is bool
+        && consent.updatedAt == request.time;
+    }
+
+    function validGuardianAiConsentReview() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'guardianAiConsentStatus','guardianAiConsentReviewedAt',
+          'guardianAiConsentReviewedBy','updatedAt'
+        ])
+        && request.resource.data.guardianAiConsentStatus in ['pending','verified','revoked']
+        && request.resource.data.guardianAiConsentReviewedAt == request.time
+        && request.resource.data.guardianAiConsentReviewedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
     }
 
     function validSupportCase() {
@@ -53,11 +80,24 @@ service cloud.firestore {
       allow create: if isOwner(uid) && validProfile()
         && request.resource.data.createdAt == request.time;
       allow get, list: if isOwner(uid) || isAdmin();
-      allow update: if isOwner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','updatedAt'])
-        && request.resource.data.name is string
-        && request.resource.data.name.size() <= 80;
-      allow delete: if false;
+      allow update: if (
+          isOwner(uid)
+          && (
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','updatedAt'])
+              && request.resource.data.name is string
+              && request.resource.data.name.size() <= 80
+            )
+            ||
+            (
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['aiConsent','updatedAt'])
+              && validAiConsent()
+            )
+          )
+        ) || (
+          isAdmin() && validGuardianAiConsentReview()
+        );
+      allow delete: if isOwner(uid);
 
       // Private diary is readable and writable ONLY by its account owner.
       match /private/{documentId} {
@@ -69,7 +109,7 @@ service cloud.firestore {
       allow create: if signedIn() && validSupportCase();
       allow get, list: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
       allow update: if isAdmin() && validCaseStatus();
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
     }
 
     match /adminAuditLogs/{logId} {
@@ -89,7 +129,9 @@ service cloud.firestore {
           'view_support_case_detail',
           'update_support_case_status',
           'export_consent_based_support_cases',
-          'export_guardian_consented_cases'
+          'export_guardian_consented_cases',
+          'verify_guardian_ai_consent',
+          'revoke_guardian_ai_consent'
         ]
         && (request.resource.data.targetId == null || request.resource.data.targetId is string)
         && request.resource.data.createdAt == request.time;

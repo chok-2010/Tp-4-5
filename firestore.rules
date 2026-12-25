@@ -37,11 +37,16 @@ service cloud.firestore {
     function validGuardianAiConsentReview() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'guardianAiConsentStatus','guardianAiConsentReviewedAt',
-          'guardianAiConsentReviewedBy','updatedAt'
+          'guardianAiConsentReviewedBy','aiConsent','updatedAt'
         ])
         && request.resource.data.guardianAiConsentStatus in ['pending','verified','revoked']
         && request.resource.data.guardianAiConsentReviewedAt == request.time
         && request.resource.data.guardianAiConsentReviewedBy == request.auth.uid
+        && validAiConsent()
+        && request.resource.data.aiConsent.enabled == false
+        && request.resource.data.aiConsent.context.moods == false
+        && request.resource.data.aiConsent.context.tests == false
+        && request.resource.data.aiConsent.context.jar == false
         && request.resource.data.updatedAt == request.time;
     }
 

@@ -917,11 +917,25 @@
 
           <div class="quick-chips" id="aiQuickChips"></div>
 
-          <div class="ai-consent-box">
+          <div class="ai-consent-box" id="aiConsentSettings">
+            <strong>การอนุญาตใช้ AI และข้อมูลส่วนตัว</strong>
+            <p class="section-desc" style="margin:6px 0 10px;">ต้องเข้าสู่ระบบและบันทึกความยินยอมก่อนส่งข้อความ ข้อความในห้องสนทนาจะถูกส่งไปประมวลผลผ่าน OpenAI ส่วนข้อมูลในบัญชีจะไม่ถูกนำไปใช้ เว้นแต่เลือกอนุญาตเป็นรายประเภทด้านล่าง</p>
             <label class="ai-consent-label" for="aiPrivacyConsent">
               <input type="checkbox" id="aiPrivacyConsent">
-              <span><strong>รับทราบก่อนเริ่มคุย:</strong> ฉันมีอายุอย่างน้อย 13 ปี และเข้าใจว่าข้อความจะถูกประมวลผลโดย OpenAI เพื่อสร้างคำตอบ ข้อมูลอาจอยู่ในบันทึกตรวจสอบการใช้งาน API ได้สูงสุด 30 วันตามค่าเริ่มต้น โดย API ไม่ใช้ข้อมูลเพื่อฝึกโมเดลเป็นค่าเริ่มต้น หากอายุต่ำกว่า 18 ปี ฉันได้รับอนุญาตจากผู้ปกครองหรือผู้ดูแลก่อนใช้บริการแล้ว</span>
+              <span><strong>ยินยอมให้ประมวลผลข้อความสนทนา</strong> ฉันเข้าใจว่าข้อความที่ส่งในห้องนี้จะถูกส่งผ่าน Cloudflare Worker ไปยัง OpenAI เพื่อสร้างคำตอบ การตั้งค่า API ใช้ store:false แต่ผู้ให้บริการอาจเก็บบันทึกด้านความปลอดภัยตามนโยบายของตน</span>
             </label>
+            <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;">
+              <strong style="font-size:.9rem;">ข้อมูลในบัญชีที่อนุญาตให้ AI ใช้ประกอบคำตอบ (ไม่บังคับ)</strong>
+              <label class="ai-consent-label" for="aiContextMoods"><input type="checkbox" id="aiContextMoods"><span>เช็กอินอารมณ์ล่าสุด</span></label>
+              <label class="ai-consent-label" for="aiContextTests"><input type="checkbox" id="aiContextTests"><span>ผลแบบทดสอบสะท้อนตนเอง</span></label>
+              <label class="ai-consent-label" for="aiContextJar"><input type="checkbox" id="aiContextJar"><span>บันทึกในขวดระบายใจ</span></label>
+              <p class="section-desc" style="margin:6px 0 0;">ตัวเลือกทั้งสามปิดไว้เป็นค่าเริ่มต้น AI จะอ่านเฉพาะรายการล่าสุดที่เลือก และไม่สามารถอ่านข้อมูลของบัญชีอื่นได้</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;">
+              <button type="button" class="btn btn-soft btn-sm" onclick="saveAiConsentSettings()">บันทึกการอนุญาต</button>
+              <span id="aiConsentStatus" class="section-desc" aria-live="polite">ยังไม่ได้บันทึกการอนุญาต</span>
+            </div>
+            <p class="section-desc" id="aiGuardianConsentStatus" style="margin:8px 0 0;" aria-live="polite">สถานะการตรวจสอบความยินยอมจากผู้ปกครอง: ยังไม่ได้ตรวจสอบ</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
             <input type="text" class="input-field" id="chatInput" placeholder="พิมพ์ระบายหรือปรึกษาได้เลย..." autocomplete="off" onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault();sendAiMessage();}">
@@ -1435,6 +1449,17 @@
               </div>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" onclick="changeUserPassword()">เปลี่ยนรหัสผ่าน</button>
+          </div>
+
+          <div class="user-pass-box" style="border:1px solid #e9a4b3;background:rgba(255,240,244,.62);">
+            <h4>ลบบัญชีและข้อมูลส่วนตัว</h4>
+            <p class="section-desc">การดำเนินการนี้จะลบข้อมูลไดอารี่ เช็กอินอารมณ์ ผลแบบทดสอบ ภาพวาด คำขอช่วยเหลือ โปรไฟล์ และบัญชีเข้าสู่ระบบของคุณ ไม่สามารถกู้คืนได้</p>
+            <div class="form-group" style="margin-top:8px;">
+              <label class="form-label" for="deleteAccountPassword">ยืนยันด้วยรหัสผ่านปัจจุบัน</label>
+              <input type="password" class="input-field" id="deleteAccountPassword" autocomplete="current-password" placeholder="กรอกรหัสผ่านเพื่อยืนยันการลบ">
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="deleteAccountBtn" onclick="deleteMyAccount()">ลบบัญชีและข้อมูลทั้งหมด</button>
+            <p class="section-desc" style="margin:8px 0 0;">ระบบจะตรวจสอบรหัสผ่านใหม่ก่อนเริ่มลบ หากลบข้อมูลบางส่วนไม่สำเร็จ ระบบจะแจ้งและหยุดก่อนลบบัญชีเข้าสู่ระบบ</p>
           </div>
 
           <div class="user-account-actions">

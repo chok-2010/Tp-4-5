@@ -38,10 +38,12 @@ npx wrangler secret put OPENAI_API_KEY
 npx wrangler deploy
 ```
 ข้อควรทราบ:
-- การ deploy ด้วย Wrangler จะสร้าง Worker ชื่อ `jai-oon-ai`
-- ตัวแปรใน `wrangler.toml` (`ALLOWED_ORIGIN`, `OPENAI_MODEL`, `AI_PERSONA`) จะเขียนทับตัวแปรที่เคยตั้งใน Cloudflare Dashboard
-- หลัง deploy ให้นำ URL ของ Worker ไปใส่ใน `firebase-config.js` → `window.JAIOON_AI_PROXY_URL` หรือกรอกในหน้าแอดมิน (ซึ่งจะเผยแพร่ผ่าน Firestore `siteConfig/public` ให้ผู้เข้าชมทุกคน)
-- การกดทดสอบการเชื่อมต่อ (`health`) ในหน้าแอดมินจะเรียก `GET /models/<model>` เพื่อตรวจ Key และ Model โดยไม่เสียค่าเรียก AI
+- ชื่อ Worker ที่ตั้งไว้ใน `wrangler.toml` คือ `tp-2568` ดังนั้น URL ที่คาดไว้จะเป็น `https://tp-2568.<บัญชี-cloudflare>.workers.dev` (โดเมนจริงขึ้นกับบัญชี Cloudflare)
+- `wrangler.toml` กำหนด `FIREBASE_PROJECT_ID = "tp-4-5"`, `ALLOWED_ORIGIN`, `OPENAI_MODEL` และ `AI_PERSONA`; ตัวแปรเหล่านี้จากไฟล์จะใช้ในการ deploy
+- Repository ปัจจุบันกำหนด URL เริ่มต้นไว้ใน `firebase-config.js` ที่ `window.JAIOON_AI_PROXY_URL`; หาก URL เปลี่ยนหลัง deploy ให้อัปเดตค่านี้หรือแก้จากหน้าแอดมิน
+- Worker ตรวจสอบ Firebase ID token ทุกคำขอแชต และตรวจสิทธิ์ Admin สำหรับคำขอ `health`; ต้องเก็บ `OPENAI_API_KEY` เป็น Cloudflare Secret เท่านั้น
+- หน้าแอดมินทดสอบ `health` ด้วย Admin Claim และเรียก `GET /models/<model>` เพื่อตรวจ Key/Model โดยไม่เรียกโมเดลสร้างคำตอบ
+- การจำกัดการเรียก AI ใช้ Rate Limit ต่อ IP และต่อ UID ตาม Binding `CHAT_LIMITER`
 - แนะนำให้ตั้งวงเงินใช้จ่ายรายเดือนใน OpenAI Dashboard → Settings → Limits
 
 ## 5. กำหนดสิทธิ์ผู้ดูแล (ทำครั้งเดียว)
@@ -62,14 +64,20 @@ Cloudflare Workers Free มีโควตาคำขอ 100,000 ครั้�
 OpenAI API คิดค่าใช้จ่ายแยกจาก ChatGPT; หากไม่มีงบ ให้ปิดการเรียก OpenAI API และใช้เฉพาะส่วนที่ไม่เรียก API จนกว่าจะมีงบหรือเครดิตที่ได้รับอนุมัติ
 
 ## 8. ความปลอดภัยและการเปิดใช้งาน
-- ห้ามใส่ OpenAI API Key, Service Account JSON, รหัสผ่าน หรือข้อมูลนักเรียนใน GitHub (มี `.gitignore` ช่วยกันไว้แล้ว)
-- **ปิดการสมัครผ่าน Firebase Console** ไว้จนกว่าจะพร้อมเปิดรับสมาชิกจริง: Authentication → Settings → User actions → ยกเลิก "Enable create (sign-up)"
-- **จำกัด Browser API Key** ใน Google Cloud Console → APIs & Services → Credentials:
+- ห้ามใส่ OpenAI API Key, Service Account JSON, รหัสผ่าน หรือข้อมูลผู้ใช้ใน GitHub; `OPENAI_API_KEY` ต้องอยู่ใน Cloudflare Worker Secret เท่านั้น
+- จำกัด Browser Firebase API Key ใน Google Cloud Console → APIs & Services → Credentials:
   - Website restrictions: `https://chok-2010.github.io/*` (และ `http://localhost/*` สำหรับทดสอบ)
   - API restrictions: Identity Toolkit API, Token Service API, Cloud Firestore API
-- ไดอารี่ส่วนตัวอ่านได้เฉพาะเจ้าของบัญชี
-- ทีมดูแลอ่านได้เฉพาะเคสที่ผู้ใช้ส่งและยินยอมแชร์
-- การแชร์กับผู้ปกครองต้องยินยอมแยกต่างหาก
-- ประกาศความเป็นส่วนตัว (`privacy-notice.html`) ต้องกรอกผู้ควบคุมข้อมูล ช่องทางติดต่อ วัตถุประสงค์ ระยะเวลาเก็บรักษา ช่องทางแจ้งเหตุ และวันที่ประกาศให้ครบทั้ง 6 จุด
-- คง `JAIOON_PRIVACY_NOTICE_PUBLISHED=false` จนกว่าจะตรวจสอบและอนุมัติประกาศและขั้นตอนความยินยอมของผู้ใช้ที่เป็นผู้เยาว์แล้ว
-- ทดสอบสิทธิ์ด้วยบัญชีทดสอบแยกกันก่อนรับข้อมูลจริง
+- ไดอารี่ส่วนตัวและภาพวาดอ่านได้เฉพาะเจ้าของบัญชีผ่าน Firestore Rules
+- ทีมดูแลอ่านได้เฉพาะข้อมูลโปรไฟล์พื้นฐานและเคสที่ผู้ใช้ส่งและยินยอมแชร์ ไม่เปิดอ่านไดอารี่หรือประวัติแชต AI
+- ผู้ใช้ต้องเข้าสู่ระบบและบันทึกความยินยอมใช้ AI ในหน้า AI; การส่งข้อมูลอารมณ์ ผลแบบทดสอบ และขวดระบายใจต้องเลือกอนุญาตแยกประเภท และปิดไว้เป็นค่าเริ่มต้น
+- AI จะยังปฏิเสธคำขอจนกว่า `guardianAiConsentStatus` ในโปรไฟล์จะเป็น `verified`; ผู้ดูแลต้องยืนยันจากการตรวจสอบผู้ปกครองผ่านช่องทางแยกจริง ห้ามกดยืนยันจากการติ๊กช่องหรือคำบอกของสมาชิกเพียงอย่างเดียว
+- ผู้ดูแลเปลี่ยนสถานะนี้ได้ในหน้า Admin → สมาชิก; ระบบบันทึก UID ผู้ตรวจและเวลาในโปรไฟล์ พร้อม audit log
+- ผู้ใช้ลบบัญชีได้ที่โปรไฟล์ → บัญชีและความปลอดภัย → ลบบัญชีและข้อมูลทั้งหมด ต้องยืนยันรหัสผ่านปัจจุบัน; ฟังก์ชันลบเอกสาร private, ภาพวาด, เคสของเจ้าของ และโปรไฟล์ก่อนลบบัญชี Firebase
+- ประกาศความเป็นส่วนตัว (`privacy-notice.html`) อธิบายการใช้ Firebase, Cloudflare Worker, OpenAI, การเลือกแชร์ข้อมูล และการลบบัญชีแล้ว แต่ผู้รับผิดชอบโครงการ/ผู้ใหญ่ที่เกี่ยวข้องยังควรทบทวนให้ตรงกับการดำเนินงานและกฎหมายก่อนใช้กับผู้ใช้จริง
+- `firebase-config.js` ตั้ง `JAIOON_PRIVACY_NOTICE_PUBLISHED=true` อยู่ในขณะนี้ ซึ่งเปิดให้สมัครสมาชิก; ค่านี้เป็นเพียงสวิตช์ของหน้าเว็บ ไม่ใช่การรับรองว่าผ่านการตรวจสอบทางกฎหมาย หากยังไม่พร้อม ให้ตั้งเป็น `false` เพื่อหยุดการสมัคร
+- หลังแก้ `firestore.rules` ต้อง deploy rules รุ่นใหม่ก่อนฟังก์ชันลบบัญชีและอนุมัติผู้ปกครองจึงจะทำงานได้:
+  ```bash
+  firebase deploy --project tp-4-5 --only firestore:rules
+  ```
+- หลังแก้ Worker ต้อง deploy อีกครั้งด้วย `npx wrangler deploy`; AI จะยังไม่เปิดจนกว่าจะตั้ง Secret, ตั้ง `FIREBASE_PROJECT_ID`, deploy Worker และอนุมัติความยินยอมของบัญชี

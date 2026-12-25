@@ -398,6 +398,16 @@ export default {
     if (aiConsent.enabled !== true || aiConsent.version !== "jaioon-ai-v1") {
       return json({ ok: false, error: "ai_consent_required" }, 403, origin);
     }
+    let publicSiteConfig = null;
+    try {
+      publicSiteConfig = await getOwnFirestoreDocument(projectId, "siteConfig/public", firebaseToken);
+    } catch (err) {
+      return json({ ok: false, error: err.message || "site_config_unavailable" }, 503, origin);
+    }
+    if (publicSiteConfig?.config?.systemControl?.enableAi === false) {
+      return json({ ok: false, error: "ai_disabled_by_admin" }, 403, origin);
+    }
+
     const permissions = aiConsent.context || {};
     let optionalContext = "";
     if (permissions.moods === true || permissions.tests === true || permissions.jar === true) {
@@ -415,7 +425,11 @@ export default {
 
     const latest = messages.slice().reverse().find(function (m) { return m.role === "user"; }).content;
     try {
-      const inputModeration = await moderate(latest, env.OPENAI_API_KEY);
+      const moderationInput = messages
+        .filter(function (message) { return message.role === "user"; })
+        .map(function (message) { return message.content; })
+        .join("\\n") + (optionalContext ? "\\n" + optionalContext : "");
+      const inputModeration = await moderate(moderationInput.slice(-12000), env.OPENAI_API_KEY);
       if (!inputModeration) return json({ ok: false, error: "safety_check_unavailable" }, 503, origin);
       if (isUrgent(inputModeration)) {
         return json({

@@ -728,7 +728,7 @@ let activeQuiz = null; // { id, title, questions, answers, index, isCombined, ca
 let selectedMoodObj = null;
 
 // Jar selection
-let selectedJarTag = { tag: 'เศร้า', color: '#BFD7EA', emoji: '😢' };
+let selectedJarTag = { tag: 'เศร้า', color: '#BFD7EA', emoji: '💧' };
 let activeJarFilter = 'ทั้งหมด';
 
 // AI state
@@ -880,7 +880,10 @@ function playTone(freq = 523.25, duration = 0.14, type = 'sine', vol = 0.08) {
 function toggleSfx() {
   sfxEnabled = !sfxEnabled;
   safeSetStorage(STORAGE_KEYS.SFX, sfxEnabled);
-  document.getElementById('sfxToggleBtn').innerText = sfxEnabled ? '🔔' : '🔕';
+  const sfxBtn = document.getElementById('sfxToggleBtn');
+  if (sfxBtn) sfxBtn.innerText = sfxEnabled ? '🔔' : '🔕';
+  const sfxChk = document.getElementById('userPrefSfx');
+  if (sfxChk) sfxChk.checked = sfxEnabled;
   if (sfxEnabled) playTone(659.25, 0.12);
   showToast(sfxEnabled ? 'เปิดเสียงเอฟเฟกต์นุ่มๆ แล้ว 🔔' : 'ปิดเสียงเอฟเฟกต์แล้ว 🔕');
 }
@@ -923,6 +926,38 @@ function copyText(text) {
 // =========================================================
 // THEME & MASCOT
 // =========================================================
+function updateMobileThemeCycleBtn(theme) {
+  const btn = document.getElementById('mobileThemeCycleBtn');
+  if (!btn) return;
+  const meta = {
+    light: {
+      label: 'ธีมปัจจุบัน: ขาว (แตะเพื่อสลับเป็นอบอุ่น)',
+      svg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>'
+    },
+    warm: {
+      label: 'ธีมปัจจุบัน: อบอุ่น (แตะเพื่อสลับเป็นมืด)',
+      svg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v2M4.93 4.93l1.42 1.42M20 12h2M19.07 4.93l-1.42 1.42"/><path d="M15.94 12.65a4 4 0 0 0-5.92-4.13"/><path d="M17.5 19H7a4 4 0 0 1-.5-7.97 5 5 0 0 1 9.53-1.48A3.5 3.5 0 0 1 17.5 19Z"/></svg>'
+    },
+    dark: {
+      label: 'ธีมปัจจุบัน: มืด (แตะเพื่อสลับเป็นขาว)',
+      svg: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.7 8.7 0 1 0 20.5 14Z"/></svg>'
+    }
+  };
+  const info = meta[theme] || meta.warm;
+  btn.innerHTML = info.svg;
+  btn.setAttribute('aria-label', info.label);
+  btn.title = info.label;
+}
+
+function cycleTheme() {
+  const order = ['light', 'warm', 'dark'];
+  const idx = order.indexOf(currentTheme);
+  const next = order[(idx + 1) % order.length];
+  setTheme(next);
+  const labels = { light: 'ธีมขาวสว่าง', warm: 'ธีมอบอุ่น', dark: 'ธีมมืดสบายตา' };
+  showToast(`สลับเป็น${labels[next] || next}`);
+}
+
 function setTheme(theme) {
   currentTheme = theme;
   document.documentElement.setAttribute('data-theme', theme);
@@ -931,6 +966,7 @@ function setTheme(theme) {
   document.querySelectorAll('[data-theme-btn]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.themeBtn === theme);
   });
+  updateMobileThemeCycleBtn(theme);
 
   renderSkyBackdrop();
   renderMascot(false);
@@ -1158,7 +1194,13 @@ function switchView(viewName, fromHistory = false) {
   if (viewName === 'journey') renderJourney();
   if (viewName === 'articles') renderArticles();
   if (viewName === 'support') renderMySupportCases();
-  if (viewName === 'games') { renderCustomGames(); setTimeout(() => { resizeBubbleCanvas(); resizeLanternCanvas(); }, 60); }
+  if (viewName === 'games') {
+    renderCustomGames();
+    setTimeout(() => {
+      if (activeGameTab === 'bubble') initBubbleGame();
+      if (activeGameTab === 'lantern') initLanternCanvas();
+    }, 60);
+  }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
   playTone(440, 0.07, 'sine', 0.04);
@@ -2685,6 +2727,25 @@ function setJarStyle(shape, btn) {
   if (btn) playGlassClink(1.06);
 }
 
+const JAR_DEFAULT_EMOJIS = {
+  'เศร้า': '💧',
+  'กังวล': '🌀',
+  'เหนื่อย': '🌙',
+  'หงุดหงิด': '🌧️',
+  'เรื่องดีๆ': '✨'
+};
+
+function formatJarTagLabel(note) {
+  const tag = String(note?.tag || '').trim();
+  const emoji = String(note?.emoji || '').trim();
+  if (!tag) return emoji;
+  if (!emoji || emoji === tag || tag.startsWith(emoji)) {
+    const icon = JAR_DEFAULT_EMOJIS[tag];
+    return icon ? `${icon} ${tag}` : tag;
+  }
+  return `${emoji} ${tag}`;
+}
+
 function selectJarTag(btn) {
   document.querySelectorAll('.jar-tag-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
@@ -2774,7 +2835,7 @@ function renderJar(skipSync = false) {
   listEl.innerHTML = filtered.map(n => `
     <div class="jar-note-card" role="button" tabindex="0" style="background:${n.color};" onclick="openJarNote(${n.id})">
       <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:6px;opacity:0.8;">
-        <strong>${n.emoji} ${n.tag}</strong>
+        <strong>${escapeHtml(formatJarTagLabel(n))}</strong>
         <span>${n.date}</span>
       </div>
       <div style="font-size:0.9rem;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(n.text)}</div>
@@ -2792,7 +2853,7 @@ function openJarNote(id) {
   const note = data.jar.find(n => n.id === id);
   if (!note) return;
 
-  document.getElementById('jarModalTag').innerText = `${note.emoji} ${note.tag}`;
+  document.getElementById('jarModalTag').innerText = formatJarTagLabel(note);
   document.getElementById('jarModalDate').innerText = `บันทึกเมื่อ ${note.date}`;
   const textBox = document.getElementById('jarModalText');
   textBox.style.background = note.color;
@@ -3026,7 +3087,11 @@ function updateGameTabUI() {
   });
   if (activeBtn && inGame) {
     requestAnimationFrame(() => {
-      try { activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (e) {}
+      const tabsBar = document.getElementById('gameTabsBar');
+      if (tabsBar && activeBtn) {
+        const targetLeft = activeBtn.offsetLeft - (tabsBar.clientWidth - activeBtn.clientWidth) / 2;
+        tabsBar.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' });
+      }
     });
   }
 }
@@ -3038,10 +3103,11 @@ function switchGameTab(tab) {
   if (tab !== 'catch-heart' && typeof stopCatchHeartGame === 'function') stopCatchHeartGame(false);
   activeGameTab = tab;
   updateGameTabUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
   playTone(440, 0.07, 'sine', 0.035);
   requestAnimationFrame(() => {
-    if (tab === 'bubble') resizeBubbleCanvas();
-    if (tab === 'lantern') resizeLanternCanvas();
+    if (tab === 'bubble') initBubbleGame();
+    if (tab === 'lantern') initLanternCanvas();
     if (tab === 'doodle') { initBuiltInDoodleCanvas(); renderDrawingGallery(); }
     if (tab === 'catch-heart' && typeof updateCatchBestUI === 'function') updateCatchBestUI();
   });
@@ -3973,6 +4039,12 @@ function handleBubblePop(event) {
   }
 }
 function animateBubbles() {
+  const visible = document.getElementById('view-games')?.classList.contains('active')
+    && document.getElementById('game-panel-bubble')?.classList.contains('active');
+  if (!visible) {
+    gameBubbleLoopStarted = false;
+    return;
+  }
   if (gameBubbleCtx && gameBubbleCanvas && gameBubbleCanvas._logicalWidth) {
     const ctx = gameBubbleCtx, width = gameBubbleCanvas._logicalWidth, height = gameBubbleCanvas._logicalHeight;
     ctx.clearRect(0, 0, width, height);
@@ -4090,6 +4162,12 @@ function releaseLantern(event) {
   playTone(523.25, 0.16, 'sine', 0.06);
 }
 function animateLanterns() {
+  const visible = document.getElementById('view-games')?.classList.contains('active')
+    && document.getElementById('game-panel-lantern')?.classList.contains('active');
+  if (!visible) {
+    gameLanternLoopStarted = false;
+    return;
+  }
   if (gameLanternCtx && gameLanternCanvas && gameLanternCanvas._logicalWidth) {
     const ctx = gameLanternCtx, width = gameLanternCanvas._logicalWidth, height = gameLanternCanvas._logicalHeight;
     if (!ambientLanternsSeeded) seedAmbientLanterns(width, height);
@@ -5251,6 +5329,28 @@ function previewUserFontScale(scale) {
 
 function markUserPrefChanged() {}
 
+async function handleUserPrefSwitchChange(key, checked) {
+  const next = Boolean(checked);
+  if (key === 'sfx') {
+    sfxEnabled = next;
+    safeSetStorage(STORAGE_KEYS.SFX, sfxEnabled);
+    const sfxBtn = document.getElementById('sfxToggleBtn');
+    if (sfxBtn) sfxBtn.innerText = sfxEnabled ? '🔔' : '🔕';
+    if (sfxEnabled) playTone(659.25, 0.12);
+    return;
+  }
+  if (key === 'reduceMotion') {
+    const prefs = { ...loadUserPreferences(), reduceMotion: next };
+    saveUserPreferencesLocal(prefs);
+    applyUserPreferences(prefs);
+    await saveUserPreferencesCloud(prefs);
+    return;
+  }
+  if (key === 'autoGuideOff') {
+    setPageGuideAutoOff(next, { silent: true });
+  }
+}
+
 async function saveUserAppPreferences() {
   const fontScale = document.getElementById('userPrefFontScale')?.value || 'normal';
   const reduceMotion = Boolean(document.getElementById('userPrefReduceMotion')?.checked);
@@ -5261,7 +5361,7 @@ async function saveUserAppPreferences() {
   safeSetStorage(STORAGE_KEYS.SFX, sfxEnabled);
   const sfxBtn = document.getElementById('sfxToggleBtn');
   if (sfxBtn) sfxBtn.innerText = sfxEnabled ? '🔔' : '🔕';
-  setPageGuideAutoOff(autoOff);
+  setPageGuideAutoOff(autoOff, { silent: true });
 
   const prefs = {
     ...loadUserPreferences(),
@@ -5666,7 +5766,7 @@ function escapeHtml(str) {
 const TOUR_STORAGE_KEY = 'jaioon_cartoon_tour_mute_v2';
 let cartoonTourIdx = 0;
 
-const JAIOON_PAGE_MANUAL = [{"id":"home","icon":"🏠","label":"หน้าหลัก","title":"เริ่มต้นที่หน้าหลัก","intro":"หน้าแรกเน้น 3 ตัวเลือกหลักกดง่าย และเข้าถึงเมนูทั้งหมดได้โดยตรงจากแถบด้านล่าง","steps":["1. ลงเรือ 35 ข้อ — ล่องเรือสำรวจความรู้สึก 5 ด้านพร้อมสรุปตัวตน","2. เพื่อน AI ใจอุ่น — พูดคุยและระบายความรู้สึกอย่างสบายใจ","3. เกมพักใจ — มินิเกมเบาใจ เช่น ฟองสบู่ โคมลอย จับคู่ วาดรูป คาลิมบา และรับใจอุ่น","เมนูทั้งหมดทั้ง 8 ปุ่ม (หน้าหลัก ลงเรือ ขวดใจ เกม AI สถิติ เส้นทาง ช่วยเหลือ) อยู่ที่แถบด้านล่างโดยตรง"]},{"id":"assess","icon":"⛵","label":"ล่องเรือสำรวจใจ","title":"สำรวจความรู้สึกผ่านแบบคำถาม","intro":"เลือกหัวข้อที่อยากทบทวน แล้วค่อย ๆ ตอบตามความรู้สึกในช่วงนี้","steps":["เลือกแบบสำรวจรวม หรือเลือกหัวข้อเฉพาะที่สนใจ","ตั้งชื่อเรือและเลือกแบบเรือได้ตามชอบ","ตอบตามความรู้สึกจริง ข้ามหรือหยุดพักได้","อ่านผลในฐานะข้อสังเกตเบื้องต้น ไม่ใช่การวินิจฉัยโรค"]},{"id":"jar","icon":"🫙","label":"ขวดระบายใจ","title":"เขียนแล้วเก็บไว้ในขวดใจ","intro":"ใช้เขียนสิ่งที่อยากบันทึก แยกหมวด และย้อนกลับมาอ่านได้","steps":["เลือกหมวดความรู้สึกก่อนเขียน","เขียนเฉพาะสิ่งที่สบายใจจะแบ่งปัน ไม่ต้องใส่ชื่อหรือข้อมูลของคนอื่น","กดหย่อนลูกแก้วเพื่อบันทึก","ใช้ตัวกรองเพื่อหาเรื่องเก่า แตะการ์ดเพื่ออ่าน และลบรายการที่ไม่ต้องการได้"]},{"id":"games","icon":"🎮","label":"พักใจและเกม","title":"เลือกกิจกรรมที่อยากเล่น","intro":"เกมสั้น ๆ สำหรับพักจากหน้าจอเรียนและทำกิจกรรมสร้างสรรค์","steps":["เลือกเกมจากรายการ แล้วกดเข้าเล่น","เกมจับคู่มีระดับและจำนวนครั้งที่เปิดการ์ด","กระดานวาดรูปมีสี เครื่องมือวาด ยางลบ ย้อนกลับ และบันทึกผลงาน","ผลงานที่กดบันทึกจะอยู่ในแกลเลอรีของบัญชีหรือเบราว์เซอร์ที่ใช้งาน"]},{"id":"ai","icon":"🤖","label":"เพื่อน AI","title":"คุยกับเพื่อน AI","intro":"พื้นที่สนทนาเพื่อช่วยเรียบเรียงความคิดและรับฟังเบื้องต้น","steps":["เลือกหมวดเรื่องที่อยากพูดคุย","อ่านคำชี้แจงความเป็นส่วนตัวและทำตามเงื่อนไขก่อนส่งข้อความ","หลีกเลี่ยงชื่อจริง ที่อยู่ เบอร์โทร รหัสผ่าน และข้อมูลระบุตัวตน","AI ไม่ใช่แพทย์ นักจิตวิทยา หรือบริการฉุกเฉิน หากต้องการความช่วยเหลือเร่งด่วนให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญ"]},{"id":"stats","icon":"📈","label":"สถิติ","title":"ติดตามอารมณ์แบบเรียลไทม์และรายงาน PDF","intro":"เช็กความรู้สึกที่ผ่านมาแบบเรียลไทม์ว่าอาการลดลง ทรงตัว หรือหนักมากขึ้น","steps":["บันทึกอารมณ์และอาการร่วมได้ทุกวัน ระบบจะอัปเดตแนวโน้มแบบเรียลไทม์ทันที","สถิติเชิงลึกและรายงาน PDF จะปลดล็อกเมื่อบันทึกครบ 1 เดือน (30 วัน) และดูได้ต่อเนื่องสูงสุด 12 เดือน (1 ปี)","เลือกช่วงเวลา 1, 3, 6 หรือ 12 เดือน หรือเจาะจงดูรายเดือนได้","กดบันทึกเป็น PDF (ฉบับทางการ A4) เพื่อนำไปพิมพ์ส่งหรือปรึกษาแพทย์/ผู้เชี่ยวชาญ"]},{"id":"articles","icon":"📚","label":"บทความ","title":"อ่านบทความดูแลใจ","intro":"เลือกอ่านเนื้อหาสั้น ๆ ตามหัวข้อที่สนใจ","steps":["เลือกหมวดหมู่จากแถบตัวกรอง","กดการ์ดบทความเพื่ออ่านฉบับเต็ม","ใช้เนื้อหาเป็นข้อมูลประกอบ ไม่จำเป็นต้องทำตามทุกข้อ"]},{"id":"journey","icon":"📈","label":"เส้นทางใจ","title":"ทบทวนบันทึกที่ผ่านมา","intro":"ดูจำนวนเช็กอิน คะแนนเฉลี่ย กราฟแนวโน้ม และประวัติการสำรวจใจ","steps":["กราฟจะแสดงจากข้อมูลที่บันทึกจริงเมื่อมีข้อมูลเพียงพอ","ปุ่มกราฟตัวอย่างใช้ดูหน้าตากราฟเท่านั้น ไม่เพิ่มข้อมูลตัวอย่างลงในบัญชี","ประวัติอารมณ์และแบบสำรวจเป็นข้อมูลส่วนตัวของเจ้าของบัญชี","หากใช้เครื่องสาธารณะควรออกจากระบบเมื่อใช้งานเสร็จ"]},{"id":"support","icon":"💛","label":"ขอความช่วยเหลือ","title":"ส่งคำขอให้ทีมใจอุ่น","intro":"ใช้เมื่ออยากให้ทีมดูแลรับทราบเรื่องที่ต้องการความช่วยเหลือ","steps":["เลือกหัวข้อและเขียนเฉพาะรายละเอียดที่จำเป็น","อ่านเงื่อนไขการแชร์ข้อมูลก่อนส่ง","ส่งเฉพาะข้อมูลที่คุณยินยอมให้ทีมดูแลเห็น","หากเป็นเรื่องเร่งด่วนหรือเกี่ยวข้องกับความปลอดภัย ให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือหน่วยช่วยเหลือโดยตรง ไม่ต้องรอการตอบกลับจากเว็บ"]}];
+const JAIOON_PAGE_MANUAL = [{"id":"home","icon":"🏠","label":"หน้าหลัก","title":"เริ่มต้นที่หน้าหลัก","intro":"หน้าแรกเน้น 3 ตัวเลือกหลักกดง่าย และเข้าถึงเมนูทั้งหมดได้โดยตรงจากแถบด้านล่าง","steps":["ลงเรือ 35 ข้อ — ล่องเรือสำรวจความรู้สึก 5 ด้านพร้อมสรุปตัวตน","เพื่อน AI ใจอุ่น — พูดคุยและระบายความรู้สึกอย่างสบายใจ","เกมพักใจ — มินิเกมเบาใจ เช่น ฟองสบู่ โคมลอย จับคู่ วาดรูป คาลิมบา และรับใจอุ่น","เมนูทั้งหมด 8 ปุ่ม (หน้าหลัก ลงเรือ ขวดใจ เกม AI สถิติ เส้นทาง ช่วยเหลือ) อยู่ที่แถบด้านล่างโดยตรง"]},{"id":"assess","icon":"⛵","label":"ล่องเรือสำรวจใจ","title":"สำรวจความรู้สึกผ่านแบบคำถาม","intro":"เลือกหัวข้อที่อยากทบทวน แล้วค่อย ๆ ตอบตามความรู้สึกในช่วงนี้","steps":["เลือกแบบสำรวจรวม หรือเลือกหัวข้อเฉพาะที่สนใจ","ตั้งชื่อเรือและเลือกแบบเรือได้ตามชอบ","ตอบตามความรู้สึกจริง ข้ามหรือหยุดพักได้","อ่านผลในฐานะข้อสังเกตเบื้องต้น ไม่ใช่การวินิจฉัยโรค"]},{"id":"jar","icon":"🫙","label":"ขวดระบายใจ","title":"เขียนแล้วเก็บไว้ในขวดใจ","intro":"ใช้เขียนสิ่งที่อยากบันทึก แยกหมวด และย้อนกลับมาอ่านได้","steps":["เลือกหมวดความรู้สึกก่อนเขียน","เขียนเฉพาะสิ่งที่สบายใจจะแบ่งปัน ไม่ต้องใส่ชื่อหรือข้อมูลของคนอื่น","กดหย่อนลูกแก้วเพื่อบันทึก","ใช้ตัวกรองเพื่อหาเรื่องเก่า แตะการ์ดเพื่ออ่าน และลบรายการที่ไม่ต้องการได้"]},{"id":"games","icon":"🎮","label":"พักใจและเกม","title":"เลือกกิจกรรมที่อยากเล่น","intro":"เกมสั้น ๆ สำหรับพักจากหน้าจอเรียนและทำกิจกรรมสร้างสรรค์","steps":["เลือกเกมจากรายการ แล้วกดเข้าเล่น","เกมจับคู่มีระดับและจำนวนครั้งที่เปิดการ์ด","กระดานวาดรูปมีสี เครื่องมือวาด ยางลบ ย้อนกลับ และบันทึกผลงาน","ผลงานที่กดบันทึกจะอยู่ในแกลเลอรีของบัญชีหรือเบราว์เซอร์ที่ใช้งาน"]},{"id":"ai","icon":"🤖","label":"เพื่อน AI","title":"คุยกับเพื่อน AI","intro":"พื้นที่สนทนาเพื่อช่วยเรียบเรียงความคิดและรับฟังเบื้องต้น","steps":["เลือกหมวดเรื่องที่อยากพูดคุย","อ่านคำชี้แจงความเป็นส่วนตัวและทำตามเงื่อนไขก่อนส่งข้อความ","หลีกเลี่ยงชื่อจริง ที่อยู่ เบอร์โทร รหัสผ่าน และข้อมูลระบุตัวตน","AI ไม่ใช่แพทย์ นักจิตวิทยา หรือบริการฉุกเฉิน หากต้องการความช่วยเหลือเร่งด่วนให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือผู้เชี่ยวชาญ"]},{"id":"stats","icon":"📈","label":"สถิติ","title":"ติดตามอารมณ์แบบเรียลไทม์และรายงาน PDF","intro":"เช็กความรู้สึกที่ผ่านมาแบบเรียลไทม์ว่าอาการลดลง ทรงตัว หรือหนักมากขึ้น","steps":["บันทึกอารมณ์และอาการร่วมได้ทุกวัน ระบบจะอัปเดตแนวโน้มแบบเรียลไทม์ทันที","สถิติเชิงลึกและรายงาน PDF จะปลดล็อกเมื่อบันทึกครบ 1 เดือน (30 วัน) และดูได้ต่อเนื่องสูงสุด 12 เดือน (1 ปี)","เลือกช่วงเวลา 1, 3, 6 หรือ 12 เดือน หรือเจาะจงดูรายเดือนได้","กดบันทึกเป็น PDF (ฉบับทางการ A4) เพื่อนำไปพิมพ์ส่งหรือปรึกษาแพทย์/ผู้เชี่ยวชาญ"]},{"id":"articles","icon":"📚","label":"บทความ","title":"อ่านบทความดูแลใจ","intro":"เลือกอ่านเนื้อหาสั้น ๆ ตามหัวข้อที่สนใจ","steps":["เลือกหมวดหมู่จากแถบตัวกรอง","กดการ์ดบทความเพื่ออ่านฉบับเต็ม","ใช้เนื้อหาเป็นข้อมูลประกอบ ไม่จำเป็นต้องทำตามทุกข้อ"]},{"id":"journey","icon":"📈","label":"เส้นทางใจ","title":"ทบทวนบันทึกที่ผ่านมา","intro":"ดูจำนวนเช็กอิน คะแนนเฉลี่ย กราฟแนวโน้ม และประวัติการสำรวจใจ","steps":["กราฟจะแสดงจากข้อมูลที่บันทึกจริงเมื่อมีข้อมูลเพียงพอ","ปุ่มกราฟตัวอย่างใช้ดูหน้าตากราฟเท่านั้น ไม่เพิ่มข้อมูลตัวอย่างลงในบัญชี","ประวัติอารมณ์และแบบสำรวจเป็นข้อมูลส่วนตัวของเจ้าของบัญชี","หากใช้เครื่องสาธารณะควรออกจากระบบเมื่อใช้งานเสร็จ"]},{"id":"support","icon":"💛","label":"ขอความช่วยเหลือ","title":"ส่งคำขอให้ทีมใจอุ่น","intro":"ใช้เมื่ออยากให้ทีมดูแลรับทราบเรื่องที่ต้องการความช่วยเหลือ","steps":["เลือกหัวข้อและเขียนเฉพาะรายละเอียดที่จำเป็น","อ่านเงื่อนไขการแชร์ข้อมูลก่อนส่ง","ส่งเฉพาะข้อมูลที่คุณยินยอมให้ทีมดูแลเห็น","หากเป็นเรื่องเร่งด่วนหรือเกี่ยวข้องกับความปลอดภัย ให้ติดต่อผู้ใหญ่ที่ไว้ใจหรือหน่วยช่วยเหลือโดยตรง ไม่ต้องรอการตอบกลับจากเว็บ"]}];
 const PAGE_GUIDE_AUTO_OFF_KEY = 'jaioon_page_guide_auto_off_v1';
 const TOUR_SEEN_KEY = 'jaioon_welcome_tour_seen_v1';
 let pageGuideTimer = null;
@@ -5685,12 +5785,12 @@ function closePageGuide() {
   if (card) card.hidden = true;
 }
 
-function setPageGuideAutoOff(checked) {
+function setPageGuideAutoOff(checked, opts = {}) {
   if (checked) {
     safeSetStorage(PAGE_GUIDE_AUTO_OFF_KEY, '1');
     safeSetStorage(TOUR_STORAGE_KEY, '1');
     closePageGuide();
-    showToast('ปิดคำแนะนำอัตโนมัติแล้ว ยังเปิดอ่านคู่มือจากมุมขวาบนได้');
+    if (!opts.silent) showToast('ปิดคำแนะนำอัตโนมัติแล้ว ยังเปิดอ่านคู่มือจากมุมขวาบนได้');
   } else {
     safeRemoveStorage(PAGE_GUIDE_AUTO_OFF_KEY);
     safeRemoveStorage(TOUR_STORAGE_KEY);
@@ -6296,7 +6396,13 @@ function previewTourBackgroundView(viewName) {
     btn.classList.toggle('active', btn.dataset.view === viewName);
   });
   if (viewName === 'jar') renderJar();
-  if (viewName === 'games') { renderCustomGames(); setTimeout(() => { resizeBubbleCanvas(); resizeLanternCanvas(); }, 50); }
+  if (viewName === 'games') {
+    renderCustomGames();
+    setTimeout(() => {
+      if (activeGameTab === 'bubble') initBubbleGame();
+      if (activeGameTab === 'lantern') initLanternCanvas();
+    }, 50);
+  }
 }
 
 function renderCartoonTourSlide() {
@@ -6495,8 +6601,6 @@ function initJaiOonApp() {
     bindHorizontalScroller(document.getElementById('gameLobbyGrid'));
     bindHorizontalScroller(document.getElementById('gameTabsBar'));
     updateCatchBestUI();
-    initBubbleGame();
-    initLanternCanvas();
     initMemoryGame();
     renderCustomGames();
     renderArticles();

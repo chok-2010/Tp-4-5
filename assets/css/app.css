@@ -1814,7 +1814,7 @@ label.choice-btn {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(54, 41, 34, 0.48);
+  background: rgba(28, 20, 26, 0.56);
   backdrop-filter: blur(4px);
   z-index: 200;
   display: none;
@@ -1825,12 +1825,15 @@ label.choice-btn {
 
 .modal-backdrop.open {
   display: flex;
-  animation: fadeIn 0.2s ease;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+.modal-backdrop.open > .modal-card {
+  animation: modalCardPop 0.14s ease-out;
+}
+
+@keyframes modalCardPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
 .modal-card {
@@ -2456,7 +2459,23 @@ body {
 .card { box-shadow: 0 8px 24px rgba(74,56,40,.055); }
 .section-title { letter-spacing:-.02em; }
 @media (max-width: 900px) { .nav-links { overflow-x:auto; max-width:100%; } .nav-btn { white-space:nowrap; } }
-@media (max-width: 640px) { .theme-switcher { display:none; } .brand-logo { width:40px;height:40px; } }
+.mobile-theme-cycle-btn {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .theme-switcher { display:none; }
+  .mobile-theme-cycle-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0;
+  }
+  .brand-logo { width:40px;height:40px; }
+}
 
 
 /* =========================================================
@@ -4374,14 +4393,29 @@ button, input, textarea, select { font-family: var(--font-main); }
 }
 
 /* Consent box above chat input */
+#view-ai .chat-box {
+  height: auto;
+  min-height: 540px;
+}
+
+#view-ai .chat-messages {
+  min-height: 220px;
+}
+
 #view-ai .ai-consent-box {
   margin-top: 10px;
   margin-bottom: 10px;
+  padding: 10px 12px;
+}
+
+#view-games,
+#view-ai {
+  padding-bottom: 24px;
 }
 
 /* Prevent footer overlap with fixed bottom nav */
 body {
-  padding-bottom: 118px;
+  padding-bottom: 138px;
 }
 
 @media (max-width: 720px) {
@@ -6303,6 +6337,11 @@ textarea.input-field:focus {
   flex-direction: column;
   padding: 20px 22px;
   overflow: hidden;
+  background: var(--surface-solid) !important;
+}
+
+[data-theme="dark"] .official-pdf-modal-card {
+  background: #1A1F32 !important;
 }
 
 [data-theme="dark"] .official-pdf-toolbar .input,

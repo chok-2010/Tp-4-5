@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;500;600;700&family=Mali:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#f6f2eb">
-  <link rel="stylesheet" href="./assets/css/app.css?v=30">
+  <link rel="stylesheet" href="./assets/css/app.css?v=33">
 </head>
 <body class="admin-standalone-body">
   <!-- Full-Page Secure Admin Auth Gate -->
@@ -209,11 +209,6 @@
                 <label class="form-label">เปลี่ยนรูปก้อนเมฆเอง (URL หรืออัปโหลดไฟล์ PNG/SVG)</label>
                 <input type="text" class="input-field" id="admCloudImgUrl" placeholder="วางลิงก์รูปเมฆ หรือเลือกไฟล์ด้านล่าง">
                 <input type="file" accept="image/*" style="font-size:0.8rem;margin-top:4px;" onchange="handleAdminImageUpload(event, 'admCloudImgUrl')">
-              </div>
-              <div class="form-group">
-                <label class="form-label">เปลี่ยนรูปน้องเมฆปุยหน้าแรก (เว้นว่างใช้ภาพวาดเดิม)</label>
-                <input type="text" class="input-field" id="admMascotImgUrl" placeholder="วางลิงก์รูป หรือเลือกไฟล์ด้านล่าง">
-                <input type="file" accept="image/*" style="font-size:0.8rem;margin-top:4px;" onchange="handleAdminImageUpload(event, 'admMascotImgUrl')">
               </div>
             </div>
             <button type="button" class="btn btn-primary" onclick="saveAdminAppearance()">บันทึกการตกแต่งและซิงก์หน้าเว็บ</button>
@@ -560,6 +555,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="./assets/js/site-config-defaults.js?v=2"></script>
-  <script src="./assets/js/admin.js?v=2"></script>
+  <script src="./assets/js/admin.js?v=3"></script>
 </body>
 </html>

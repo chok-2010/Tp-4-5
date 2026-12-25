@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@400;500;600;700&family=Mali:wght@500;600;700&family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#f6f2eb">
   <meta name="description" content="พื้นที่บันทึกความรู้สึกส่วนตัวสำหรับวัยเรียน">
-  <link rel="stylesheet" href="./assets/css/app.css?v=32">
+  <link rel="stylesheet" href="./assets/css/app.css?v=33">
 </head>
 <body>
   <!-- Floating Cute Sky Clouds (Customizable in Admin Studio) -->
@@ -33,6 +33,9 @@
           <button class="theme-btn active" data-theme-btn="warm" onclick="setTheme('warm')">อบอุ่น</button>
           <button class="theme-btn" data-theme-btn="dark" onclick="setTheme('dark')">มืด</button>
         </div>
+        <button class="icon-pill mobile-theme-cycle-btn stats-no-icon-rewrite" id="mobileThemeCycleBtn" type="button" onclick="cycleTheme()" title="สลับธีมสีเว็บ (ขาว/อบอุ่น/มืด)" aria-label="สลับธีมสีเว็บ">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        </button>
         <button class="icon-pill" id="tourReplayBtn" type="button" onclick="openHelpManual()" title="เปิดคู่มือการใช้งานเว็บไซต์">คู่มือ</button>
         <button class="icon-pill" id="sfxToggleBtn" onclick="toggleSfx()" title="เปิด/ปิดเสียงเอฟเฟกต์">เสียง</button>
         <button class="icon-pill primary" id="authBtn" onclick="openModal('authModal')">เข้าสู่ระบบ</button>
@@ -639,11 +642,11 @@
           <h3>เก็บความรู้สึกเป็นลูกแก้วสี</h3>
           <p class="section-desc">เลือกสีลูกแก้วตามความรู้สึกตอนนี้ แล้วหย่อนลงขวดโหลใส</p>
           <div class="color-dots" id="jarTagSelector">
-            <button class="jar-tag-btn active" data-tag="เศร้า" data-color="#BFD7EA" data-emoji="เศร้า" style="background:#BFD7EA;" onclick="selectJarTag(this)">เศร้า</button>
-            <button class="jar-tag-btn" data-tag="กังวล" data-color="#D8C8F2" data-emoji="กังวล" style="background:#D8C8F2;" onclick="selectJarTag(this)">กังวล</button>
-            <button class="jar-tag-btn" data-tag="เหนื่อย" data-color="#F7C9B6" data-emoji="เหนื่อย" style="background:#F7C9B6;" onclick="selectJarTag(this)">เหนื่อย</button>
-            <button class="jar-tag-btn" data-tag="หงุดหงิด" data-color="#F6B8C2" data-emoji="หงุดหงิด" style="background:#F6B8C2;" onclick="selectJarTag(this)">หงุดหงิด</button>
-            <button class="jar-tag-btn" data-tag="เรื่องดีๆ" data-color="#FBE7A1" data-emoji="เรื่องดี" style="background:#FBE7A1;" onclick="selectJarTag(this)">เรื่องดีๆ</button>
+            <button class="jar-tag-btn active" data-tag="เศร้า" data-color="#BFD7EA" data-emoji="💧" style="background:#BFD7EA;" onclick="selectJarTag(this)">เศร้า</button>
+            <button class="jar-tag-btn" data-tag="กังวล" data-color="#D8C8F2" data-emoji="🌀" style="background:#D8C8F2;" onclick="selectJarTag(this)">กังวล</button>
+            <button class="jar-tag-btn" data-tag="เหนื่อย" data-color="#F7C9B6" data-emoji="🌙" style="background:#F7C9B6;" onclick="selectJarTag(this)">เหนื่อย</button>
+            <button class="jar-tag-btn" data-tag="หงุดหงิด" data-color="#F6B8C2" data-emoji="🌧️" style="background:#F6B8C2;" onclick="selectJarTag(this)">หงุดหงิด</button>
+            <button class="jar-tag-btn" data-tag="เรื่องดีๆ" data-color="#FBE7A1" data-emoji="✨" style="background:#FBE7A1;" onclick="selectJarTag(this)">เรื่องดีๆ</button>
           </div>
           <textarea class="input-field" id="jarNoteInput" rows="5" placeholder="วันนี้เกิดอะไรขึ้น ระบายออกมาให้หมดเลยนะ ลูกแก้วสีนี้จะเก็บไว้เป็นความลับในขวดโหลให้เธอเอง..."></textarea>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;flex-wrap:wrap;gap:10px;">
@@ -1399,7 +1402,7 @@
                 <small>เสียงคลิกและเสียงประกอบเบาๆ ในเว็บและมินิเกม</small>
               </span>
               <span class="ui-switch">
-                <input type="checkbox" id="userPrefSfx">
+                <input type="checkbox" id="userPrefSfx" onchange="handleUserPrefSwitchChange('sfx', this.checked)">
                 <span class="ui-switch-slider" aria-hidden="true"></span>
               </span>
             </label>
@@ -1409,7 +1412,7 @@
                 <small>ช่วยให้หน้าจอนิ่งและสบายตาขึ้น</small>
               </span>
               <span class="ui-switch">
-                <input type="checkbox" id="userPrefReduceMotion">
+                <input type="checkbox" id="userPrefReduceMotion" onchange="handleUserPrefSwitchChange('reduceMotion', this.checked)">
                 <span class="ui-switch-slider" aria-hidden="true"></span>
               </span>
             </label>
@@ -1419,7 +1422,7 @@
                 <small>ยังเปิดคู่มือจากปุ่มด้านบนได้ทุกเมื่อ</small>
               </span>
               <span class="ui-switch">
-                <input type="checkbox" id="userPrefAutoGuideOff">
+                <input type="checkbox" id="userPrefAutoGuideOff" onchange="handleUserPrefSwitchChange('autoGuideOff', this.checked)">
                 <span class="ui-switch-slider" aria-hidden="true"></span>
               </span>
             </label>
@@ -1595,7 +1598,7 @@
   <div class="modal-backdrop" id="helpManualModal" onclick="backdropClose(event, 'helpManualModal')">
     <div class="modal-card wide help-manual-modal">
       <button class="modal-close" type="button" onclick="closeModal('helpManualModal')">✕</button>
-      <div class="help-manual-heading"><span class="badge">JAi-OON GUIDE</span><h2>คู่มือการใช้งานใจอุ่น</h2><p>เลือกหน้าที่ต้องการอ่านได้จากเมนูด้านซ้าย</p></div>
+      <div class="help-manual-heading"><span class="badge">JAI-OON GUIDE</span><h2>คู่มือการใช้งานใจอุ่น</h2><p>เลือกหน้าที่ต้องการอ่านได้จากเมนูด้านซ้าย</p></div>
       <div class="help-manual-layout"><nav id="helpManualNav" aria-label="หัวข้อคู่มือ"></nav><article id="helpManualBody"></article></div>
       <div class="help-manual-footer"><label><input type="checkbox" id="helpManualAutoOff" onchange="setPageGuideAutoOff(this.checked)"> ไม่ต้องแสดงคำแนะนำอัตโนมัติอีก</label><span>ยังเปิดคู่มือนี้ได้จากมุมขวาบนทุกเมื่อ</span></div>
     </div>
@@ -1678,7 +1681,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="./assets/js/site-config-defaults.js?v=2"></script>
-  <script src="./assets/js/app.js?v=32"></script>
+  <script src="./assets/js/app.js?v=33"></script>
   <script src="./assets/js/ui-icons.js?v=28"></script>
 
 </body>

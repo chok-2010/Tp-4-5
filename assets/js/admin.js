@@ -816,7 +816,6 @@ function populateAdminForm() {
   setVal('admCloudStyle', siteConfig.cloudStyle || 'cute');
   setVal('admCloudOpacity', siteConfig.cloudOpacity || 80);
   setVal('admCloudImgUrl', siteConfig.cloudImgUrl || '');
-  setVal('admMascotImgUrl', siteConfig.mascotImgUrl || '');
 
   const sc = { ...DEFAULT_CONFIG.systemControl, ...(siteConfig.systemControl || {}) };
   setVal('admAnnouncement', siteConfig.announcement);
@@ -860,7 +859,8 @@ function saveAdminAppearance() {
   siteConfig.cloudStyle = document.getElementById('admCloudStyle').value;
   siteConfig.cloudOpacity = parseInt(document.getElementById('admCloudOpacity').value, 10) || 80;
   siteConfig.cloudImgUrl = document.getElementById('admCloudImgUrl').value.trim();
-  siteConfig.mascotImgUrl = document.getElementById('admMascotImgUrl').value.trim();
+  const mascotInput = document.getElementById('admMascotImgUrl');
+  if (mascotInput) siteConfig.mascotImgUrl = mascotInput.value.trim();
   saveConfig();
   showToast('บันทึกและกำลังซิงก์การตกแต่งไปยังหน้าเว็บหลัก');
 }

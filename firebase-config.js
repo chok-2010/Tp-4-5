@@ -14,7 +14,7 @@ window.JAIOON_FIREBASE_CONFIG = {
   measurementId: "G-D4RL5ZH7SK"
 };
 
-// Privacy notice completed and published on 2026-12-24.
+// Privacy notice revised on 2026-12-25. The published flag only controls registration; it is not a legal-compliance certification.
 window.JAIOON_PRIVACY_NOTICE_PUBLISHED = true;
 
 // ใส่ URL ของ Cloudflare Worker ที่ deploy แล้ว (เช่น https://tp-2568.thaweechok411.workers.dev)

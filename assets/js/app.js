@@ -87,6 +87,7 @@ function initFirebaseV4() {
           };
           safeSetStorage(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
           await loadCloudUserData();
+          await loadAiConsentSettings();
           if (typeof loadCloudUserPreferences === 'function') await loadCloudUserPreferences();
           await loadCloudDrawingGallery();
         } catch (error) {
@@ -97,6 +98,7 @@ function initFirebaseV4() {
         currentUser = null;
         cloudUserDataReady = false;
         safeRemoveStorage(STORAGE_KEYS.SESSION);
+        resetAiConsentUi();
         renderDrawingGallery();
       }
       updateAuthButton();
@@ -4529,16 +4531,221 @@ function extractAiReply(json) {
   return '';
 }
 
+
+const AI_CONSENT_VERSION = "jaioon-ai-v1";
+let currentAiConsent = null;
+let currentGuardianAiConsentStatus = "pending";
+
+function getAiConsentControls() {
+  const enabled = document.getElementById("aiPrivacyConsent")?.checked === true;
+  return {
+    enabled,
+    context: {
+      moods: enabled && document.getElementById("aiContextMoods")?.checked === true,
+      tests: enabled && document.getElementById("aiContextTests")?.checked === true,
+      jar: enabled && document.getElementById("aiContextJar")?.checked === true
+    }
+  };
+}
+
+function setAiConsentStatus(message, isError = false) {
+  const el = document.getElementById("aiConsentStatus");
+  if (el) {
+    el.textContent = message;
+    el.style.color = isError ? "#b42345" : "";
+  }
+}
+
+function updateAiGuardianStatusLabel() {
+  const el = document.getElementById("aiGuardianConsentStatus");
+  if (!el) return;
+  el.textContent = currentGuardianAiConsentStatus === "verified"
+    ? "สถานะความยินยอมจากผู้ปกครอง: ผู้ดูแลตรวจสอบแล้ว"
+    : "สถานะความยินยอมจากผู้ปกครอง: ยังไม่ได้ตรวจสอบ — AI จะยังไม่รับข้อความจนกว่าผู้ดูแลจะตรวจสอบตามขั้นตอน";
+}
+
+async function loadAiConsentSettings() {
+  currentAiConsent = null;
+  currentGuardianAiConsentStatus = "pending";
+  const user = firebaseAuth?.currentUser;
+  if (!user || !firestore) {
+    resetAiConsentUi();
+    return;
+  }
+  try {
+    const snap = await firestore.collection("users").doc(user.uid).get();
+    const profile = snap.exists ? snap.data() || {} : {};
+    currentGuardianAiConsentStatus = profile.guardianAiConsentStatus === "verified"
+      ? "verified"
+      : (profile.guardianAiConsentStatus === "revoked" ? "revoked" : "pending");
+    const stored = profile.aiConsent || {};
+    currentAiConsent = stored.version === AI_CONSENT_VERSION && stored.enabled === true
+      ? {
+          version: AI_CONSENT_VERSION,
+          enabled: true,
+          context: {
+            moods: stored.context?.moods === true,
+            tests: stored.context?.tests === true,
+            jar: stored.context?.jar === true
+          }
+        }
+      : { version: AI_CONSENT_VERSION, enabled: false, context: { moods: false, tests: false, jar: false } };
+    const enabledInput = document.getElementById("aiPrivacyConsent");
+    const moodsInput = document.getElementById("aiContextMoods");
+    const testsInput = document.getElementById("aiContextTests");
+    const jarInput = document.getElementById("aiContextJar");
+    if (enabledInput) enabledInput.checked = currentAiConsent.enabled;
+    if (moodsInput) moodsInput.checked = currentAiConsent.context.moods;
+    if (testsInput) testsInput.checked = currentAiConsent.context.tests;
+    if (jarInput) jarInput.checked = currentAiConsent.context.jar;
+    setAiConsentStatus(currentAiConsent.enabled ? "ความยินยอมถูกบันทึกไว้ในบัญชีนี้แล้ว" : "ยังไม่ได้อนุญาตให้ใช้ AI", false);
+    updateAiGuardianStatusLabel();
+  } catch (error) {
+    currentAiConsent = null;
+    setAiConsentStatus("โหลดสถานะความยินยอมไม่สำเร็จ กรุณาเข้าสู่ระบบใหม่", true);
+    updateAiGuardianStatusLabel();
+  }
+}
+
+function resetAiConsentUi() {
+  currentAiConsent = null;
+  currentGuardianAiConsentStatus = "pending";
+  ["aiPrivacyConsent", "aiContextMoods", "aiContextTests", "aiContextJar"].forEach(function (id) {
+    const input = document.getElementById(id);
+    if (input) input.checked = false;
+  });
+  setAiConsentStatus("เข้าสู่ระบบก่อนจึงจะบันทึกความยินยอมได้", false);
+  updateAiGuardianStatusLabel();
+}
+
+async function saveAiConsentSettings() {
+  const user = firebaseAuth?.currentUser;
+  if (!user || !currentUser || !firestore) {
+    setAiConsentStatus("กรุณาเข้าสู่ระบบก่อนบันทึกความยินยอม", true);
+    return showToast("กรุณาเข้าสู่ระบบก่อนใช้ AI");
+  }
+  const selection = getAiConsentControls();
+  const aiConsent = {
+    version: AI_CONSENT_VERSION,
+    enabled: selection.enabled,
+    context: selection.context,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+  try {
+    await firestore.collection("users").doc(user.uid).update({
+      aiConsent,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    currentAiConsent = {
+      version: AI_CONSENT_VERSION,
+      enabled: selection.enabled,
+      context: { ...selection.context }
+    };
+    setAiConsentStatus(selection.enabled ? "บันทึกการอนุญาตแล้ว หากต้องการหยุดใช้ให้ยกเลิกเครื่องหมายและบันทึกอีกครั้ง" : "ยกเลิกการอนุญาตใช้ AI แล้ว", false);
+    updateAiGuardianStatusLabel();
+    showToast(selection.enabled ? "บันทึกการอนุญาตใช้ AI แล้ว" : "ยกเลิกการอนุญาตใช้ AI แล้ว");
+  } catch (error) {
+    setAiConsentStatus("บันทึกไม่สำเร็จ กรุณาตรวจ Firestore Rules แล้วลองใหม่", true);
+    showToast("บันทึกความยินยอมไม่สำเร็จ");
+  }
+}
+
+async function deleteMyAccount() {
+  const user = firebaseAuth?.currentUser;
+  if (!user || !currentUser || !firestore) return showToast("กรุณาเข้าสู่ระบบก่อน");
+  const passwordInput = document.getElementById("deleteAccountPassword");
+  const password = String(passwordInput?.value || "");
+  if (!password) {
+    passwordInput?.focus();
+    return showToast("กรุณากรอกรหัสผ่านปัจจุบันเพื่อยืนยัน");
+  }
+  if (!confirm("ยืนยันลบบัญชีและข้อมูลทั้งหมดใช่ไหม? การดำเนินการนี้ย้อนกลับไม่ได้")) return;
+  const button = document.getElementById("deleteAccountBtn");
+  if (button) { button.disabled = true; button.textContent = "กำลังยืนยันและลบข้อมูล…"; }
+  const uid = user.uid;
+  try {
+    if (!user.email) throw new Error("ไม่พบอีเมลบัญชีสำหรับยืนยันตัวตน");
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, password);
+    await user.reauthenticateWithCredential(credential);
+
+    const privateCollection = firestore.collection("users").doc(uid).collection("private");
+    while (true) {
+      const privateDocs = await privateCollection.limit(400).get();
+      if (privateDocs.empty) break;
+      const batch = firestore.batch();
+      privateDocs.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+
+    const casesQuery = firestore.collection("supportCases").where("ownerUid", "==", uid).limit(400);
+    while (true) {
+      const cases = await casesQuery.get();
+      if (cases.empty) break;
+      const batch = firestore.batch();
+      cases.docs.forEach(doc => batch.delete(doc.ref));
+      await batch.commit();
+    }
+
+    await firestore.collection("users").doc(uid).delete();
+
+    safeRemoveStorage(getUserBucketKey());
+    safeRemoveStorage(getDrawingGalleryStorageKey());
+    safeRemoveStorage(getUserPrefsKey());
+    safeRemoveStorage(STORAGE_KEYS.SESSION);
+
+    await user.delete();
+    currentUser = null;
+    cloudUserDataReady = false;
+    resetAiConsentUi();
+    clearTransientPrivateViews();
+    updateAuthButton();
+    refreshAuthModal();
+    renderJar();
+    renderJourney();
+    if (typeof renderStats === "function") renderStats();
+    if (passwordInput) passwordInput.value = "";
+    showToast("ลบบัญชีและข้อมูลที่ผูกกับบัญชีนี้เรียบร้อยแล้ว");
+  } catch (error) {
+    const message = error?.code === "auth/wrong-password" || error?.code === "auth/invalid-credential"
+      ? "รหัสผ่านไม่ถูกต้อง"
+      : error?.code === "auth/requires-recent-login"
+        ? "กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่ จากนั้นลองลบอีกครั้ง"
+        : error?.code === "permission-denied"
+          ? "ลบข้อมูลไม่สำเร็จ กรุณาให้ผู้ดูแลเผยแพร่ Firestore Rules เวอร์ชันใหม่ก่อน"
+          : (error?.message || "ลบบัญชีไม่สำเร็จ");
+    showToast("ลบบัญชีไม่สำเร็จ: " + message);
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "ลบบัญชีและข้อมูลทั้งหมด"; }
+  }
+}
+
 async function sendAiMessage(presetText = null) {
   const input = document.getElementById('chatInput');
   const sendBtn = document.getElementById('aiSendBtn');
   const message = String(presetText !== null ? presetText : input.value).trim();
   if (!message || window.aiSending) return;
 
+  if (!firebaseAuth?.currentUser || !currentUser) {
+    showToast('กรุณาเข้าสู่ระบบก่อนใช้ AI เพื่อให้ระบบจำกัดข้อมูลไว้เฉพาะบัญชีของคุณ');
+    return;
+  }
   const consent = document.getElementById('aiPrivacyConsent');
   if (!consent?.checked) {
-    showToast('กรุณาอ่านและยืนยันการรับทราบข้อมูลก่อนเริ่มคุยกับ AI');
+    showToast('กรุณาเลือกยินยอมใช้ AI และบันทึกการอนุญาตก่อนเริ่มคุย');
     consent?.focus();
+    return;
+  }
+  const selectedConsent = getAiConsentControls();
+  if (
+    !currentAiConsent ||
+    currentAiConsent.enabled !== true ||
+    JSON.stringify(currentAiConsent.context) !== JSON.stringify(selectedConsent.context)
+  ) {
+    showToast('กรุณากด “บันทึกการอนุญาต” ก่อนส่งข้อความ');
+    return;
+  }
+  if (currentGuardianAiConsentStatus !== "verified") {
+    showToast('บัญชีนี้ยังรอผู้ดูแลตรวจสอบความยินยอมจากผู้ปกครอง จึงยังใช้ AI ไม่ได้');
     return;
   }
 
@@ -4573,7 +4780,14 @@ async function sendAiMessage(presetText = null) {
     ai_rate_limited: 'บริการ AI มีผู้ใช้มาก กรุณาลองใหม่ภายหลัง',
     request_too_large: 'ข้อความยาวเกินไป',
     origin_not_allowed: 'เว็บไซต์นี้ยังไม่ได้รับอนุญาตให้ใช้ AI Backend',
-    backend_not_configured: 'AI Backend ยังไม่ได้ตั้งค่า API Key'
+    backend_not_configured: 'AI Backend ยังไม่ได้ตั้งค่า API Key',
+    authentication_required: 'กรุณาเข้าสู่ระบบใหม่ก่อนใช้ AI',
+    invalid_or_expired_token: 'เซสชันหมดอายุ กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่',
+    profile_not_found: 'ไม่พบโปรไฟล์บัญชีใน Firebase',
+    guardian_consent_pending: 'บัญชียังรอการตรวจสอบความยินยอมจากผู้ปกครอง',
+    ai_consent_required: 'ยังไม่ได้บันทึกความยินยอมให้ใช้ AI',
+    firestore_access_denied: 'ระบบไม่มีสิทธิ์อ่านข้อมูลบัญชีนี้',
+    firestore_unavailable: 'Firebase ยังไม่พร้อมให้บริการ'
   };
 
   try {
@@ -4581,9 +4795,13 @@ async function sendAiMessage(presetText = null) {
     const timeoutId = setTimeout(() => controller.abort(), 35000);
     let response;
     try {
+      const firebaseToken = await firebaseAuth.currentUser.getIdToken();
       response = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ' + firebaseToken
+        },
         credentials: 'omit',
         signal: controller.signal,
         body: JSON.stringify({
@@ -5166,6 +5384,7 @@ async function handleRegister() {
         privacyNoticeVersion: '2026-12-v1',
         dataStorageAcknowledged: true,
         guardianConsentAcknowledged: guardianConsent,
+        guardianAiConsentStatus: 'pending',
         consentAt: firebase.firestore.FieldValue.serverTimestamp(),
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -5173,6 +5392,7 @@ async function handleRegister() {
       currentUser = { uid: credential.user.uid, name, username };
       safeSetStorage(STORAGE_KEYS.SESSION, JSON.stringify(currentUser));
       await loadCloudUserData();
+      await loadAiConsentSettings();
       document.getElementById('regPass').value = '';
       updateAuthButton();
     if (typeof applyUserPreferences === 'function') applyUserPreferences();

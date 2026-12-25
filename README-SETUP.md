@@ -31,7 +31,7 @@ firebase deploy --project tp-4-5 --only firestore:rules,firestore:indexes
 ```
 
 ## 4. ตั้งค่าและ Deploy Cloudflare Worker
-ในโฟลเดอร์โปรเจกต์มีไฟล์ `wrangler.toml` พร้อมตั้งค่า Rate Limiting (10 ครั้ง/นาที ต่อ IP) และ Observability ให้แล้ว:
+ในโฟลเดอร์โปรเจกต์มีไฟล์ `wrangler.toml` พร้อมตั้งค่า Rate Limiting (10 ครั้ง/นาที ต่อ IP และ UID) และ Observability ให้แล้ว:
 ```bash
 npx wrangler login
 npx wrangler secret put OPENAI_API_KEY

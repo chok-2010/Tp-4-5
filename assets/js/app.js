@@ -4641,6 +4641,12 @@ async function saveAiConsentSettings() {
       enabled: selection.enabled,
       context: { ...selection.context }
     };
+    if (!selection.enabled) {
+      ["aiContextMoods", "aiContextTests", "aiContextJar"].forEach(id => {
+        const input = document.getElementById(id);
+        if (input) input.checked = false;
+      });
+    }
     setAiConsentStatus(selection.enabled ? "บันทึกการอนุญาตแล้ว หากต้องการหยุดใช้ให้ยกเลิกเครื่องหมายและบันทึกอีกครั้ง" : "ยกเลิกการอนุญาตใช้ AI แล้ว", false);
     updateAiGuardianStatusLabel();
     showToast(selection.enabled ? "บันทึกการอนุญาตใช้ AI แล้ว" : "ยกเลิกการอนุญาตใช้ AI แล้ว");
@@ -4785,7 +4791,8 @@ async function sendAiMessage(presetText = null) {
     invalid_or_expired_token: 'เซสชันหมดอายุ กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่',
     profile_not_found: 'ไม่พบโปรไฟล์บัญชีใน Firebase',
     guardian_consent_pending: 'บัญชียังรอการตรวจสอบความยินยอมจากผู้ปกครอง',
-    ai_consent_required: 'ยังไม่ได้บันทึกความยินยอมให้ใช้ AI',
+    ai_consent_required: 'ยังไม่ได้บันทึกความยินยอมให้ใช้ AI หรือผู้ดูแลเพิ่งตรวจสอบและต้องให้ยินยอมใหม่',
+    ai_disabled_by_admin: 'ผู้ดูแลปิดใช้ AI ชั่วคราว',
     firestore_access_denied: 'ระบบไม่มีสิทธิ์อ่านข้อมูลบัญชีนี้',
     firestore_unavailable: 'Firebase ยังไม่พร้อมให้บริการ'
   };

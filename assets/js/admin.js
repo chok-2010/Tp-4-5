@@ -412,13 +412,43 @@ async function loadAdminMembers() {
   }
 }
 
+async function setGuardianAiConsentStatus(uid, status) {
+  if (!['verified', 'revoked'].includes(status)) return showToast('สถานะการตรวจสอบไม่ถูกต้อง');
+  const verify = status === 'verified';
+  const prompt = verify
+    ? 'ยืนยันว่าได้ตรวจสอบการยินยอมจากผู้ปกครอง/ผู้ใช้อำนาจปกครองผ่านช่องทางแยกแล้วจริง และมีบันทึกการตรวจสอบที่เหมาะสมใช่ไหม? อย่ากดยืนยันจากการติ๊กช่องของนักเรียนเพียงอย่างเดียว'
+    : 'ยกเลิกสถานะการตรวจสอบความยินยอมสำหรับบัญชีนี้ใช่ไหม?';
+  if (!confirm(prompt)) return;
+  try {
+    await requireAdminClaim();
+    await writeAdminAudit(verify ? 'verify_guardian_ai_consent' : 'revoke_guardian_ai_consent', uid);
+    await firestore.collection('users').doc(uid).update({
+      guardianAiConsentStatus: status,
+      guardianAiConsentReviewedAt: firebase.firestore.FieldValue.serverTimestamp(),
+      guardianAiConsentReviewedBy: firebaseAuth.currentUser.uid,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showToast(verify ? 'บันทึกผลตรวจสอบแล้ว' : 'ยกเลิกผลตรวจสอบแล้ว');
+    await loadAdminMembers();
+  } catch (error) {
+    showToast(error.message || 'บันทึกสถานะตรวจสอบไม่สำเร็จ');
+  }
+}
+
 function filterAdminMembers() {
   const list = document.getElementById('adminMembersList');
   const q = String(document.getElementById('adminMemberSearch')?.value || '').trim().toLowerCase();
   if (!list) return;
   const filtered = adminMembersCache.filter(m => `${m.name || ''} ${m.username || ''}`.toLowerCase().includes(q));
   list.innerHTML = filtered.length
-    ? filtered.map(m => `<div class="admin-record-item"><div class="admin-record-main"><strong>${escapeHtml(m.name || 'ไม่ระบุชื่อ')}</strong><small>@${escapeHtml(m.username || 'unknown')} · สมัคร ${escapeHtml(formatCareDate(m.createdAt))}</small></div><span class="case-status">สมาชิก</span></div>`).join('')
+    ? filtered.map(m => {
+        const status = m.guardianAiConsentStatus === 'verified' ? 'verified' : (m.guardianAiConsentStatus === 'revoked' ? 'revoked' : 'pending');
+        const statusText = status === 'verified' ? 'ตรวจสอบแล้ว' : (status === 'revoked' ? 'ยกเลิกแล้ว' : 'รอตรวจสอบ');
+        const action = status === 'verified'
+          ? `<button type="button" class="btn btn-soft btn-sm" onclick="setGuardianAiConsentStatus('${escapeHtml(m.uid)}','revoked')">ยกเลิกการอนุญาต</button>`
+          : `<button type="button" class="btn btn-primary btn-sm" onclick="setGuardianAiConsentStatus('${escapeHtml(m.uid)}','verified')">ยืนยันหลังตรวจสอบ</button>`;
+        return `<div class="admin-record-item"><div class="admin-record-main"><strong>${escapeHtml(m.name || 'ไม่ระบุชื่อ')}</strong><small>@${escapeHtml(m.username || 'unknown')} · สมัคร ${escapeHtml(formatCareDate(m.createdAt))}</small><small>ความยินยอมผู้ปกครองสำหรับ AI: ${statusText}</small></div><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span class="case-status">สมาชิก</span>${action}</div></div>`;
+      }).join('')
     : '<p class="section-desc">ไม่พบสมาชิกที่ตรงกับคำค้น</p>';
 }
 
@@ -670,7 +700,17 @@ async function testAiConnection() {
   if (!/^https:\/\//i.test(url)) return setStatus('กรุณากรอก URL ของ Backend ที่ขึ้นต้นด้วย https://', true);
   setStatus('กำลังทดสอบ Backend…');
   try {
-    const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'omit', body: JSON.stringify({ action: 'health' }) });
+    await requireAdminClaim();
+    const firebaseToken = await firebaseAuth.currentUser.getIdToken();
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + firebaseToken
+      },
+      credentials: 'omit',
+      body: JSON.stringify({ action: 'health' })
+    });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.ok !== true) throw new Error(data.error || `HTTP ${response.status}`);
     setStatus(`เชื่อมต่อ Backend สำเร็จ${data.model ? ` · โมเดล ${data.model}` : ''}`);

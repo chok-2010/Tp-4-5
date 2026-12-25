@@ -151,7 +151,7 @@ function buildOptionalAiContext(diary, permissions) {
   if (!diary || !permissions) return "";
   const sections = [];
   if (permissions.moods && Array.isArray(diary.moods) && diary.moods.length) {
-    const entries = diary.moods.slice(-5).map(function (item) {
+    const entries = diary.moods.slice(0, 5).map(function (item) {
       if (!item || typeof item !== "object") return "";
       const date = cleanText(item.date || item.dateKey, 24);
       const label = cleanText(item.label || item.mood, 50);
@@ -162,7 +162,7 @@ function buildOptionalAiContext(diary, permissions) {
     if (entries.length) sections.push("เช็กอินอารมณ์ล่าสุดที่ผู้ใช้เลือกให้ใช้:\n" + entries.join("\n"));
   }
   if (permissions.tests && Array.isArray(diary.tests) && diary.tests.length) {
-    const entries = diary.tests.slice(-3).map(function (item) {
+    const entries = diary.tests.slice(0, 3).map(function (item) {
       if (!item || typeof item !== "object") return "";
       const date = cleanText(item.date || item.dateKey, 24);
       const title = cleanText(item.title || item.category, 60);
@@ -173,7 +173,7 @@ function buildOptionalAiContext(diary, permissions) {
     if (entries.length) sections.push("ผลแบบทดสอบสะท้อนตนเองล่าสุดที่ผู้ใช้เลือกให้ใช้ (ไม่ใช่การวินิจฉัย):\n" + entries.join("\n"));
   }
   if (permissions.jar && Array.isArray(diary.jar) && diary.jar.length) {
-    const entries = diary.jar.slice(-5).map(function (item) {
+    const entries = diary.jar.slice(0, 5).map(function (item) {
       if (!item || typeof item !== "object") return "";
       const date = cleanText(item.date || item.dateKey, 24);
       const note = cleanText(item.text || item.note, 220);
@@ -352,6 +352,10 @@ export default {
     const firebaseToken = tokenMatch[1].trim();
     const claims = await verifyFirebaseIdToken(firebaseToken, projectId);
     if (!claims) return json({ ok: false, error: "invalid_or_expired_token" }, 401, origin);
+    if (env.CHAT_LIMITER && body.action === "chat") {
+      const userLimit = await env.CHAT_LIMITER.limit({ key: "uid:" + claims.sub });
+      if (!userLimit.success) return json({ ok: false, error: "rate_limited" }, 429, origin, { "Retry-After": "60" });
+    }
     if (body.action === "health" && claims.admin !== true) {
       return json({ ok: false, error: "admin_required" }, 403, origin);
     }

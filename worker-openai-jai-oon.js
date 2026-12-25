@@ -428,7 +428,7 @@ export default {
       const moderationInput = messages
         .filter(function (message) { return message.role === "user"; })
         .map(function (message) { return message.content; })
-        .join("\\n") + (optionalContext ? "\\n" + optionalContext : "");
+        .join("\n") + (optionalContext ? "\n" + optionalContext : "");
       const inputModeration = await moderate(moderationInput.slice(-12000), env.OPENAI_API_KEY);
       if (!inputModeration) return json({ ok: false, error: "safety_check_unavailable" }, 503, origin);
       if (isUrgent(inputModeration)) {
